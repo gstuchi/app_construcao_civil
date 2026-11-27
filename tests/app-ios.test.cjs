@@ -1110,6 +1110,26 @@ test('simulador dos testes locais: CUSTTA_SIMULADOR escolhe pelo id, e teste que
   assert.ok(args.includes('-only-testing:CusttaTests'));
 });
 
+test('simulador da CI: o --ligar liga sem esperar e guarda o id para os passos seguintes; o --esperar espera o boot acabar', () => {
+  const { mkdtempSync, writeFileSync, existsSync } = require('node:fs');
+  const { tmpdir } = require('node:os');
+  const pasta = mkdtempSync(join(tmpdir(), 'xcrun-falso-'));
+  const chamadas = join(pasta, 'chamadas.txt'), ambienteDoJob = join(pasta, 'github_env');
+  // xcrun falso: anota cada chamada e responde à lista de simuladores com um iPhone só.
+  writeFileSync(join(pasta, 'xcrun'), `#!/bin/sh\necho "$*" >> "${chamadas}"\nif [ "$2" = list ]; then echo '{"devices":{"com.apple.CoreSimulator.SimRuntime.iOS-26-5":[{"udid":"C","name":"iPhone 17 Pro","isAvailable":true}]}}'; fi\n`, { mode: 0o755 });
+  const rodar = opcao => execFileSync('node', [join(RAIZ, 'scripts/simulador-ios.mjs'), opcao],
+    { encoding: 'utf8', env: { ...process.env, PATH: `${pasta}:${process.env.PATH}`, GITHUB_ENV: ambienteDoJob, CUSTTA_SIMULADOR: '' } });
+  const lerChamadas = () => existsSync(chamadas) ? readFileSync(chamadas, 'utf8') : '';
+  rodar('--ligar');
+  // O boot sai em segundo plano: o comando volta antes dele.
+  for(let i = 0; i < 40 && !/^simctl boot /m.test(lerChamadas()); i++) execFileSync('sleep', ['0.05']);
+  assert.match(lerChamadas(), /^simctl boot C$/m, 'liga o simulador dos testes');
+  assert.equal(readFileSync(ambienteDoJob, 'utf8'), 'CUSTTA_SIMULADOR=C\n', 'os passos seguintes do job usam o mesmo simulador');
+  const saida = rodar('--esperar');
+  assert.match(lerChamadas(), /^simctl bootstatus C -b$/m, 'espera o boot acabar, e liga o simulador se o --ligar não tiver ligado');
+  assert.match(saida, /Simulador C pronto em \d+ s/);
+});
+
 test('apagar com a linha aberta: ela fecha dentro da transação do apagar, na lista da obra e na da folha de origem', () => {
   // Nenhum teste de tela vê isso. A linha sai aberta, com o "Apagar": fechar antes, fora da transação, a fazia voltar num
   // quadro e só então sair (o comentário do `apagar` de cada lista). A guarda: o `linhaAberta = nil` e o `modelo.gravar`

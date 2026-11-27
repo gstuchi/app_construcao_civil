@@ -394,3 +394,16 @@ assert.match(appIosTf, /TEAM"\s*!=\s*"\$APPLE_TEAM_ID"/, 'perfil precisa compara
 assert.match(appIosTf, /ExpirationDate[\s\S]*-lt 30/, 'sem o aviso de perfil vencendo em menos de 30 dias');
 
 console.log('ok - Actions com SHA imutável e permissão mínima; build iOS sem assinatura e sob demanda; envio ao TestFlight assinado e sob demanda');
+// O simulador liga no começo de cada job que testa nele, junto da compilação, e o passo dos testes espera o boot acabar antes
+// do xcodebuild test. Ligado dentro do xcodebuild test, depois da compilação, o simulador recém-ligado instalava em 37 s e
+// abria o runner em 70 s, e o xcodebuild segurou a 1ª abertura do app por 75 s, além do prazo de 60 s do XCTest (runs
+// 45409820911, 45892167230 e 46038573604; no 46016899019, a 2ª abertura ficou 113 s sem processo).
+const comSimulador = jobsDoAppIos.filter(nome => jobAppIos(nome).includes('DESTINO="$(node scripts/simulador-ios.mjs)"'));
+assert.equal(comSimulador.length, 13, `os jobs que testam no simulador: ${comSimulador}`);
+for(const nome of comSimulador){
+  const job = jobAppIos(nome);
+  const ligar = job.indexOf('\n        run: node scripts/simulador-ios.mjs --ligar\n');
+  assert.ok(ligar > 0 && ligar < job.indexOf('xcodebuild'), `o ${nome} liga o simulador antes do primeiro xcodebuild, junto da compilação`);
+  assert.match(job, /DESTINO="\$\(node scripts\/simulador-ios\.mjs\)"\n\s+echo "Simulador: \$DESTINO"\n\s+node scripts\/simulador-ios\.mjs --esperar\n\s+xcodebuild test /,
+    `o ${nome} espera o boot do simulador acabar antes do xcodebuild test`);
+}

@@ -76,7 +76,8 @@ extension LaudoDeLeitura {
     ///   18 Pro (decisão do Prumo, 21/10).
     static var excecoes: [String: String] { ["obra com orçamento por tópico, na maior letra": "iconeDoAviso"] }
 
-    @MainActor func fotografar(_ cena: Cena, textoApagado: Bool) -> (XCUIScreenshot, [CGRect], CGFloat, [CGRect], [CGRect]) {
+    @MainActor func fotografar(_ cena: Cena, textoApagado: Bool)
+        -> (XCUIScreenshot, [CGRect], CGFloat, [CGRect], [CGRect], [(texto: String, faixa: CGRect)]) {
         let excecao = Self.excecoes[cena.nome].map { ["-custta.foraDoLaudo", $0] } ?? []
         let app = abrirApp(conta: cena.conta, dados: cena.dados, abrir: cena.abrir, folha: cena.folha,
                            argumentos: cena.argumentos + excecao + (textoApagado ? ["-custta.textoApagado", cena.escopo] : []))
@@ -94,9 +95,9 @@ extension LaudoDeLeitura {
         // (12–64 × 58–110), onde hoje só há o × do sistema, sem texto; um texto novo ali ficaria fora do laudo.
         let doVoltar = app.navigationBars.buttons.matching(identifier: "BackButton").allElementsBoundByIndex.filter(\.exists)
             .map { $0.frame.insetBy(dx: -4, dy: -4) }
-        let doSair = sairDoTopo(app, cena, conferirVizinhos: !textoApagado && cena.escopo == "tudo")
+        let (doSair, faixas) = sairDoTopo(app, cena, conferirVizinhos: !textoApagado && cena.escopo == "tudo")
         app.terminate()
-        return (foto, abas, largura, informativo, doVoltar + doSair)
+        return (foto, abas, largura, informativo, doVoltar + doSair, faixas)
     }
 
     /// O sair do topo (`BotaoSairDoTopo`, na barra de Obras, de Ajustes e do "Vale a pena?") fica fora como o voltar: é só o
@@ -110,31 +111,36 @@ extension LaudoDeLeitura {
     /// a altura do pedaço do quadro do texto que fica dentro dela). Os 2 pt são o título do "Vale a pena?": ele começa 10 pt
     /// abaixo do disco, e a sombra vai além disso (na CI, a mudança do degrau chegou a 10,6 pt; no iOS 26.5, a pegada do botão
     /// inteiro cobre a faixa do título, com 497 pixels longe das letras na cena "claro, Fosco", contra o limite de 632).
-    /// Devolver a faixa à conta traria essa sombra; deixá-la fora não perde letra, porque nenhum pixel de letra cai nela no
-    /// 17 Pro do iOS 26.5, no 18 Pro, no Pro Max e no SE. Mais de 2 pt reprova. De um botão com rótulo, conta o quadro do botão
-    /// inteiro, que é o que a árvore dá: o erro possível é reprovar a mais, nunca deixar texto de fora sem aviso.
-    @MainActor func sairDoTopo(_ app: XCUIApplication, _ cena: Cena, conferirVizinhos: Bool) -> [CGRect] {
+    /// Devolver a faixa à conta traria essa sombra. Ela fica fora, e o `conferir` cobra que esteja sem letra: conta nela os
+    /// pixels de letra pela conta do `medir` (Δ > 40, com 1 pt de folga na vertical) e reprova com qualquer um. O quadro
+    /// sozinho não basta: a maiúscula acentuada tem tinta a menos de 1 pt do alto do quadro, e um texto ao lado do disco, a
+    /// 10 pt dele, entra 2 pt na folga com a ponta da última letra. A pegada do sair na faixa (no iOS 26.5, com o botão inteiro
+    /// sumido do print sem texto) chega a Δ 15, abaixo da letra. Mais de 2 pt reprova pelo quadro. De um botão com rótulo,
+    /// conta o quadro do botão inteiro, que é o que a árvore dá: o erro possível é reprovar a mais, nunca deixar texto de fora
+    /// sem aviso.
+    @MainActor func sairDoTopo(_ app: XCUIApplication, _ cena: Cena, conferirVizinhos: Bool)
+        -> (folga: [CGRect], faixas: [(texto: String, faixa: CGRect)]) {
         let sair = app.buttons["sairTopo"]
-        guard sair.exists else { return [] }
+        guard sair.exists else { return ([], []) }
         let folga = sair.frame.insetBy(dx: -12, dy: -12)
         let medida = folga.intersection(CGRect(x: 0, y: cena.rolada ? 140 : Self.barraDeStatus,
                                                width: .greatestFiniteMagnitude, height: .greatestFiniteMagnitude))
+        var faixas: [(texto: String, faixa: CGRect)] = []
         if conferirVizinhos, !medida.isNull, let raiz = try? app.snapshot() {
-            var vizinhos: [String] = [], rentes: [String] = [], pilha = [raiz]
+            var vizinhos: [String] = [], pilha = [raiz]
             while let s = pilha.popLast() {
                 let texto = s.elementType == .staticText || (s.elementType == .button && s.identifier != "sairTopo")
                 if texto, !s.label.isEmpty, s.frame.intersects(medida) {
                     let cruzamento = s.frame.intersection(medida)
                     // 2 pt, com 0,01 a mais para o arredondamento dos quadros: o título cruza 2 pt exatos.
                     if min(cruzamento.width, cruzamento.height) > 2.01 { vizinhos.append("\(s.label) \(s.frame)") }
-                    else { rentes.append("\(s.label) \(s.frame)") }
+                    else { faixas.append(("\(s.label) \(s.frame)", cruzamento)) }
                 }
                 pilha += s.children
             }
-            if !rentes.isEmpty { Swift.print("leitura | \(cena.nome) | texto até 2 pt na folga do sair, faixa fora da conta: \(rentes)") }
             XCTAssertTrue(vizinhos.isEmpty, "\(cena.nome): texto mais de 2 pt dentro da folga do sair do topo, que fica fora do laudo: \(vizinhos)")
         }
-        return [folga]
+        return ([folga], faixas)
     }
 
     /// O assunto da cena à vista antes do print: abaixo da barra de status e acima da faixa de baixo, a borda de 140 pt ou a
@@ -190,10 +196,17 @@ extension LaudoDeLeitura {
 
     /// Mede uma cena, anexa o print anotado e a tabela e devolve as palavras abaixo do portão.
     @MainActor func conferir(_ cena: Cena) throws -> [String] {
-        let (normal, abas, largura, informativo, botoes) = fotografar(cena, textoApagado: false)
-        let (semTexto, _, _, _, _) = fotografar(cena, textoApagado: true)
+        let (normal, abas, largura, informativo, botoes, faixas) = fotografar(cena, textoApagado: false)
+        let (semTexto, _, _, _, _, _) = fotografar(cena, textoApagado: true)
         let imagem = normal.image.cgImage!
         let escala = CGFloat(imagem.width) / largura
+        let retrato = Retrato(imagem), retratoSemTexto = Retrato(semTexto.image.cgImage!)
+        // A faixa de até 2 pt em que um texto entra na folga do sair fica fora da conta (`sairDoTopo`) e tem de estar sem letra.
+        for (texto, faixa) in faixas {
+            let letra = LaudoDeContraste.pixelsDeLetra(em: faixa, normal: retrato, semTexto: retratoSemTexto, escala: escala)
+            Swift.print("leitura | \(cena.nome) | texto até 2 pt na folga do sair, faixa fora da conta: \(texto), \(letra) pixels de letra")
+            XCTAssertTrue(letra == 0, "\(cena.nome): \(texto): \(letra) pixels de letra na faixa de até 2 pt, fora do laudo")
+        }
         let capsula = abas.reduce(CGRect.null) { $0.union($1) }
         let regiao = capsula.isNull ? [] : [capsula.insetBy(dx: -10, dy: -10)]
         // O que passa por baixo da cápsula e da barra de início é desfocado e coberto pelo véu da borda de
@@ -209,7 +222,7 @@ extension LaudoDeLeitura {
         // virava "texto" a 1,63:1. Nas cenas roladas, a borda de cima já o deixa de fora. O sair do topo, pelo mesmo
         // motivo (`sairDoTopo`).
         let borda = cena.rolada ? [CGRect(x: 0, y: 0, width: largura, height: 140)] : []
-        let palavras = try LaudoDeContraste.medir(normal: Retrato(imagem), semTexto: Retrato(semTexto.image.cgImage!),
+        let palavras = try LaudoDeContraste.medir(normal: retrato, semTexto: retratoSemTexto,
                                                   escala: escala, topo: Self.barraDeStatus,
                                                   somenteEm: cena.escopo == "navegacao" ? regiao : nil,
                                                   ignorar: (cena.escopo == "tudo" ? abaixo : []) + indicador + botoes + borda + informativo)
@@ -1049,6 +1062,19 @@ final class LaudoDeContrasteTests: XCTestCase {
         XCTAssertThrowsError(try LaudoDeContraste.medir(normal: normal, semTexto: semTexto, escala: 3)) { erro in
             XCTAssertTrue(erro is LaudoDeContraste.CenaNaoDeterministica)
         }
+    }
+
+    /// A faixa de até 2 pt em que um texto entra na folga do sair do topo fica fora da conta, e o `conferir` cobra que ela
+    /// esteja sem letra, pela diferença do `medir`: a ponta das letras que entra na faixa conta; uma borda que desce 1 px e
+    /// a pegada do vidro do sair (Δ 15, abaixo da letra) não contam.
+    func testLetraNaFaixaDoSairConta() {
+        let borda: (UInt8, UInt8, UInt8) = (0x80, 0x90, 0x88), pegada: (UInt8, UInt8, UInt8) = (0x21, 0x39, 0x31)
+        let normal = retrato(200, 120, fundo: fundo, pintar: letras.map { ($0, branco) } + [(CGRect(x: 36, y: 34, width: 36, height: 1), borda)])
+        let semTexto = retrato(200, 120, fundo: fundo, pintar: [(CGRect(x: 36, y: 35, width: 36, height: 1), borda),
+                                                               (CGRect(x: 76, y: 28, width: 24, height: 18), pegada)])
+        func letra(_ faixa: CGRect) -> Int { LaudoDeContraste.pixelsDeLetra(em: faixa, normal: normal, semTexto: semTexto, escala: 3) }
+        XCTAssertEqual(letra(CGRect(x: 12, y: 13, width: 12, height: 2)), 3 * 6 * 5, "a ponta das três letras: 6 px de largura, 5 de altura")
+        XCTAssertEqual(letra(CGRect(x: 12, y: 11, width: 22, height: 2)), 0, "acima das letras: a borda que desce 1 px e a pegada")
     }
 
 }

@@ -54,18 +54,21 @@ final class AuditoriaDaAnaliseUITests: XCTestCase, AuditoriaDeTela {
         tocar(app, ok, ate: app.buttons["aba-valeAPena"], "o OK devolve a cápsula")
     }
 
-    /// Toca e espera o que o toque faz aparecer; sem isso, toca de novo, uma vez. Na CI do iOS 26, o toque sintético desta
-    /// cena chegou tarde e se perdeu no backboardd do simulador, sem erro do XCTest: o levantar do OK chegou ao app 17 s
-    /// depois do toque, com a espera de 5 s vencida (run 46086465727); e o digitalizador virtual do toque no preço foi
-    /// registrado duas vezes ("unknown digitizer"), o levantar foi descartado e o toque, cancelado (run 46081455800). A
-    /// espera de 30 s cobre o atraso medido, e o segundo toque, o perdido. Os dois toques daqui só abrem e fecham as teclas:
-    /// um a mais não muda nada. A 2ª tentativa vai para o log, com um print da tela.
+    /// Toca e espera o que o toque faz aparecer; sem isso, toca de novo, até 4 toques. Na CI do iOS 26, o toque sintético
+    /// desta cena chegou tarde ou se perdeu no backboardd do simulador, sem erro do XCTest. O levantar do OK chegou ao app
+    /// 17 s depois do toque, com a espera de 5 s vencida (run 46086465727). O digitalizador virtual do toque entrou por duas
+    /// threads ("unknown digitizer"; ou "ignoring digitizer event", que joga fora o toque para baixo), o resto do toque foi
+    /// descartado e o botão não disparou: no preço (run 46081455800) e nos dois primeiros toques do job, os dois no preço,
+    /// 41 s um do outro (run 46450063647). A corrida pega os primeiros toques depois do boot do simulador: em 8 jobs da CI,
+    /// as 6 corridas em 314 toques vieram entre os 8 primeiros, no máximo duas seguidas; esta cena é a do 1º teste do job. A
+    /// espera de 30 s cobre o atraso; os 4 toques, duas corridas seguidas com folga. Os dois toques daqui só abrem e fecham
+    /// as teclas: um a mais não muda nada. Cada toque repetido vai para o log, com um print da tela.
     @discardableResult
     @MainActor private func tocar(_ app: XCUIApplication, _ alvo: XCUIElement, ate efeito: XCUIElement, _ oQue: String) -> Bool {
-        for vez in 1...2 {
+        for vez in 1...4 {
             guard alvo.exists, !efeito.exists else { break }
-            if vez == 2 {
-                let tentativa = "teclas do preço | 2ª tentativa: \(oQue)"
+            if vez > 1 {
+                let tentativa = "teclas do preço | \(vez)ª tentativa: \(oQue)"
                 let foto = XCTAttachment(screenshot: app.screenshot())
                 foto.name = tentativa
                 foto.lifetime = .keepAlways

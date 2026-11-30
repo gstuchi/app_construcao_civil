@@ -1,11 +1,11 @@
 import XCTest
 import notify
 
-/* Os afazeres (etapa 3, PR 3; mockup da parte 2, seção 4): a linha na obra nos três estados, que abre a tela "Afazeres";
+/* Os afazeres (etapa 3, PR 3; mockup da parte 2, seção 4): a linha na obra nos três estados, que abre a tela "Tarefas";
    adicionar vários seguidos (o novo no alto, o cursor no campo), o campo vazio que não faz nada e o que para em 500
    caracteres, com o + que grava os 500 mesmo depois de rajadas de teclas; marcar pelo círculo e desmarcar pelo texto, na
    ordem nova (o feito no alto dos Feitos, o desmarcado no alto dos pendentes), com o círculo que troca na hora e o segundo
-   toque que desiste; "Feitos" fechado, que abre; apagar arrastando, sem pergunta; o texto longo inteiro na tela e cortado
+   toque que desiste; "Feitas" fechado, que abre; apagar arrastando, sem pergunta; o texto longo inteiro na tela e cortado
    em duas linhas na obra; o vazio; a gravação recusada antes de ver os dados; a obra apagada em outro aparelho; o + da
    cápsula, que lança gasto na obra; e a mudança vinda de outro aparelho durante a digitação (achado 3). Na vitrine, a
    Casa Alphaville tem os 7 afazeres do mockup (3 pendentes e 4 feitos), o Sobrado Granja Viana, 2 feitos, e a Casa
@@ -29,7 +29,7 @@ final class AfazeresUITests: XCTestCase {
     /// A linha da obra nos três estados, cada uma abrindo a tela da obra dela.
     func testLinhaNosTresEstadosAbreAfazeres() {
         let app = abrirApp(conta: "senha", dados: "vitrine")
-        for (obra, valor) in [("v1", "3 pendentes, Pagar a quinzena do pedreiro na sexta"), ("v2", "tudo feito, 2 feitos"),
+        for (obra, valor) in [("v1", "3 pendentes, Pagar a quinzena do pedreiro na sexta"), ("v2", "tudo feito, 2 feitas"),
                               ("v3", "Anote o que falta na obra.")] {
             let cartao = app.elemento("obra-\(obra)")
             XCTAssertTrue(cartao.waitForExistence(timeout: 10))
@@ -38,11 +38,11 @@ final class AfazeresUITests: XCTestCase {
             XCTAssertTrue(app.elemento("tituloDaObra").waitForExistence(timeout: 5))
             app.rolarAte(linha)
             XCTAssertTrue(linha.exists)
-            XCTAssertEqual(linha.label, "Afazeres")
+            XCTAssertEqual(linha.label, "Tarefas")
             XCTAssertEqual(linha.value as? String, valor, obra)
             linha.tap()
             XCTAssertTrue(app.textFields["novoAfazer"].waitForExistence(timeout: 5), "a linha empurra a tela Afazeres")
-            XCTAssertTrue(app.navigationBars["Afazeres"].exists)
+            XCTAssertTrue(app.navigationBars["Tarefas"].exists)
             app.navigationBars.buttons["BackButton"].tap()
             XCTAssertTrue(linha.waitForExistence(timeout: 5), "volta para a obra")
             app.navigationBars.buttons["BackButton"].tap()
@@ -53,7 +53,7 @@ final class AfazeresUITests: XCTestCase {
     func testAdicionarVariosSeguidosNoAltoComOCursorNoCampo() {
         let app = abrirAfazeres()
         let campo = app.textFields["novoAfazer"]
-        XCTAssertEqual(campo.label, "Novo afazer", "o rótulo do campo para o VoiceOver")
+        XCTAssertEqual(campo.label, "Nova tarefa", "o rótulo do campo para o VoiceOver")
         XCTAssertEqual(pendentes(app), "Pendentes, 3")
         app.digitarComFoco("Comprar disjuntor de 40 A\n", em: campo)
         XCTAssertEqual(pendentes(app), "Pendentes, 4")
@@ -118,7 +118,7 @@ final class AfazeresUITests: XCTestCase {
     }
 
     /// Marcar pelo círculo leva o afazer ao alto dos Feitos (fechados, que abrem); desmarcar pelo texto, ao alto dos
-    /// pendentes. O feito fica riscado e, para o VoiceOver, "feito".
+    /// pendentes. O feito fica riscado e, para o VoiceOver, "feita".
     func testMarcarEDesmarcarNaOrdemNova() {
         let app = abrirAfazeres()
         let a1 = app.elemento("afazer-a1")
@@ -130,13 +130,13 @@ final class AfazeresUITests: XCTestCase {
         let ate = Date.now.addingTimeInterval(5)
         while pendentes(app) != "Pendentes, 2" && Date.now < ate { usleep(200_000) }
         XCTAssertEqual(pendentes(app), "Pendentes, 2", "meio segundo depois, o afazer sai dos pendentes")
-        XCTAssertEqual(feitos.label, "Feitos, 5")
+        XCTAssertEqual(feitos.label, "Feitas, 5")
         XCTAssertEqual(feitos.value as? String, "fechado", "os Feitos começam fechados")
         XCTAssertFalse(a1.exists, "com os Feitos fechados, o marcado some")
         feitos.tap()
         XCTAssertEqual(feitos.value as? String, "aberto")
         XCTAssertTrue(a1.waitForExistence(timeout: 3))
-        XCTAssertEqual(a1.value as? String, "feito")
+        XCTAssertEqual(a1.value as? String, "feita")
         let rotulos = ordem(app)
         XCTAssertEqual(Array(rotulos.suffix(5)).first, "Pagar a quinzena do pedreiro na sexta", "no alto dos Feitos")
         a1.tap()
@@ -145,10 +145,10 @@ final class AfazeresUITests: XCTestCase {
         XCTAssertEqual(pendentes(app), "Pendentes, 3")
         XCTAssertEqual(ordem(app).first, "Pagar a quinzena do pedreiro na sexta", "desmarcado, no alto dos pendentes")
         XCTAssertEqual(a1.value as? String, "pendente")
-        XCTAssertEqual(feitos.label, "Feitos, 4")
+        XCTAssertEqual(feitos.label, "Feitas, 4")
     }
 
-    /// O círculo troca na hora (e o VoiceOver já ouve "feito"), e o afazer só muda de lugar depois; um segundo toque nesse
+    /// O círculo troca na hora (e o VoiceOver já ouve "feita"), e o afazer só muda de lugar depois; um segundo toque nesse
     /// meio-tempo desiste. No gancho do Debug, a linha só muda de lugar quando o teste avisa, e não num relógio: com a espera
     /// de 10 s, a VM do iOS 26 da CI chegou a dar o segundo toque 16 s depois do primeiro, com o afazer já nos Feitos (runs
     /// 45494341107 e 45838128547).
@@ -158,19 +158,19 @@ final class AfazeresUITests: XCTestCase {
         let mudaDeLugar = "br.com.custta.teste.afazerMudaDeLugar"
         XCTAssertTrue(a1.waitForExistence(timeout: 5))
         a1.tap()
-        XCTAssertEqual(a1.value as? String, "feito", "o círculo troca na hora")
+        XCTAssertEqual(a1.value as? String, "feita", "o círculo troca na hora")
         XCTAssertEqual(pendentes(app), "Pendentes, 3", "e o afazer ainda não saiu dos pendentes")
         a1.tap()
         XCTAssertEqual(a1.value as? String, "pendente", "o segundo toque desiste")
         a3.tap()
-        XCTAssertEqual(a3.value as? String, "feito")
+        XCTAssertEqual(a3.value as? String, "feita")
         XCTAssertEqual(pendentes(app), "Pendentes, 3", "sem o aviso, nada mudou de lugar")
         XCTAssertEqual(ordem(app).first, "Pagar a quinzena do pedreiro na sexta")
         notify_post(mudaDeLugar)                          // a hora de mudar chega para os dois: só o a3 continua pedido
         let ate = Date.now.addingTimeInterval(10)
         while pendentes(app) != "Pendentes, 2" && Date.now < ate { usleep(200_000) }
         XCTAssertEqual(pendentes(app), "Pendentes, 2", "com o aviso, o marcado vai para os Feitos")
-        XCTAssertEqual(app.elemento("feitos").label, "Feitos, 5")
+        XCTAssertEqual(app.elemento("feitos").label, "Feitas, 5")
         XCTAssertEqual(ordem(app).first, "Pagar a quinzena do pedreiro na sexta", "e o desistido segue no alto dos pendentes")
     }
 
@@ -248,7 +248,7 @@ final class AfazeresUITests: XCTestCase {
         let app = abrirAfazeres("v3")
         let vazio = app.elemento("afazeresVazio")
         XCTAssertTrue(vazio.waitForExistence(timeout: 5))
-        XCTAssertEqual(vazio.label, "Nenhum afazer.")
+        XCTAssertEqual(vazio.label, "Nenhuma tarefa.")
         XCTAssertTrue(app.staticTexts["Anote o que falta na obra."].exists)
         XCTAssertFalse(app.elemento("pendentes").exists)
         app.digitarComFoco("Pagar o eletricista\n", em: app.textFields["novoAfazer"])

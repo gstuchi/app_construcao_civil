@@ -69,6 +69,44 @@ enum LaudoDeContraste {
 
     static func contraste(_ a: Double, _ b: Double) -> Double { (max(a, b) + 0.05) / (min(a, b) + 0.05) }
 
+    /// A maior diferença de canal entre os dois prints no pixel `i`, contra o mesmo pixel do print sem texto ou um dos de
+    /// cima ou de baixo dele, até `folga` pixels (1 pt), o que bater mais. Na maior letra, o valor que encolhe para caber
+    /// (ValorEmDinheiro) mede 1/3 pt a mais ou a menos com o texto apagado, e o que vem embaixo dele muda 1 px por valor:
+    /// sem a folga, as bordas viravam letra (nota 1,00) ou "cena que mudou" (a obra pronta no Pro Max, T35). Com mais de um
+    /// valor em cima, 1 px não basta: a tela Orçamento e a obra com orçamento, na maior letra no Pro Max.
+    private static func diferencaNaFolga(_ a: [UInt8], _ b: [UInt8], largura w: Int, altura h: Int, folga: Int, pixel i: Int) -> Int {
+        func entre(_ j: Int) -> Int {
+            let k = i * 4, m = j * 4
+            return max(abs(Int(a[k]) - Int(b[m])), abs(Int(a[k + 1]) - Int(b[m + 1])), abs(Int(a[k + 2]) - Int(b[m + 2])))
+        }
+        var d = entre(i)
+        for k in 1...folga {
+            guard d > ruido else { break }
+            if i >= k * w { d = min(d, entre(i - k * w)) }
+            if i < w * (h - k) { d = min(d, entre(i + k * w)) }
+        }
+        return d
+    }
+
+    /// Quantos pixels de letra há numa região (em pontos), pela conta do `medir`: a diferença com a folga de 1 pt na vertical
+    /// acima de `limiarDaLetra`. É a conta da faixa de até 2 pt em que um texto entra na folga do sair do topo, que fica fora
+    /// do laudo (`sairDoTopo`, em LeituraNoVidroUITests): qualquer pixel de letra ali reprova.
+    static func pixelsDeLetra(em regiao: CGRect, normal: Retrato, semTexto: Retrato, escala: CGFloat) -> Int {
+        precondition(normal.largura == semTexto.largura && normal.altura == semTexto.altura)
+        guard !regiao.isNull, !regiao.isEmpty else { return 0 }
+        let w = normal.largura, h = normal.altura, folga = max(1, Int(escala.rounded()))
+        let x0 = max(0, Int((regiao.minX * escala).rounded(.down))), y0 = max(0, Int((regiao.minY * escala).rounded(.down)))
+        let x1 = min(w, Int((regiao.maxX * escala).rounded(.up))), y1 = min(h, Int((regiao.maxY * escala).rounded(.up)))
+        var letra = 0
+        for y in y0..<max(y0, y1) {
+            for x in x0..<max(x0, x1)
+            where diferencaNaFolga(normal.rgba, semTexto.rgba, largura: w, altura: h, folga: folga, pixel: y * w + x) > limiarDaLetra {
+                letra += 1
+            }
+        }
+        return letra
+    }
+
     /// Mede as palavras da cena. `escala` em pixels por ponto; `topo`, em pontos, deixa a barra de status de
     /// fora (a hora muda entre os prints); `somenteEm` limita a medida a regiões e `ignorar` tira regiões
     /// (em pontos).
@@ -93,25 +131,12 @@ enum LaudoDeContraste {
         }
         for i in 0..<min(w * h, Int((topo * escala).rounded(.up)) * w) { dentro[i] = false }
 
-        // A maior diferença de canal entre os dois prints, pixel a pixel, contra o mesmo pixel do print sem texto ou um
-        // dos de cima ou de baixo dele, até 1 pt, o que bater mais. Na maior letra, o valor que encolhe para caber
-        // (ValorEmDinheiro) mede 1/3 pt a mais ou a menos com o texto apagado, e o que vem embaixo dele muda 1 px por valor:
-        // sem a folga, as bordas viravam letra (nota 1,00) ou "cena que mudou" (a obra pronta no Pro Max, T35). Com mais
-        // de um valor em cima, 1 px não basta: a tela Orçamento e a obra com orçamento, na maior letra no Pro Max.
+        // A maior diferença de canal entre os dois prints, pixel a pixel, com a folga de 1 pt na vertical (`diferencaNaFolga`).
         let folga = max(1, Int(escala.rounded()))
-        func diferencaEntre(_ i: Int, _ j: Int) -> Int {
-            let k = i * 4, m = j * 4
-            return max(abs(Int(a[k]) - Int(b[m])), abs(Int(a[k + 1]) - Int(b[m + 1])), abs(Int(a[k + 2]) - Int(b[m + 2])))
-        }
         var diferenca = [UInt8](repeating: 0, count: w * h)
         var letra = [Bool](repeating: false, count: w * h)
         for i in 0..<(w * h) where dentro[i] {
-            var d = diferencaEntre(i, i)
-            for k in 1...folga {
-                guard d > ruido else { break }
-                if i >= k * w { d = min(d, diferencaEntre(i, i - k * w)) }
-                if i < w * (h - k) { d = min(d, diferencaEntre(i, i + k * w)) }
-            }
+            let d = diferencaNaFolga(a, b, largura: w, altura: h, folga: folga, pixel: i)
             diferenca[i] = UInt8(d)
             letra[i] = d > limiarDaLetra
         }

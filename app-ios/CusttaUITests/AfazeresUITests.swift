@@ -54,6 +54,7 @@ final class AfazeresUITests: XCTestCase {
         let app = abrirAfazeres()
         let campo = app.textFields["novoAfazer"]
         XCTAssertEqual(campo.label, "Nova tarefa", "o rótulo do campo para o VoiceOver")
+        XCTAssertEqual(app.buttons["adicionarAfazer"].label, "Adicionar tarefa", "o rótulo do + para o VoiceOver")
         XCTAssertEqual(pendentes(app), "Pendentes, 3")
         app.digitarComFoco("Comprar disjuntor de 40 A\n", em: campo)
         XCTAssertEqual(pendentes(app), "Pendentes, 4")

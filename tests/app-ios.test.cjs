@@ -1134,6 +1134,19 @@ test('simulador da CI: o --ligar liga sem esperar e guarda o id para os passos s
   assert.match(saida, /Simulador C pronto em \d+ s/);
 });
 
+test('simulador da CI: o --esperar desiste no teto, com mensagem, quando o boot trava', () => {
+  const { mkdtempSync, writeFileSync } = require('node:fs');
+  const { tmpdir } = require('node:os');
+  const { spawnSync } = require('node:child_process');
+  const pasta = mkdtempSync(join(tmpdir(), 'xcrun-falso-'));
+  // xcrun falso: o bootstatus trava (dorme 5 s, mais que o teto de 1 s que o teste dá).
+  writeFileSync(join(pasta, 'xcrun'), `#!/bin/sh\nif [ "$2" = list ]; then echo '{"devices":{"com.apple.CoreSimulator.SimRuntime.iOS-26-5":[{"udid":"C","name":"iPhone 17 Pro","isAvailable":true}]}}'; fi\nif [ "$2" = bootstatus ]; then exec sleep 5; fi\n`, { mode: 0o755 });
+  const r = spawnSync('node', [join(RAIZ, 'scripts/simulador-ios.mjs'), '--esperar'],
+    { encoding: 'utf8', env: { ...process.env, PATH: `${pasta}:${process.env.PATH}`, CUSTTA_SIMULADOR: '', CUSTTA_TETO_DO_BOOT: '1' } });
+  assert.equal(r.status, 1, 'o passo cai no teto, em vez de segurar o job até o teto dele');
+  assert.match(r.stderr, /^Simulador C: o boot não acabou em 1 s/m);
+});
+
 test('apagar com a linha aberta: ela fecha dentro da transação do apagar, na lista da obra e na da folha de origem', () => {
   // Nenhum teste de tela vê isso. A linha sai aberta, com o "Apagar": fechar antes, fora da transação, a fazia voltar num
   // quadro e só então sair (o comentário do `apagar` de cada lista). A guarda: o `linhaAberta = nil` e o `modelo.gravar`

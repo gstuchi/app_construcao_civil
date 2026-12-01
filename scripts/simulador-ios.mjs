@@ -4,7 +4,7 @@
    node scripts/simulador-ios.mjs                         imprime o destino do xcodebuild
    node scripts/simulador-ios.mjs --ligar                 liga o simulador sem esperar (na CI, logo depois do checkout) e
        grava o id no GITHUB_ENV, para os passos seguintes do job usarem o mesmo simulador
-   node scripts/simulador-ios.mjs --esperar               espera o boot acabar (e liga o simulador, se estiver desligado)
+   node scripts/simulador-ios.mjs --esperar               espera o boot acabar, até 10 min (e liga o simulador, se estiver desligado)
    node scripts/simulador-ios.mjs --testar <alvo>... [--emuladores]
        roda `xcodebuild test -only-testing:<alvo>` (ex.: CusttaTests). Com --emuladores, passa
        CUSTTA_EMULADORES=1 aos testes (os que dependem dos emuladores do Firebase deixam de
@@ -88,8 +88,14 @@ if(process.argv[1] && realpathSync(process.argv[1]) === fileURLToPath(import.met
       if(process.env.GITHUB_ENV) appendFileSync(process.env.GITHUB_ENV, `CUSTTA_SIMULADOR=${udid}\n`);
       console.log(`Ligando o simulador ${udid} em segundo plano`);
     }else if(args[0] === '--esperar'){
-      const udid = udidDoSimulador(), inicio = Date.now();
-      execFileSync('xcrun', argumentosDaEspera(udid), { stdio: 'inherit' });
+      // Teto de 10 min: um boot que trave seguraria o job até o teto dele, de 60 a 90 min. O 1º boot na VM da CI levou ~6 min
+      // no PR #59, e o do Mac leva de 7 a 13 s. CUSTTA_TETO_DO_BOOT (em segundos) muda o teto.
+      const udid = udidDoSimulador(), inicio = Date.now(), teto = Number(process.env.CUSTTA_TETO_DO_BOOT) || 600;
+      try{
+        execFileSync('xcrun', argumentosDaEspera(udid), { stdio: 'inherit', timeout: teto * 1000 });
+      }catch(erro){
+        throw erro.code === 'ETIMEDOUT' ? new Error(`Simulador ${udid}: o boot não acabou em ${teto} s (o teto do --esperar)`) : erro;
+      }
       console.log(`Simulador ${udid} pronto em ${Math.round((Date.now() - inicio) / 1000)} s`);
     }else{
       console.log(destinoDoSimulador());

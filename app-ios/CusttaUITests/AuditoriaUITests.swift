@@ -192,9 +192,10 @@ final class AuditoriaUITests: XCTestCase, AuditoriaDeTela {
         }
     }
 
-    /// Rola os afazeres até o fim: o cartão dos feitos, o último da tela, para de subir em duas leituras seguidas.
+    /// Rola os afazeres até o fim: o cartão dos feitos, o último da tela, fica parado em quatro leituras seguidas. Na VM do
+    /// iOS 26 da CI, até dois arrastos seguidos se perdem, e com três leituras eles davam o fim antes da hora.
     @MainActor private func rolarAfazeresAteOFim(_ app: XCUIApplication) {
-        let feitos = app.elemento("feitos")
+        let feitos = app.elemento("feitos"), paradosNoFim = 3
         var antes: CGFloat = -1, parados = 0
         for _ in 0..<20 {
             app.swipeUp(velocity: .fast)
@@ -203,7 +204,7 @@ final class AuditoriaUITests: XCTestCase, AuditoriaDeTela {
             let agora = feitos.frame.maxY
             parados = abs(agora - antes) < 0.5 ? parados + 1 : 0
             antes = agora
-            if parados == 2 { return }
+            if parados == paradosNoFim { return }
         }
         XCTFail("a rolagem dos afazeres não parou no fim")
     }

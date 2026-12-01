@@ -14,12 +14,13 @@ final class RolagemNaMaiorLetraUITests: XCTestCase {
         continueAfterFailure = false
     }
 
-    /// Arrasta (rápido, como o polegar) até `fim`, o último elemento da lista, ficar parado em três leituras seguidas: um
-    /// arrasto se perde na VM. `onde` é o que recebe o arrasto (o app, ou a lista, quando as teclas tomam o meio da tela).
+    /// Arrasta (rápido, como o polegar) até `fim`, o último elemento da lista, ficar parado em quatro leituras seguidas. Na
+    /// VM do iOS 26 da CI, até dois arrastos seguidos se perdem nos primeiros toques do job, e com três leituras eles davam
+    /// verde falso antes do fim. `onde` é o que recebe o arrasto (o app, ou a lista, quando as teclas tomam o meio da tela).
     /// Cada arrasto vai para o log, com o tempo dele: a thread presa aparece como um passo de dezenas de segundos.
     @MainActor private func rolarAteOFim(_ app: XCUIApplication, _ fim: String, _ cena: String, onde: XCUIElement? = nil,
                                          arrastos: Int = 40) {
-        let ultimo = app.elemento(fim), alvo = onde ?? app
+        let ultimo = app.elemento(fim), alvo = onde ?? app, paradosNoFim = 3
         let inicio = Date()
         var antes: CGFloat = -1, parados = 0, feitos = 0
         for _ in 0..<arrastos {
@@ -34,13 +35,13 @@ final class RolagemNaMaiorLetraUITests: XCTestCase {
             Swift.print(String(format: "sonda-lazy | %@ | arrasto %d | %@ %@ | parados %d | passo %.1f s | %.1f s",
                                cena, feitos, fim, existe ? "maxY \(Int(agora))" : "fora", parados,
                                Date().timeIntervalSince(passo), Date().timeIntervalSince(inicio)))
-            if parados == 2 { break }
+            if parados == paradosNoFim { break }
         }
         let capsula = app.buttons["aba-obras"]
         let sobra = capsula.exists && capsula.isHittable ? "\(Int(capsula.frame.minY - antes)) pt acima da cápsula" : "sem cápsula à vista"
-        Swift.print(String(format: "sonda-lazy | %@ | fim: %@ em %d arrastos, %.1f s | %@", cena, parados == 2 ? "parado" : "NÃO PAROU",
+        Swift.print(String(format: "sonda-lazy | %@ | fim: %@ em %d arrastos, %.1f s | %@", cena, parados == paradosNoFim ? "parado" : "NÃO PAROU",
                            feitos, Date().timeIntervalSince(inicio), sobra))
-        XCTAssertEqual(parados, 2, "\(cena): a rolagem para no fim")
+        XCTAssertEqual(parados, paradosNoFim, "\(cena): a rolagem para no fim")
     }
 
     // MARK: - As folhas de origem (ListaDaOrigem)

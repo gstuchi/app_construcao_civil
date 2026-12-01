@@ -132,7 +132,8 @@ jobs:
         with:
           node-version: 22
 
-      # O boot corre junto da compilação, e não depois dela, dentro do xcodebuild test (ver scripts/simulador-ios.mjs).
+      # O boot sai de dentro do xcodebuild test: o --esperar, no passo dos testes, espera o fim do boot antes dele, e o
+      # simulador assenta durante a compilação do Debug, que o xcodebuild test faz (ver scripts/simulador-ios.mjs).
       - name: Ligar o simulador
         run: node scripts/simulador-ios.mjs --ligar
 
@@ -237,7 +238,8 @@ jobs:
         with:
           node-version: 22
 
-      # O boot corre junto da compilação, e não depois dela, dentro do xcodebuild test (ver scripts/simulador-ios.mjs).
+      # O boot sai de dentro do xcodebuild test: o --esperar, no passo dos testes, espera o fim do boot antes dele, e o
+      # simulador assenta durante a compilação do Debug, que o xcodebuild test faz (ver scripts/simulador-ios.mjs).
       - name: Ligar o simulador
         run: node scripts/simulador-ios.mjs --ligar
 
@@ -295,7 +297,8 @@ jobs:
         with:
           node-version: 22
 
-      # O boot corre junto da compilação, e não depois dela, dentro do xcodebuild test (ver scripts/simulador-ios.mjs).
+      # O boot sai de dentro do xcodebuild test: o --esperar, no passo dos testes, espera o fim do boot antes dele, e o
+      # simulador assenta durante a compilação do Debug, que o xcodebuild test faz (ver scripts/simulador-ios.mjs).
       - name: Ligar o simulador
         run: node scripts/simulador-ios.mjs --ligar
 
@@ -346,7 +349,8 @@ jobs:
         with:
           node-version: 22
 
-      # O boot corre junto da compilação, e não depois dela, dentro do xcodebuild test (ver scripts/simulador-ios.mjs).
+      # O boot sai de dentro do xcodebuild test: o --esperar, no passo dos testes, espera o fim do boot antes dele, e o
+      # simulador assenta durante a compilação do Debug, que o xcodebuild test faz (ver scripts/simulador-ios.mjs).
       - name: Ligar o simulador
         run: node scripts/simulador-ios.mjs --ligar
 
@@ -401,7 +405,8 @@ jobs:
         with:
           node-version: 22
 
-      # O boot corre junto da compilação, e não depois dela, dentro do xcodebuild test (ver scripts/simulador-ios.mjs).
+      # O boot sai de dentro do xcodebuild test: o --esperar, no passo dos testes, espera o fim do boot antes dele, e o
+      # simulador assenta durante a compilação do Debug, que o xcodebuild test faz (ver scripts/simulador-ios.mjs).
       - name: Ligar o simulador
         run: node scripts/simulador-ios.mjs --ligar
 
@@ -467,7 +472,8 @@ jobs:
         with:
           node-version: 22
 
-      # O boot corre junto da compilação, e não depois dela, dentro do xcodebuild test (ver scripts/simulador-ios.mjs).
+      # O boot sai de dentro do xcodebuild test: o --esperar, no passo dos testes, espera o fim do boot antes dele, e o
+      # simulador assenta durante a compilação do Debug, que o xcodebuild test faz (ver scripts/simulador-ios.mjs).
       - name: Ligar o simulador
         run: node scripts/simulador-ios.mjs --ligar
 
@@ -533,7 +539,8 @@ jobs:
         with:
           node-version: 22
 
-      # O boot corre junto da compilação, e não depois dela, dentro do xcodebuild test (ver scripts/simulador-ios.mjs).
+      # O boot sai de dentro do xcodebuild test: o --esperar, no passo dos testes, espera o fim do boot antes dele, e o
+      # simulador assenta durante a compilação do Debug, que o xcodebuild test faz (ver scripts/simulador-ios.mjs).
       - name: Ligar o simulador
         run: node scripts/simulador-ios.mjs --ligar
 
@@ -592,7 +599,8 @@ jobs:
         with:
           node-version: 22
 
-      # O boot corre junto da compilação, e não depois dela, dentro do xcodebuild test (ver scripts/simulador-ios.mjs).
+      # O boot sai de dentro do xcodebuild test: o --esperar, no passo dos testes, espera o fim do boot antes dele, e o
+      # simulador assenta durante a compilação do Debug, que o xcodebuild test faz (ver scripts/simulador-ios.mjs).
       - name: Ligar o simulador
         run: node scripts/simulador-ios.mjs --ligar
 
@@ -651,7 +659,8 @@ jobs:
         with:
           node-version: 22
 
-      # O boot corre junto da compilação, e não depois dela, dentro do xcodebuild test (ver scripts/simulador-ios.mjs).
+      # O boot sai de dentro do xcodebuild test: o --esperar, no passo dos testes, espera o fim do boot antes dele, e o
+      # simulador assenta durante a compilação do Debug, que o xcodebuild test faz (ver scripts/simulador-ios.mjs).
       - name: Ligar o simulador
         run: node scripts/simulador-ios.mjs --ligar
 
@@ -711,7 +720,8 @@ jobs:
         with:
           node-version: 22
 
-      # O boot corre junto da compilação, e não depois dela, dentro do xcodebuild test (ver scripts/simulador-ios.mjs).
+      # O boot sai de dentro do xcodebuild test: o --esperar, no passo dos testes, espera o fim do boot antes dele, e o
+      # simulador assenta durante a compilação do Debug, que o xcodebuild test faz (ver scripts/simulador-ios.mjs).
       - name: Ligar o simulador
         run: node scripts/simulador-ios.mjs --ligar
 
@@ -777,7 +787,8 @@ jobs:
         with:
           node-version: 22
 
-      # O boot corre junto da compilação, e não depois dela, dentro do xcodebuild test (ver scripts/simulador-ios.mjs).
+      # O boot sai de dentro do xcodebuild test: o --esperar, no passo dos testes, espera o fim do boot antes dele, e o
+      # simulador assenta durante a compilação do Debug, que o xcodebuild test faz (ver scripts/simulador-ios.mjs).
       - name: Ligar o simulador
         run: node scripts/simulador-ios.mjs --ligar
 
@@ -826,7 +837,8 @@ jobs:
         with:
           node-version: 22
 
-      # O boot corre junto da compilação, e não depois dela, dentro do xcodebuild test (ver scripts/simulador-ios.mjs).
+      # O boot sai de dentro do xcodebuild test: o --esperar, no passo dos testes, espera o fim do boot antes dele, e o
+      # simulador assenta durante a compilação do Debug, que o xcodebuild test faz (ver scripts/simulador-ios.mjs).
       - name: Ligar o simulador
         run: node scripts/simulador-ios.mjs --ligar
 
@@ -877,7 +889,8 @@ jobs:
         with:
           node-version: 22
 
-      # O boot corre junto da compilação, e não depois dela, dentro do xcodebuild test (ver scripts/simulador-ios.mjs).
+      # O boot sai de dentro do xcodebuild test: o --esperar, no passo dos testes, espera o fim do boot antes dele, e o
+      # simulador assenta durante a compilação do Debug, que o xcodebuild test faz (ver scripts/simulador-ios.mjs).
       - name: Ligar o simulador
         run: node scripts/simulador-ios.mjs --ligar
 

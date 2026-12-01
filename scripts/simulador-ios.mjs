@@ -2,7 +2,7 @@
    para outro, então o destino não fica fixo no workflow nem nos scripts.
 
    node scripts/simulador-ios.mjs                         imprime o destino do xcodebuild
-   node scripts/simulador-ios.mjs --ligar                 liga o simulador sem esperar (na CI, junto da compilação) e
+   node scripts/simulador-ios.mjs --ligar                 liga o simulador sem esperar (na CI, logo depois do checkout) e
        grava o id no GITHUB_ENV, para os passos seguintes do job usarem o mesmo simulador
    node scripts/simulador-ios.mjs --esperar               espera o boot acabar (e liga o simulador, se estiver desligado)
    node scripts/simulador-ios.mjs --testar <alvo>... [--emuladores]
@@ -78,9 +78,11 @@ if(process.argv[1] && realpathSync(process.argv[1]) === fileURLToPath(import.met
     if(args[0] === '--testar'){
       await testarNoSimulador(args.slice(1).filter(a => !a.startsWith('--')), args.includes('--emuladores') ? { CUSTTA_EMULADORES: '1' } : {});
     }else if(args[0] === '--ligar'){
-      // Na CI, o boot corre em segundo plano, junto da compilação. Ligado dentro do xcodebuild test, depois dela, o simulador
-      // recém-ligado instalava em 37 s e abria o runner em 70 s, e o xcodebuild segurou a 1ª abertura do app além do prazo
-      // de 60 s do XCTest (runs 45892167230 e 46038573604).
+      // Na CI, o boot sai de dentro do xcodebuild test. Ligado lá, o simulador recém-ligado instalava em 37 s e abria o
+      // runner em 70 s, e o xcodebuild segurou a 1ª abertura do app além do prazo de 60 s do XCTest (runs 45892167230 e
+      // 46038573604). Agora o --esperar espera o boot acabar antes do xcodebuild test, e o simulador assenta durante a
+      // compilação do Debug, que é o xcodebuild test que faz. O ganho é esse, e não tempo: o boot segue no caminho do job, e
+      // só no app e no unidade ele corre junto de uma compilação, a do Release.
       const udid = udidDoSimulador();
       spawn('xcrun', argumentosDoBoot(udid), { detached: true, stdio: 'ignore' }).unref();
       if(process.env.GITHUB_ENV) appendFileSync(process.env.GITHUB_ENV, `CUSTTA_SIMULADOR=${udid}\n`);

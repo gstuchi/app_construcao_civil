@@ -177,7 +177,7 @@ final class AuditoriaUITests: XCTestCase, AuditoriaDeTela {
 
     /// A tela dos afazeres (a v1 da vitrine) na letra padrão e na maior, ao abrir e no fim. Com a `LazyVStack`, a auditoria
     /// achava três problemas na main, sempre os mesmos (Lupa, 30/11, no 18 Pro e no Pro Max): na letra padrão, "Dynamic Type
-    /// font sizes are partially unsupported" no "Feitos" e no "4" do cabeçalho dos feitos; na maior, "Text clipped" no "Pagar
+    /// font sizes are partially unsupported" no "Feitas" e no "4" do cabeçalho dos feitos; na maior, "Text clipped" no "Pagar
     /// a quinzena do pedreiro na sexta". Com o `VStack`, nenhum.
     @MainActor func testAfazeresNosDoisTamanhos() throws {
         for letra in [[], maiorLetra] {

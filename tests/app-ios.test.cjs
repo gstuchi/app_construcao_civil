@@ -1114,16 +1114,20 @@ test('simulador da CI: o --ligar liga sem esperar e guarda o id para os passos s
   const { mkdtempSync, writeFileSync, existsSync } = require('node:fs');
   const { tmpdir } = require('node:os');
   const pasta = mkdtempSync(join(tmpdir(), 'xcrun-falso-'));
-  const chamadas = join(pasta, 'chamadas.txt'), ambienteDoJob = join(pasta, 'github_env');
-  // xcrun falso: anota cada chamada e responde à lista de simuladores com um iPhone só.
-  writeFileSync(join(pasta, 'xcrun'), `#!/bin/sh\necho "$*" >> "${chamadas}"\nif [ "$2" = list ]; then echo '{"devices":{"com.apple.CoreSimulator.SimRuntime.iOS-26-5":[{"udid":"C","name":"iPhone 17 Pro","isAvailable":true}]}}'; fi\n`, { mode: 0o755 });
+  const chamadas = join(pasta, 'chamadas.txt'), ambienteDoJob = join(pasta, 'github_env'), solta = join(pasta, 'solta');
+  // xcrun falso: anota cada chamada e responde à lista de simuladores com um iPhone só. O boot só acaba quando o teste o
+  // solta (ou em 10 s), e anota o fim.
+  writeFileSync(join(pasta, 'xcrun'), `#!/bin/sh\necho "$*" >> "${chamadas}"\nif [ "$2" = list ]; then echo '{"devices":{"com.apple.CoreSimulator.SimRuntime.iOS-26-5":[{"udid":"C","name":"iPhone 17 Pro","isAvailable":true}]}}'; fi\nif [ "$2" = boot ]; then i=0; while [ ! -e "${solta}" ] && [ $i -lt 100 ]; do sleep 0.1; i=$((i + 1)); done; echo "boot acabou" >> "${chamadas}"; fi\n`, { mode: 0o755 });
   const rodar = opcao => execFileSync('node', [join(RAIZ, 'scripts/simulador-ios.mjs'), opcao],
     { encoding: 'utf8', env: { ...process.env, PATH: `${pasta}:${process.env.PATH}`, GITHUB_ENV: ambienteDoJob, CUSTTA_SIMULADOR: '' } });
   const lerChamadas = () => existsSync(chamadas) ? readFileSync(chamadas, 'utf8') : '';
   rodar('--ligar');
-  // O boot sai em segundo plano: o comando volta antes dele.
-  for(let i = 0; i < 40 && !/^simctl boot /m.test(lerChamadas()); i++) execFileSync('sleep', ['0.05']);
+  // O boot sai em segundo plano: o --ligar volta com ele em curso. Com o boot síncrono, o --ligar só voltaria no fim dele.
+  assert.doesNotMatch(lerChamadas(), /^boot acabou$/m, 'o --ligar volta sem esperar o boot');
+  writeFileSync(solta, '');
+  for(let i = 0; i < 100 && !/^boot acabou$/m.test(lerChamadas()); i++) execFileSync('sleep', ['0.05']);
   assert.match(lerChamadas(), /^simctl boot C$/m, 'liga o simulador dos testes');
+  assert.match(lerChamadas(), /^boot acabou$/m, 'o boot segue em segundo plano depois que o --ligar volta');
   assert.equal(readFileSync(ambienteDoJob, 'utf8'), 'CUSTTA_SIMULADOR=C\n', 'os passos seguintes do job usam o mesmo simulador');
   const saida = rodar('--esperar');
   assert.match(lerChamadas(), /^simctl bootstatus C -b$/m, 'espera o boot acabar, e liga o simulador se o --ligar não tiver ligado');

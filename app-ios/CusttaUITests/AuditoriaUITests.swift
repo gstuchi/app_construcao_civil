@@ -175,6 +175,39 @@ final class AuditoriaUITests: XCTestCase, AuditoriaDeTela {
         try auditar(app, tiposDeAuditoria)
     }
 
+    /// A tela dos afazeres (a v1 da vitrine) na letra padrão e na maior, ao abrir e no fim. Com a `LazyVStack`, a auditoria
+    /// achava três problemas na main, sempre os mesmos (Lupa, 30/11, no 18 Pro e no Pro Max): na letra padrão, "Dynamic Type
+    /// font sizes are partially unsupported" no "Feitos" e no "4" do cabeçalho dos feitos; na maior, "Text clipped" no "Pagar
+    /// a quinzena do pedreiro na sexta". Com o `VStack`, nenhum.
+    @MainActor func testAfazeresNosDoisTamanhos() throws {
+        for letra in [[], maiorLetra] {
+            let app = abrirApp(conta: "senha", dados: "vitrine", abrir: "afazeres:v1", argumentos: parado + letra)
+            XCTAssertTrue(app.elemento("pendentes").waitForExistence(timeout: 30), "a tela dos afazeres abriu")
+            Thread.sleep(forTimeInterval: 1)
+            try auditar(app, tiposDeAuditoria)
+            rolarAfazeresAteOFim(app)
+            Thread.sleep(forTimeInterval: 1)
+            try auditar(app, tiposDeAuditoria)
+            app.terminate()
+        }
+    }
+
+    /// Rola os afazeres até o fim: o cartão dos feitos, o último da tela, para de subir em duas leituras seguidas.
+    @MainActor private func rolarAfazeresAteOFim(_ app: XCUIApplication) {
+        let feitos = app.elemento("feitos")
+        var antes: CGFloat = -1, parados = 0
+        for _ in 0..<20 {
+            app.swipeUp(velocity: .fast)
+            Thread.sleep(forTimeInterval: 1)
+            guard feitos.exists else { parados = 0; continue }
+            let agora = feitos.frame.maxY
+            parados = abs(agora - antes) < 0.5 ? parados + 1 : 0
+            antes = agora
+            if parados == 2 { return }
+        }
+        XCTFail("a rolagem dos afazeres não parou no fim")
+    }
+
     /// As ações da fase na maior letra (achado 9 do marco 1): o "Desfazer venda" da obra vendida e o "Registrar venda" com o
     /// "Voltar pra construção" da pronta, que a auditoria da parte 3 deixou de alcançar com a obra em blocos. Numa obra de
     /// lista longa (a Casa Alphaville dos falsos da análise, com 46 gastos: a1, vendida, e a9, pronta), numa rolagem fixa com

@@ -435,6 +435,8 @@ jobs:
     # o gasto numa vendida, a obra vendida com lucro e com prejuízo e o alerta de "Não salvou". A conta do tempo está
     # no job laudo.
     # No fim do PR 3, 29,8 min: as leituras em 10,5 e as auditorias em 9,8 (run 40526951027).
+    # A auditoria dos afazeres (etapa 3, 30/11) também roda aqui, e não no auditoria: ele já passa dos ~50 min da conta do
+    # job laudo (de 44 a 56 em cinco runs de 27 a 30/11), e este fica de 27 a 33. Ela leva ~50 s no Mac, ~2 min na CI.
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -470,6 +472,7 @@ jobs:
             -only-testing:CusttaUITests/AuditoriaUITests/testParte3DasFolhasDaObraNoMaiorTamanho \
             -only-testing:CusttaUITests/AuditoriaUITests/testParte3DaVendaNoMaiorTamanho \
             -only-testing:CusttaUITests/AuditoriaUITests/testContrasteDaParte3NosDoisTemas \
+            -only-testing:CusttaUITests/AuditoriaUITests/testAfazeresNosDoisTamanhos \
             CODE_SIGNING_ALLOWED=NO
 
       # Laudo reprovado ou cortado no teto: o resultado e os prints anotados ficam 7 dias no artefato (o log só traz
@@ -597,7 +600,7 @@ jobs:
     runs-on: macos-26
     needs: portoes
     if: ${{ !cancelled() && needs.portoes.outputs.nivel != 'nucleo' && needs.portoes.outputs.nivel != 'telas' }}
-    # As auditorias de acessibilidade (as da parte 3 rodam no laudo-parte3, e as da etapa 3, no laudo-etapa3 e no
+    # As auditorias de acessibilidade (as da parte 3 e a dos afazeres rodam no laudo-parte3, e as outras da etapa 3, no
     # laudo-etapa3-b) e a leitura da folha do gasto; a conta do tempo está no job laudo. No fim do PR 2 da etapa 3, 37,8 min:
     # as 14 auditorias em 19,1 e a leitura em 11,2 (run 40125911713).
     # No fim do PR 3, 39,4 min: as 14 auditorias em 18,8 e a leitura em 12,5 (run 40526951027, 2ª tentativa).
@@ -640,6 +643,7 @@ jobs:
             -skip-testing:CusttaUITests/AuditoriaUITests/testContrasteDoOrcamentoNosDoisTemas \
             -skip-testing:CusttaUITests/AuditoriaUITests/testFolhasDeOrigemNoMaiorTamanho \
             -skip-testing:CusttaUITests/AuditoriaUITests/testContrasteDasFolhasDeOrigemNosDoisTemas \
+            -skip-testing:CusttaUITests/AuditoriaUITests/testAfazeresNosDoisTamanhos \
             -only-testing:CusttaUITests/LeituraNoVidroUITests/testLeituraDaFolhaDoGasto \
             CODE_SIGNING_ALLOWED=NO
 

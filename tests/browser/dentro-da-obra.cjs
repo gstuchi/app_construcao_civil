@@ -44,6 +44,9 @@ const OBRA_FILTRO={id:'f',nome:'Sobrado Centro',dataInicio:'2026-01-10',afazeres
     // O que se lê e o que o leitor de tela fala: "Tarefas", no feminino (a chave do blob segue `afazeres`)
     assert.equal((await page.locator('.panel:has(#oAfazeres) h2').textContent()).trim(),'Tarefas (2 pendentes)');
     assert.equal(await page.locator('#afzAdd').getAttribute('aria-label'),'Adicionar tarefa');
+    // O campo tem nome para o leitor de tela, o mesmo do app ("Nova tarefa"): sem ele, o leitor lia o exemplo do placeholder.
+    assert.deepEqual(await page.getByRole('textbox',{name:'Nova tarefa',exact:true}).evaluateAll(els=>els.map(e=>e.id)),['afzInput'],
+      'o campo de nova tarefa se chama "Nova tarefa" para o leitor de tela');
     assert.equal(await linha('Comprar tinta').locator('.afz-check').getAttribute('aria-label'),'Marcar feita');
     assert.equal(await linha('Pagar pedreiro').locator('.afz-check').getAttribute('aria-label'),'Desmarcar tarefa');
     assert.equal(await linha('Pagar pedreiro').locator('.li-del').getAttribute('aria-label'),'Apagar tarefa');

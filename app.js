@@ -484,7 +484,7 @@ function renderObra(){
   const afazeres = `
     <div class="panel"><h2>Tarefas <span class="muted" id="afzCount"></span></h2>
       <div class="filter-row">
-        <input id="afzInput" maxlength="500" placeholder="Ex: pagar pedreiro, buscar tinta" autocomplete="off">
+        <input id="afzInput" maxlength="500" aria-label="Nova tarefa" placeholder="Ex: pagar pedreiro, buscar tinta" autocomplete="off">
         <button class="btn primary afz-add" id="afzAdd" aria-label="Adicionar tarefa" title="Adicionar">+</button>
       </div>
       <ul class="list" id="oAfazeres"></ul>

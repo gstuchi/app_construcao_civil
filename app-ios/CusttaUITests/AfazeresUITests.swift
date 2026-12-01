@@ -282,7 +282,9 @@ final class AfazeresUITests: XCTestCase {
         let app = abrirAfazeres(argumentos: ["-custta.reduzirMovimento", "YES",
                                              "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"])
         let feitos = app.elemento("feitos"), capsula = app.buttons["aba-obras"]
-        // Arrasta até o cartão dos feitos, o último, ficar parado em três leituras seguidas (um arrasto se perde na VM).
+        // Arrasta até o cartão dos feitos, o último, ficar parado em quatro leituras seguidas. Na VM do iOS 26 da CI, até dois
+        // arrastos seguidos se perdem nos primeiros toques do job, e com três leituras eles davam verde falso antes do fim.
+        let paradosNoFim = 3
         var antes: CGFloat = -1, parados = 0
         for _ in 0..<20 {
             app.swipeUp(velocity: .fast)
@@ -291,9 +293,9 @@ final class AfazeresUITests: XCTestCase {
             let agora = feitos.frame.maxY
             parados = abs(agora - antes) < 0.5 ? parados + 1 : 0
             antes = agora
-            if parados == 2 { break }
+            if parados == paradosNoFim { break }
         }
-        XCTAssertEqual(parados, 2, "a rolagem para no fim")
+        XCTAssertEqual(parados, paradosNoFim, "a rolagem para no fim")
         XCTAssertLessThan(feitos.frame.maxY, capsula.frame.minY, "o fim da lista acima da cápsula")
     }
 }

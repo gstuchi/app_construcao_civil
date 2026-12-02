@@ -84,6 +84,39 @@ extension XCUIApplication {
         }
     }
 
+    /// Arrasta a linha para a esquerda e espera o "Apagar" dela (`apagar-<id>`); se ele não vem, arrasta de novo, até 4
+    /// arrastos, e devolve o botão. Na CI do iOS 26.5, o 1º arrasto do `app-etapa3` (a g039 da folha do A pagar, no 4º teste
+    /// do job) chegou inteiro ao backboardd e ao app, mas o SpringBoard ficou 1,9 s sem responder e só soltou o gate de
+    /// gestos do sistema depois de o dedo sair: o pan da linha não começou, e o XCTest não acusa nada (run 46831838715; a
+    /// mesma cena caiu em 24/10 e em 28/10). Arrastar de novo é seguro: numa linha aberta, o arrasto para a esquerda a deixa
+    /// aberta, e o arrasto nunca apaga (`LinhaArrastavel`). A espera de 30 s cobre um efeito atrasado sem dois arrastos
+    /// sobrepostos, como o `tocar` da auditoria das teclas do preço; os 4 arrastos, perdas seguidas com folga. Cada arrasto
+    /// repetido vai para o log, com um print da tela, e a falha aponta a linha de quem chamou.
+    @discardableResult
+    func arrastarParaApagar(_ linha: XCUIElement, _ id: String, _ oQue: String = "arrastar para a esquerda mostra Apagar",
+                            file: StaticString = #filePath, line: UInt = #line) -> XCUIElement {
+        let apagar = buttons["apagar-\(id)"]
+        var arrastos = 0
+        while arrastos < 4, linha.exists, !apagar.exists {
+            arrastos += 1
+            if arrastos > 1 {
+                let tentativa = "arrasto | \(arrastos)ª tentativa: \(oQue) (\(id))"
+                let foto = XCTAttachment(screenshot: screenshot())
+                foto.name = tentativa
+                foto.lifetime = .keepAlways
+                XCTContext.runActivity(named: tentativa) { $0.add(foto) }
+                Swift.print(tentativa)
+            }
+            linha.swipeLeft()
+            if apagar.waitForExistence(timeout: 30) { break }
+        }
+        if !apagar.exists {
+            let porque = arrastos == 0 ? "a linha não estava na tela" : "\(arrastos) arrasto\(arrastos == 1 ? "" : "s") sem o Apagar"
+            XCTFail("\(oQue) (\(id): \(porque))", file: file, line: line)
+        }
+        return apagar
+    }
+
     /// Os botões da cápsula de abas, quantos forem: cada aba é um botão com o identificador `aba-<nome>`. Quem precisa do
     /// lugar da cápsula (o laudo de leitura, a auditoria) pergunta aqui, e uma aba nova não fica de fora de uma lista
     /// escrita à mão.

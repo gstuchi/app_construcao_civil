@@ -2,6 +2,9 @@
    para outro, então o destino não fica fixo no workflow nem nos scripts.
 
    node scripts/simulador-ios.mjs                         imprime o destino do xcodebuild
+   node scripts/simulador-ios.mjs --ligar                 liga o simulador sem esperar (na CI, logo depois do checkout) e
+       grava o id no GITHUB_ENV, para os passos seguintes do job usarem o mesmo simulador
+   node scripts/simulador-ios.mjs --esperar               espera o boot acabar, até 10 min (e liga o simulador, se estiver desligado)
    node scripts/simulador-ios.mjs --testar <alvo>... [--emuladores]
        roda `xcodebuild test -only-testing:<alvo>` (ex.: CusttaTests). Com --emuladores, passa
        CUSTTA_EMULADORES=1 aos testes (os que dependem dos emuladores do Firebase deixam de
@@ -11,17 +14,27 @@
    CUSTTA_SIMULADOR=<udid> escolhe o simulador (um por pessoa ou agente, para duas rodadas não
    disputarem o mesmo); sem ela, o primeiro iPhone do iOS mais novo instalado. */
 import { execFileSync, spawn } from 'node:child_process';
-import { realpathSync } from 'node:fs';
+import { appendFileSync, realpathSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const RAIZ = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 
+/** Udid do simulador dos testes (CUSTTA_SIMULADOR ou o de sempre). */
+export function udidDoSimulador(){
+  const lista = JSON.parse(execFileSync('xcrun', ['simctl', 'list', 'devices', 'available', '-j'], { encoding: 'utf8' })).devices;
+  return escolherSimulador(lista, process.env.CUSTTA_SIMULADOR);
+}
+
 /** "platform=iOS Simulator,id=…" do simulador dos testes (CUSTTA_SIMULADOR ou o de sempre). */
 export function destinoDoSimulador(){
-  const lista = JSON.parse(execFileSync('xcrun', ['simctl', 'list', 'devices', 'available', '-j'], { encoding: 'utf8' })).devices;
-  return `platform=iOS Simulator,id=${escolherSimulador(lista, process.env.CUSTTA_SIMULADOR)}`;
+  return `platform=iOS Simulator,id=${udidDoSimulador()}`;
 }
+
+/** Argumentos do `xcrun` para ligar o simulador e para esperar o boot acabar. O `bootstatus -b` também liga o simulador,
+    se o `--ligar` não tiver ligado. */
+export const argumentosDoBoot = udid => ['simctl', 'boot', udid];
+export const argumentosDaEspera = udid => ['simctl', 'bootstatus', udid, '-b'];
 
 /** Udid do simulador, na lista do `simctl list devices -j`: o `udid` pedido, se existir; sem ele, o
     primeiro iPhone do iOS mais novo. Um id que não existe para, em vez de cair no simulador de outro. */
@@ -64,6 +77,26 @@ if(process.argv[1] && realpathSync(process.argv[1]) === fileURLToPath(import.met
   try{
     if(args[0] === '--testar'){
       await testarNoSimulador(args.slice(1).filter(a => !a.startsWith('--')), args.includes('--emuladores') ? { CUSTTA_EMULADORES: '1' } : {});
+    }else if(args[0] === '--ligar'){
+      // Na CI, o boot sai de dentro do xcodebuild test. Ligado lá, o simulador recém-ligado instalava em 37 s e abria o
+      // runner em 70 s, e o xcodebuild segurou a 1ª abertura do app além do prazo de 60 s do XCTest (runs 45892167230 e
+      // 46038573604). Agora o --esperar espera o boot acabar antes do xcodebuild test, e o simulador assenta durante a
+      // compilação do Debug, que é o xcodebuild test que faz. O ganho é esse, e não tempo: o boot segue no caminho do job, e
+      // só no app e no unidade ele corre junto de uma compilação, a do Release.
+      const udid = udidDoSimulador();
+      spawn('xcrun', argumentosDoBoot(udid), { detached: true, stdio: 'ignore' }).unref();
+      if(process.env.GITHUB_ENV) appendFileSync(process.env.GITHUB_ENV, `CUSTTA_SIMULADOR=${udid}\n`);
+      console.log(`Ligando o simulador ${udid} em segundo plano`);
+    }else if(args[0] === '--esperar'){
+      // Teto de 10 min: um boot que trave seguraria o job até o teto dele, de 60 a 90 min. O 1º boot na VM da CI levou ~6 min
+      // no PR #59, e o do Mac leva de 7 a 13 s. CUSTTA_TETO_DO_BOOT (em segundos) muda o teto.
+      const udid = udidDoSimulador(), inicio = Date.now(), teto = Number(process.env.CUSTTA_TETO_DO_BOOT) || 600;
+      try{
+        execFileSync('xcrun', argumentosDaEspera(udid), { stdio: 'inherit', timeout: teto * 1000 });
+      }catch(erro){
+        throw erro.code === 'ETIMEDOUT' ? new Error(`Simulador ${udid}: o boot não acabou em ${teto} s (o teto do --esperar)`) : erro;
+      }
+      console.log(`Simulador ${udid} pronto em ${Math.round((Date.now() - inicio) / 1000)} s`);
     }else{
       console.log(destinoDoSimulador());
     }

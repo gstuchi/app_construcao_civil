@@ -184,7 +184,11 @@ struct AfazeresView: View {
         let pendentes = obra.afazeres.filter { !$0.feito }
         let feitos = obra.afazeres.filter(\.feito)
         return ScrollView {
-            LazyVStack(alignment: .leading, spacing: 0) {
+            // Pilha comum, e não preguiçosa: as linhas já são montadas todas, dentro do cartão dos pendentes e do dos feitos,
+            // e a pilha de fora só tem o campo, as pílulas e os cartões. No iOS 26, a LazyVStack com o cartão dos pendentes
+            // como um filho só e alto prendia a thread principal no arrasto que chegava ao fim, na maior letra (como a obra
+            // no #99).
+            VStack(alignment: .leading, spacing: 0) {
                 CampoDoAfazer(texto: $texto, foco: $noCampo) { adicionar() }
                     .padding(.top, 16)
                 if !pendentes.isEmpty {
@@ -216,14 +220,14 @@ struct AfazeresView: View {
                 }
             }
             .padding(.horizontal, 20)
-            // O fim da lista fica à vista acima da cápsula de abas, como na tela da obra.
-            .padding(.bottom, 98)
             .haloDoTituloDaBarra()
-            // Tocar fora da linha aberta fecha (o "Apagar" é um botão e vence este toque).
-            .contentShape(.rect)
-            .onTapGesture { if linhaAberta != nil { fecharLinha() } }
         }
+        // Tocar fora da linha aberta fecha (o "Apagar" é um botão e vence este toque). Na rolagem inteira, e não só no
+        // conteúdo: o vazio entre o fim da lista e a cápsula é a margem da rolagem (fimAcimaDaCapsula), fora do conteúdo.
+        .onTapGesture { if linhaAberta != nil { fecharLinha() } }
         .scrollIndicators(.hidden)
+        // O fim da lista fica à vista acima da cápsula de abas, como na tela da obra.
+        .fimAcimaDaCapsula(ar: 48)
         .scrollDismissesKeyboard(.interactively)
         .onScrollPhaseChange { _, fase in if fase != .idle, linhaAberta != nil { fecharLinha() } }
         .onDisappear { linhaAberta = nil }

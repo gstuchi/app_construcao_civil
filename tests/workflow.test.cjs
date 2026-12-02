@@ -405,7 +405,7 @@ console.log('ok - Actions com SHA imutável e permissão mínima; build iOS sem 
 // abria o runner em 70 s, e o xcodebuild segurou a 1ª abertura do app por 75 s, além do prazo de 60 s do XCTest (runs
 // 45409820911, 45892167230 e 46038573604; no 46016899019, a 2ª abertura ficou 113 s sem processo).
 const comSimulador = jobsDoAppIos.filter(nome => jobAppIos(nome).includes('DESTINO="$(node scripts/simulador-ios.mjs)"'));
-assert.equal(comSimulador.length, 13, `os jobs que testam no simulador: ${comSimulador}`);
+assert.equal(comSimulador.length, 14, `os jobs que testam no simulador: ${comSimulador}`);
 for(const nome of comSimulador){
   const job = jobAppIos(nome);
   const ligar = job.indexOf('\n        run: node scripts/simulador-ios.mjs --ligar\n');

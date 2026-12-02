@@ -405,6 +405,11 @@ jobs:
         with:
           node-version: 22
 
+      # O boot sai de dentro do xcodebuild test: o --esperar, no passo dos testes, espera o fim do boot antes dele, e o
+      # simulador assenta durante a compilação do Debug, que o xcodebuild test faz (ver scripts/simulador-ios.mjs).
+      - name: Ligar o simulador
+        run: node scripts/simulador-ios.mjs --ligar
+
       - name: Versão do Xcode
         run: xcodebuild -version
 
@@ -414,6 +419,7 @@ jobs:
           set -o pipefail
           DESTINO="$(node scripts/simulador-ios.mjs)"
           echo "Simulador: $DESTINO"
+          node scripts/simulador-ios.mjs --esperar
           xcodebuild test \
             -project app-ios/Custta.xcodeproj \
             -scheme Custta \

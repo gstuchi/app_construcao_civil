@@ -1110,6 +1110,43 @@ test('simulador dos testes locais: CUSTTA_SIMULADOR escolhe pelo id, e teste que
   assert.ok(args.includes('-only-testing:CusttaTests'));
 });
 
+test('simulador da CI: o --ligar liga sem esperar e guarda o id para os passos seguintes; o --esperar espera o boot acabar', () => {
+  const { mkdtempSync, writeFileSync, existsSync } = require('node:fs');
+  const { tmpdir } = require('node:os');
+  const pasta = mkdtempSync(join(tmpdir(), 'xcrun-falso-'));
+  const chamadas = join(pasta, 'chamadas.txt'), ambienteDoJob = join(pasta, 'github_env'), solta = join(pasta, 'solta');
+  // xcrun falso: anota cada chamada e responde à lista de simuladores com um iPhone só. O boot só acaba quando o teste o
+  // solta (ou em 10 s), e anota o fim.
+  writeFileSync(join(pasta, 'xcrun'), `#!/bin/sh\necho "$*" >> "${chamadas}"\nif [ "$2" = list ]; then echo '{"devices":{"com.apple.CoreSimulator.SimRuntime.iOS-26-5":[{"udid":"C","name":"iPhone 17 Pro","isAvailable":true}]}}'; fi\nif [ "$2" = boot ]; then i=0; while [ ! -e "${solta}" ] && [ $i -lt 100 ]; do sleep 0.1; i=$((i + 1)); done; echo "boot acabou" >> "${chamadas}"; fi\n`, { mode: 0o755 });
+  const rodar = opcao => execFileSync('node', [join(RAIZ, 'scripts/simulador-ios.mjs'), opcao],
+    { encoding: 'utf8', env: { ...process.env, PATH: `${pasta}:${process.env.PATH}`, GITHUB_ENV: ambienteDoJob, CUSTTA_SIMULADOR: '' } });
+  const lerChamadas = () => existsSync(chamadas) ? readFileSync(chamadas, 'utf8') : '';
+  rodar('--ligar');
+  // O boot sai em segundo plano: o --ligar volta com ele em curso. Com o boot síncrono, o --ligar só voltaria no fim dele.
+  assert.doesNotMatch(lerChamadas(), /^boot acabou$/m, 'o --ligar volta sem esperar o boot');
+  writeFileSync(solta, '');
+  for(let i = 0; i < 100 && !/^boot acabou$/m.test(lerChamadas()); i++) execFileSync('sleep', ['0.05']);
+  assert.match(lerChamadas(), /^simctl boot C$/m, 'liga o simulador dos testes');
+  assert.match(lerChamadas(), /^boot acabou$/m, 'o boot segue em segundo plano depois que o --ligar volta');
+  assert.equal(readFileSync(ambienteDoJob, 'utf8'), 'CUSTTA_SIMULADOR=C\n', 'os passos seguintes do job usam o mesmo simulador');
+  const saida = rodar('--esperar');
+  assert.match(lerChamadas(), /^simctl bootstatus C -b$/m, 'espera o boot acabar, e liga o simulador se o --ligar não tiver ligado');
+  assert.match(saida, /Simulador C pronto em \d+ s/);
+});
+
+test('simulador da CI: o --esperar desiste no teto, com mensagem, quando o boot trava', () => {
+  const { mkdtempSync, writeFileSync } = require('node:fs');
+  const { tmpdir } = require('node:os');
+  const { spawnSync } = require('node:child_process');
+  const pasta = mkdtempSync(join(tmpdir(), 'xcrun-falso-'));
+  // xcrun falso: o bootstatus trava (dorme 5 s, mais que o teto de 1 s que o teste dá).
+  writeFileSync(join(pasta, 'xcrun'), `#!/bin/sh\nif [ "$2" = list ]; then echo '{"devices":{"com.apple.CoreSimulator.SimRuntime.iOS-26-5":[{"udid":"C","name":"iPhone 17 Pro","isAvailable":true}]}}'; fi\nif [ "$2" = bootstatus ]; then exec sleep 5; fi\n`, { mode: 0o755 });
+  const r = spawnSync('node', [join(RAIZ, 'scripts/simulador-ios.mjs'), '--esperar'],
+    { encoding: 'utf8', env: { ...process.env, PATH: `${pasta}:${process.env.PATH}`, CUSTTA_SIMULADOR: '', CUSTTA_TETO_DO_BOOT: '1' } });
+  assert.equal(r.status, 1, 'o passo cai no teto, em vez de segurar o job até o teto dele');
+  assert.match(r.stderr, /^Simulador C: o boot não acabou em 1 s/m);
+});
+
 test('apagar com a linha aberta: ela fecha dentro da transação do apagar, na lista da obra e na da folha de origem', () => {
   // Nenhum teste de tela vê isso. A linha sai aberta, com o "Apagar": fechar antes, fora da transação, a fazia voltar num
   // quadro e só então sair (o comentário do `apagar` de cada lista). A guarda: o `linhaAberta = nil` e o `modelo.gravar`

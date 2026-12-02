@@ -18,8 +18,34 @@ func abrirApp(conta: String = "nenhuma", dados: String = "exemplo", rede: String
     if let limpeza { ambiente["CUSTTA_LIMPEZA"] = limpeza }
     app.launchEnvironment = ambiente
     app.launchArguments += argumentos
+    if primeiraAbertura == .emCurso { esperarAAberturaAtrasada(app) }
+    primeiraAbertura = primeiraAbertura == .nenhuma ? .emCurso : .feita
     app.launch()
+    primeiraAbertura = .feita
     return app
+}
+
+/// A 1ª abertura do runner (o processo dos testes): `.emCurso` durante o `launch()`. A queda do `launch()` interrompe o
+/// teste, com o `continueAfterFailure` ligado ou não, e o estado fica em `.emCurso` para o teste seguinte.
+private enum PrimeiraAbertura { case nenhuma, emCurso, feita }
+@MainActor private var primeiraAbertura = PrimeiraAbertura.nenhuma
+
+/// Na CI, logo depois do boot, o xcodebuild às vezes despacha a 1ª abertura do job muito depois do pedido (92 s no #131),
+/// e o XCTest desiste aos 60 s: o 1º teste cai aqui ("Failed to launch … Timed out"), e é honesto que caia. O teste seguinte
+/// pede a abertura dele antes de a atrasada sair, e o xcodebuild solta as duas no mesmo instante: uma derruba o processo da
+/// outra antes do resume ("Error resuming pid … signal 19"), e no #131 o xcodebuild parou até o teto do job (49 min). Por
+/// isso, quando a 1ª abertura não terminou, o teste seguinte espera a atrasada pôr o app de pé, fecha o app e só então abre
+/// o dele. O teto é de 180 s, folgado: passar dele devolve a trava. Uma vez por runner: se a abertura cair do lado do
+/// xcodebuild em todo teste, a espera não se soma em cada um (o app que cai ou trava ao abrir nem chega aqui, porque o
+/// `launch()` dele volta). O `terminate()` pode pegar a atrasada antes do resume e deixar no log do xcodebuild o mesmo
+/// "Error resuming pid … signal 19", inofensivo: a linha "abertura |" logo antes diz o que houve.
+@MainActor private func esperarAAberturaAtrasada(_ app: XCUIApplication) {
+    let inicio = Date()
+    let chegou = app.wait(for: .runningForeground, timeout: 180)
+    let tempo = String(format: "%.1f", Date().timeIntervalSince(inicio))
+    Swift.print("abertura | a 1ª abertura não terminou: "
+                + (chegou ? "a atrasada chegou em \(tempo) s, e o app fecha antes de abrir" : "nada chegou em \(tempo) s"))
+    if chegou { app.terminate() }
 }
 
 extension XCUIApplication {

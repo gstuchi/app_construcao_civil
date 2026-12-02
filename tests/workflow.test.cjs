@@ -320,8 +320,9 @@ const telas = readdirSync(join(__dirname, '..', 'app-ios', 'CusttaUITests'), { r
 for(const suite of puladasNoApp)
   assert.match(telas, new RegExp(`\\bclass ${suite}\\b`), `o app-ios.yml divide ${suite}, que não existe no CusttaUITests`);
 // O resultado sobe também quando o job é cancelado: o run 39710458060 foi cortado no teto e ficou sem xcresult. Os laudos e
-// as auditorias também: no run 45863923045, o auditoria foi cortado aos 62 min e o xcresult dele não subiu.
-for(const [nome, job, resultado] of [['app', jobApp, 'testes'], ['app-etapa3', jobAppEtapa3, 'testes-etapa3'], ['app-etapa3-b', jobAppEtapa3b, 'testes-etapa3-b'],
+// as auditorias também: no run 45863923045, o auditoria foi cortado aos 62 min e o xcresult dele não subiu. O app-etapa3-b,
+// que repete o teste que cai, também sobe o dele quando um teste repetiu (abaixo, com a repetição).
+for(const [nome, job, resultado] of [['app', jobApp, 'testes'], ['app-etapa3', jobAppEtapa3, 'testes-etapa3'],
   ['app-etapa3-c', jobAppEtapa3c, 'testes-etapa3-c'], ['app-etapa4', jobAppEtapa4, 'testes-etapa4'], ['unidade', jobUnidade, 'unidade'],
   ['laudo', jobLaudo, 'laudo'], ['laudo-parte3', jobParte3, 'laudo-parte3'], ['laudo-etapa3', jobEtapa3, 'laudo-etapa3'],
   ['laudo-etapa3-b', jobEtapa3b, 'laudo-etapa3-b'], ['laudo-etapa4', jobLaudoEtapa4, 'laudo-etapa4'], ['auditoria', jobAuditoria, 'auditoria'],
@@ -372,6 +373,36 @@ for(const job of Object.keys(NIVEL_DOS_JOBS))
 const artefatos = [...appIosSemComentario.matchAll(/uses: actions\/upload-artifact@[^\n]*\n\s+with:\n\s+name: (\S+)\n/g)].map(m => m[1]);
 assert.ok(artefatos.length >= 7, `os resultados que sobem: ${artefatos.length}`);
 assert.equal(new Set(artefatos).size, artefatos.length, `cada job sobe o resultado com um nome só dele: ${artefatos}`);
+/* A repetição do teste que cai (decisão do Giovani, 02/12/2026): só no app-etapa3-b, uma vez (-test-iterations 2), no mesmo
+   runner (sem -test-repetition-relaunch-enabled: a espera da 1ª abertura atrasada do Abrir.swift mora no processo do runner)
+   e só na linha de comando. Um verde com repetição diz "Passed, 0 failed" no resumo do xcresult: o passo dos repetidos
+   (scripts/testes-repetidos.mjs) lê o log e o xcresult, avisa, fica vermelho com trava do app ou 2+ repetidos e faz o
+   xcresult subir também no verde. Com tee no meio, só o pipefail deixa a queda do xcodebuild reprovar o passo. */
+const flagsDeRepeticao = /-retry-tests-on-failure|-test-iterations|-run-tests-until-failure|-test-repetition-relaunch-enabled/;
+assert.deepStrictEqual(jobsDoAppIos.filter(nome => flagsDeRepeticao.test(jobAppIos(nome))), ['app-etapa3-b'], 'só o app-etapa3-b repete o teste que cai');
+assert.match(jobAppEtapa3b, /\n            -resultBundlePath "\$RUNNER_TEMP\/testes-etapa3-b\.xcresult" \\\n            -retry-tests-on-failure \\\n            -test-iterations 2 \\\n/,
+  'o app-etapa3-b repete o teste que cai uma vez só: -retry-tests-on-failure com -test-iterations 2');
+for(const flag of ['-test-repetition-relaunch-enabled', '-run-tests-until-failure'])
+  assert.ok(!jobAppEtapa3b.includes(flag), `o app-etapa3-b não usa ${flag}: a repetição roda no mesmo runner e só quando o teste cai`);
+assert.equal((jobAppEtapa3b.match(/-test-iterations/g) || []).length, 1, 'uma linha de -test-iterations no app-etapa3-b');
+assert.match(jobAppEtapa3b, /\n        run: \|\n          set -o pipefail\n[\s\S]*?\n            CODE_SIGNING_ALLOWED=NO 2>&1 \| tee "\$RUNNER_TEMP\/testes-etapa3-b\.log"\n/,
+  'o log do xcodebuild test vai também para o arquivo que o passo dos repetidos lê, com o pipefail ligado antes');
+assert.match(jobAppEtapa3b, /\n      - name: Testes repetidos \(parte b\)\n        id: repetidos\n        if: \$\{\{ !cancelled\(\) \}\}\n        run: node scripts\/testes-repetidos\.mjs "\$RUNNER_TEMP\/testes-etapa3-b\.log" "\$RUNNER_TEMP\/testes-etapa3-b\.xcresult"\n/,
+  'o passo dos repetidos roda depois dos testes, também quando eles reprovam, com o log e o xcresult do job');
+assert.ok(jobAppEtapa3b.indexOf('tee "$RUNNER_TEMP/testes-etapa3-b.log"') < jobAppEtapa3b.indexOf('id: repetidos')
+  && jobAppEtapa3b.indexOf('id: repetidos') < jobAppEtapa3b.indexOf('uses: actions/upload-artifact'), 'testes, repetidos e upload, nessa ordem');
+assert.match(jobAppEtapa3b, /\n        if: failure\(\) \|\| cancelled\(\) \|\| steps\.repetidos\.outputs\.repetiu == 'true'\n        uses: actions\/upload-artifact@[^\n]*\n        with:\n          name: testes-etapa3-b-app-ios\n          path: \$\{\{ runner\.temp \}\}\/testes-etapa3-b\.xcresult\n/,
+  'o app-etapa3-b guarda o resultado quando reprova, quando um teste repetiu e quando é cortado no teto');
+assert.ok(existsSync(join(__dirname, '..', 'scripts', 'testes-repetidos.mjs')), 'falta o script dos testes repetidos');
+// No scheme ou num test plan, a repetição valeria também no Mac, e um RED de mutação que cai uma vez só viraria verde.
+const pastaDosSchemes = join(__dirname, '..', 'app-ios', 'Custta.xcodeproj', 'xcshareddata', 'xcschemes');
+const schemes = readdirSync(pastaDosSchemes).filter(f => f.endsWith('.xcscheme'));
+assert.ok(schemes.includes('Custta.xcscheme'), `os schemes do app nativo: ${schemes}`);
+for(const nome of schemes){
+  const xmlDoScheme = readFileSync(join(pastaDosSchemes, nome), 'utf8');
+  assert.ok(!/repetition|retry|iterations/i.test(xmlDoScheme), `${nome}: a repetição do teste que cai mora só na linha de comando do app-etapa3-b`);
+  assert.ok(!/TestPlanReference/.test(xmlDoScheme), `${nome}: um test plan novo pede esta guarda da repetição estendida a ele`);
+}
 const appIosTf = readFileSync(join(dir, 'app-ios-testflight.yml'), 'utf8');
 const appIosTfSemComentario = appIosTf.split('\n').filter(l => !/^\s*#/.test(l)).join('\n');
 assert.match(appIosTf, /runs-on:\s*macos-26/);

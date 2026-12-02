@@ -8,7 +8,7 @@ name: app-ios
 # - app-etapa3: os testes de tela da etapa 3, num simulador próprio, em paralelo com o app (com eles, o app passou do
 #   teto de 75 min);
 # - app-etapa3-b: os testes de tela da etapa 3 que não couberam no app-etapa3 (no PR 2, a suíte do detalhe do tópico), no
-#   mesmo molde e também em paralelo com o app;
+#   mesmo molde e também em paralelo com o app; o único job em que o teste que cai roda de novo, uma vez (ver o job);
 # - app-etapa3-c: os testes de tela do PR 3 da etapa 3, que não couberam no app-etapa3-b, no mesmo molde e também em
 #   paralelo com o app;
 # - laudo, laudo-parte3, laudo-etapa3 e auditoria: o laudo de leitura sobre o vidro e as auditorias de acessibilidade,
@@ -290,6 +290,13 @@ jobs:
     # Em 27/11, o GastoUITests saiu do app, que passou de 85 min e foi cortado no teto de 90 três vezes (33f611c, #129 e
     # #131): 20 a 23 min a mais (runs 46016899019 e 46038573604). No 1º run com ele, 49,5 min (46060006917); numa VM 1,5x
     # mais lenta seriam 74, rente ao teto de 75, que passou a 90. Uma suíte nova vai para outro job.
+    # Repetição (decisão do Giovani, 02/12/2026): com 42 testes, o job caiu em 5 de 9 runs desde 27/11, em 5 testes
+    # diferentes; nas 4 quedas diagnosticadas, pela VM lenta do iOS 26. O teste que cai roda de novo, uma vez, no mesmo
+    # runner: sem o -test-repetition-relaunch-enabled, porque a espera da 1ª abertura atrasada (Abrir.swift) mora no processo
+    # do runner. A repetição fica só aqui, na linha de comando, e nunca no scheme nem num test plan: no Mac, um RED de mutação
+    # que cai só às vezes viraria verde. O passo dos repetidos lista quem repetiu, avisa e guarda o xcresult; fica vermelho
+    # com trava do app ou com 2 ou mais testes repetidos (scripts/testes-repetidos.mjs). Um verde com repetição diz "Passed, 0
+    # failed" no resumo do xcresult: a queda da 1ª tentativa só aparece no passo dos repetidos e nas repetições de cada caso.
     timeout-minutes: 90
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -305,7 +312,8 @@ jobs:
       - name: Versão do Xcode
         run: xcodebuild -version
 
-      # Os mesmos serviços falsos do job app, que pula estas suítes.
+      # Os mesmos serviços falsos do job app, que pula estas suítes. O log vai também para um arquivo: é dele que o passo dos
+      # repetidos tira quem começou duas vezes.
       - name: Testes de tela da etapa 3 no simulador (parte b)
         run: |
           set -o pipefail
@@ -321,13 +329,22 @@ jobs:
             -skipPackagePluginValidation \
             -onlyUsePackageVersionsFromResolvedFile \
             -resultBundlePath "$RUNNER_TEMP/testes-etapa3-b.xcresult" \
+            -retry-tests-on-failure \
+            -test-iterations 2 \
             -only-testing:CusttaUITests/DetalheDoTopicoUITests \
             -only-testing:CusttaUITests/GastoUITests \
-            CODE_SIGNING_ALLOWED=NO
+            CODE_SIGNING_ALLOWED=NO 2>&1 | tee "$RUNNER_TEMP/testes-etapa3-b.log"
 
-      # Tela reprovada: o resultado dos testes fica 7 dias no artefato, também quando o job é cortado no teto.
-      - name: Resultado dos testes da etapa 3 (parte b) quando reprovam ou o job é cortado
-        if: failure() || cancelled()
+      # Quem repetiu: a tabela no resumo do job e um aviso por teste. Roda também quando os testes reprovam, e grava
+      # repetiu=true para o xcresult subir no verde com repetição.
+      - name: Testes repetidos (parte b)
+        id: repetidos
+        if: ${{ !cancelled() }}
+        run: node scripts/testes-repetidos.mjs "$RUNNER_TEMP/testes-etapa3-b.log" "$RUNNER_TEMP/testes-etapa3-b.xcresult"
+
+      # Tela reprovada ou repetida: o resultado dos testes fica 7 dias no artefato, também quando o job é cortado no teto.
+      - name: Resultado dos testes da etapa 3 (parte b) quando reprovam, repetem ou o job é cortado
+        if: failure() || cancelled() || steps.repetidos.outputs.repetiu == 'true'
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
         with:
           name: testes-etapa3-b-app-ios

@@ -300,10 +300,11 @@ const daEtapa4 = [jobAppEtapa4, jobLaudoEtapa4, jobAuditoriaEtapa4].flatMap(job 
 assert.deepStrictEqual([...nosLaudos, ...[jobAppEtapa3, jobAppEtapa3b, jobAppEtapa3c, jobAppEtapa3d].flatMap(job => suitesInteiras(job, 'only')), ...daEtapa4].sort(), [...puladasNoApp].sort(),
   'a suíte de tela que o app pula roda nos laudos, no auditoria, no app-etapa3, no app-etapa3-b, no app-etapa3-c, no app-etapa3-d ou num job da etapa 4, uma vez só, e eles rodam só o que o app pula');
 // O app passou de 85 min e foi cortado no teto de 90 três vezes, em 26 e 27/11 (33f611c, #129 e #131):
-// o GastoUITests, a maior suíte dele (25 testes, 20 a 23 min), roda no app-etapa3-b, que levava de 26 a 29 min, com teto de 75.
+// o GastoUITests, a maior suíte dele (25 testes, 20 a 23 min), roda no app-etapa3-b, que levava de 26 a 29 min. Com ele, o
+// app-etapa3-b levou 49,5 min (run 46060006917); numa VM 1,5x mais lenta seriam 74, rente ao teto de 75, que passou a 90.
 assert.deepStrictEqual(suitesInteiras(jobAppEtapa3b, 'only').sort(), ['DetalheDoTopicoUITests', 'GastoUITests'],
   'o app-etapa3-b roda o detalhe do tópico e o GastoUITests, que saiu do app');
-assert.match(jobAppEtapa3b, /\n    timeout-minutes: 75\n/, 'o app-etapa3-b, com o GastoUITests, tem teto de 75 min');
+assert.match(jobAppEtapa3b, /\n    timeout-minutes: 90\n/, 'o app-etapa3-b, com o GastoUITests, tem teto de 90 min');
 assert.match(jobApp, /\n    timeout-minutes: 90\n/, 'o app, sem o GastoUITests, fica no teto de 90 min');
 // A guarda das pilhas preguiçosas (#134), ~16 min em 8 cenas, num job só dela: no app-etapa3-b, com o Gasto, ela levaria o
 // job a 58 a 65 min, e de 88 a 98 numa VM lenta (Lupa, 01/12).
@@ -399,3 +400,16 @@ assert.match(appIosTf, /TEAM"\s*!=\s*"\$APPLE_TEAM_ID"/, 'perfil precisa compara
 assert.match(appIosTf, /ExpirationDate[\s\S]*-lt 30/, 'sem o aviso de perfil vencendo em menos de 30 dias');
 
 console.log('ok - Actions com SHA imutável e permissão mínima; build iOS sem assinatura e sob demanda; envio ao TestFlight assinado e sob demanda');
+// O simulador liga no começo de cada job que testa nele, junto da compilação, e o passo dos testes espera o boot acabar antes
+// do xcodebuild test. Ligado dentro do xcodebuild test, depois da compilação, o simulador recém-ligado instalava em 37 s e
+// abria o runner em 70 s, e o xcodebuild segurou a 1ª abertura do app por 75 s, além do prazo de 60 s do XCTest (runs
+// 45409820911, 45892167230 e 46038573604; no 46016899019, a 2ª abertura ficou 113 s sem processo).
+const comSimulador = jobsDoAppIos.filter(nome => jobAppIos(nome).includes('DESTINO="$(node scripts/simulador-ios.mjs)"'));
+assert.equal(comSimulador.length, 13, `os jobs que testam no simulador: ${comSimulador}`);
+for(const nome of comSimulador){
+  const job = jobAppIos(nome);
+  const ligar = job.indexOf('\n        run: node scripts/simulador-ios.mjs --ligar\n');
+  assert.ok(ligar > 0 && ligar < job.indexOf('xcodebuild'), `o ${nome} liga o simulador antes do primeiro xcodebuild, junto da compilação`);
+  assert.match(job, /DESTINO="\$\(node scripts\/simulador-ios\.mjs\)"\n\s+echo "Simulador: \$DESTINO"\n\s+node scripts\/simulador-ios\.mjs --esperar\n\s+xcodebuild test /,
+    `o ${nome} espera o boot do simulador acabar antes do xcodebuild test`);
+}

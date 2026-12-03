@@ -57,6 +57,10 @@ final class AfazeresUITests: XCTestCase {
         XCTAssertEqual(app.buttons["adicionarAfazer"].label, "Adicionar tarefa", "o rótulo do + para o VoiceOver")
         XCTAssertEqual(pendentes(app), "Pendentes, 3")
         app.digitarComFoco("Comprar disjuntor de 40 A\n", em: campo)
+        // O "OK" grava na volta seguinte do app (o Task do campo, na AfazeresView), e não na hora, como o +. Na VM lenta
+        // do iOS 26, a leitura logo depois dele pegou a pílula de antes (03/12): espera, como depois de marcar.
+        let ate = Date.now.addingTimeInterval(5)
+        while pendentes(app) != "Pendentes, 4" && Date.now < ate { usleep(200_000) }
         XCTAssertEqual(pendentes(app), "Pendentes, 4")
         XCTAssertEqual(ordem(app).first, "Comprar disjuntor de 40 A")
         XCTAssertTrue(app.keyboards.firstMatch.exists, "o cursor continua no campo")
@@ -277,6 +281,9 @@ final class AfazeresUITests: XCTestCase {
         XCTAssertEqual(campo.value as? String, "Comprar cimen", "o texto em digitação fica")
         XCTAssertTrue(app.keyboards.firstMatch.exists, "e o teclado também")
         campo.typeText("to\n")                         // sem o foco, o XCUITest não digita ("no keyboard focus")
+        // O "OK" grava na volta seguinte, como no adicionar vários seguidos; a leitura na hora caiu na VM em 04/11.
+        let ate = Date.now.addingTimeInterval(5)
+        while pendentes(app) != "Pendentes, 5" && Date.now < ate { usleep(200_000) }
         XCTAssertEqual(pendentes(app), "Pendentes, 5")
         XCTAssertEqual(Array(ordem(app).prefix(2)), ["Comprar cimento", "Ver a entrega do gesso"])
     }

@@ -51,6 +51,10 @@ extension XCTestCase {
         }
     }
 
+    /// Audita e, num -56, tenta de novo na mesma cena 20 s depois; dois seguidos reprovam. O -56 vem em janela: no começo
+    /// frio do job da CI, o simulador para ou a 1ª auditoria baixa o AXIconVision, e a nova tentativa imediata caía dentro
+    /// da mesma janela (#130, nas duas tentativas de 03/12). Nos dois runs, o teste seguinte, que começou ~20 s depois,
+    /// passou sem nova tentativa.
     @MainActor private func auditarComNovaTentativa(_ app: XCUIApplication, _ tipos: XCUIAccessibilityAuditType, cena: String,
                                                     _ julgar: @escaping (XCUIAccessibilityAuditIssue) throws -> Bool) throws {
         do {
@@ -58,6 +62,7 @@ extension XCTestCase {
         } catch let erro as NSError where erro.domain == "com.apple.xcode.xctest.accessibilityAudit" && erro.code == -56 {
             Swift.print("auditoria | nova tentativa por -56 | \(cena) | \(erro.localizedDescription)")
             RegistroDaAuditoria.anotar(retentativa: cena, em: self)
+            Thread.sleep(forTimeInterval: 20)   // espera a janela do -56 passar
             try app.performAccessibilityAudit(for: tipos, julgar)
         }
     }

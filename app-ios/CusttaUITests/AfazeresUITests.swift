@@ -205,10 +205,7 @@ final class AfazeresUITests: XCTestCase {
         let app = abrirAfazeres()
         let a3 = app.elemento("afazer-a3")
         XCTAssertTrue(a3.waitForExistence(timeout: 5))
-        a3.swipeLeft()
-        let apagar = app.buttons["apagar-a3"]
-        XCTAssertTrue(apagar.waitForExistence(timeout: 3), "arrastar para a esquerda mostra Apagar")
-        apagar.tap()
+        app.arrastarParaApagar(a3, "a3").tap()
         XCTAssertTrue(a3.waitForNonExistence(timeout: 5))
         XCTAssertEqual(app.alerts.count, 0, "sem pergunta")
         XCTAssertEqual(pendentes(app), "Pendentes, 2")
@@ -222,9 +219,7 @@ final class AfazeresUITests: XCTestCase {
         XCTAssertTrue(feitos.waitForExistence(timeout: 5) && a3.exists)
         let topoDaCapsula = app.buttons["aba-obras"].frame.minY - 4
         for abaixo: CGFloat in [30, 60] {
-            a3.swipeLeft()
-            let apagar = app.buttons["apagar-a3"]
-            XCTAssertTrue(apagar.waitForExistence(timeout: 3), "arrastar para a esquerda mostra Apagar")
+            let apagar = app.arrastarParaApagar(a3, "a3")
             // Abaixo do cartão dos feitos (fechado), no vazio entre o fim da lista e a cápsula.
             let y = feitos.frame.maxY + abaixo
             XCTAssertLessThan(y, topoDaCapsula - 8, "o toque fica acima da cápsula")

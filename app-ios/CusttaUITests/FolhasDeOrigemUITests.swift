@@ -411,10 +411,13 @@ final class FolhasDeOrigemUITests: XCTestCase {
     /// Arrasta a linha da folha para a esquerda e toca no "Apagar" dela.
     private func arrastarEApagar(_ app: XCUIApplication, _ id: String) {
         guard let linha = rolarNaFolha(app, ate: "gasto-\(id)") else { return XCTFail("a linha \(id) na folha") }
-        linha.swipeLeft()
-        let apagar = app.buttons["apagar-\(id)"]
-        XCTAssertTrue(apagar.waitForExistence(timeout: 3), "arrastar para a esquerda mostra Apagar, com a folha aberta")
-        apagar.tap()
+        app.arrastarParaApagar(linha, id, "arrastar para a esquerda mostra Apagar, com a folha aberta").tap()
+    }
+
+    /// Arrasta a linha da folha para a esquerda até o "Apagar" dela aparecer, sem tocar nele.
+    private func arrastar(_ app: XCUIApplication, _ id: String) {
+        guard let linha = naFolha(app, "gasto-\(id)") else { return XCTFail("a linha \(id) na folha") }
+        app.arrastarParaApagar(linha, id)
     }
 
     /// Gasto à vista (o Pix agendado da vitrine com vencimento à vista): "Apagar gasto" na edição pergunta com o nome e o
@@ -494,17 +497,14 @@ final class FolhasDeOrigemUITests: XCTestCase {
         let app = abrirObra()
         abrirAPagar(app)
         let apagar = app.buttons["apagar-g032"]
-        naFolha(app, "gasto-g032")?.swipeLeft()
-        XCTAssertTrue(apagar.waitForExistence(timeout: 3))
+        arrastar(app, "g032")
         app.elemento("resumoDoAPagar").tap()
         XCTAssertTrue(apagar.waitForNonExistence(timeout: 3), "tocar fora fecha a linha")
-        naFolha(app, "gasto-g032")?.swipeLeft()
-        XCTAssertTrue(apagar.waitForExistence(timeout: 3))
+        arrastar(app, "g032")
         app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.75))
             .press(forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.65)), withVelocity: .slow, thenHoldForDuration: 0.2)
         XCTAssertTrue(apagar.waitForNonExistence(timeout: 3), "rolar fecha a linha")
-        naFolha(app, "gasto-g032")?.swipeLeft()
-        XCTAssertTrue(apagar.waitForExistence(timeout: 3))
+        arrastar(app, "g032")
         naFolha(app, "gasto-g045")?.tap()
         XCTAssertTrue(apagar.waitForNonExistence(timeout: 3), "tocar noutra linha fecha a aberta")
         XCTAssertFalse(app.buttons["salvarGasto"].waitForExistence(timeout: 2), "e não abre a edição")

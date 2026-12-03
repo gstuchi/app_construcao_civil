@@ -247,10 +247,7 @@ final class DetalheDoTopicoUITests: XCTestCase {
     private func arrastarEApagar(_ app: XCUIApplication, _ id: String) {
         let linha = rolarNaFolha(app, ate: "gasto-\(id)")
         guard linha.exists else { return XCTFail("a linha \(id) no detalhe") }
-        linha.swipeLeft()
-        let apagar = app.buttons["apagar-\(id)"]
-        XCTAssertTrue(apagar.waitForExistence(timeout: 3), "arrastar para a esquerda mostra Apagar, com a folha aberta")
-        apagar.tap()
+        app.arrastarParaApagar(linha, id, "arrastar para a esquerda mostra Apagar, com a folha aberta").tap()
     }
 
     /// O voltar do sistema da edição: tem o nome da folha de origem.

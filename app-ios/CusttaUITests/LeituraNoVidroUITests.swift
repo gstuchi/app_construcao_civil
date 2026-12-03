@@ -911,8 +911,7 @@ extension LeituraNoVidroUITests {
                     Self.escolherMes(app, maisNovo)
                     let linha = app.elemento("gasto-g037")
                     XCTAssertTrue(linha.waitForExistence(timeout: 5), "a última parcela no A vencer, aberto pelo filtro")
-                    linha.swipeLeft()
-                    app.buttons["apagar-g037"].tap()
+                    app.arrastarParaApagar(linha, "g037").tap()
                     app.alerts.firstMatch.buttons["Apagar só esta parcela"].tap()
                     XCTAssertTrue(app.elemento("buscaMesSemGasto").waitForExistence(timeout: 5), "o mês ficou sem gasto")
                 },
@@ -927,8 +926,7 @@ extension LeituraNoVidroUITests {
                      dados: "vitrine", abrir: "afazeres:v3"),
                 Cena(nome: "afazeres, linha aberta, \(tema)", conta: "senha", argumentos: combo, espera: "pendentes", escopo: "tudo",
                      dados: "vitrine", abrir: "afazeres:v1", toques: { app in
-                         app.elemento("afazer-a3").swipeLeft()
-                         XCTAssertTrue(app.buttons["apagar-a3"].waitForExistence(timeout: 3), "arrastar mostra Apagar")
+                         app.arrastarParaApagar(app.elemento("afazer-a3"), "a3", "arrastar mostra Apagar")
                      }),
             ]
         }

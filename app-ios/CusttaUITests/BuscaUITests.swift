@@ -151,8 +151,7 @@ final class BuscaUITests: XCTestCase {
         XCTAssertTrue(linha.waitForExistence(timeout: 5))
         // Acima da cápsula, como nos testes da etapa 2: com a linha do orçamento nos indicadores, a lista começa mais embaixo.
         app.rolarAte(linha)
-        linha.swipeLeft()
-        app.buttons["apagar-g1"].tap()
+        app.arrastarParaApagar(linha, "g1").tap()
         app.alerts["Apagar este gasto?"].buttons["Apagar"].tap()
         XCTAssertTrue(app.elemento("buscaMesSemGasto").waitForExistence(timeout: 5))
         XCTAssertEqual(app.elemento("buscaMesSemGasto").label, "Nenhum gasto em março de 2025.")
@@ -257,8 +256,7 @@ final class BuscaUITests: XCTestCase {
         let linha = app.elemento("gasto-j1")              // o único gasto da obra
         app.rolarAte(linha)
         XCTAssertTrue(linha.exists, "o gasto, depois de rolar")
-        linha.swipeLeft()
-        app.buttons["apagar-j1"].tap()
+        app.arrastarParaApagar(linha, "j1").tap()
         // Espera o alerta antes de tocar: em máquina lenta ele ainda não estava lá quando o teste procurava o "Apagar".
         let alerta = app.alerts["Apagar este gasto?"]
         XCTAssertTrue(alerta.waitForExistence(timeout: 5), "o apagar pergunta")

@@ -209,7 +209,7 @@ public func detalheDoTopico(_ obra: Obra, topico: String, hoje: String, taxaMens
 public enum LinhaDosAfazeres: Equatable, Sendable {
     /// "3 pendentes" e o primeiro pendente (até duas linhas).
     case pendentes(etiqueta: String, primeiro: String)
-    /// "tudo feito" e "4 feitos".
+    /// "tudo feito" e "4 feitas".
     case tudoFeito(etiqueta: String, feitos: String)
     /// Sem afazer: a frase do site.
     case vazia(frase: String)
@@ -221,5 +221,5 @@ public func linhaDosAfazeres(_ afazeres: [Afazer]) -> LinhaDosAfazeres {
         return .pendentes(etiqueta: "\(pendentes.count) pendente\(pendentes.count > 1 ? "s" : "")", primeiro: primeiro.texto)
     }
     if afazeres.isEmpty { return .vazia(frase: "Anote o que falta na obra.") }
-    return .tudoFeito(etiqueta: "tudo feito", feitos: "\(afazeres.count) feito\(afazeres.count > 1 ? "s" : "")")
+    return .tudoFeito(etiqueta: "tudo feito", feitos: "\(afazeres.count) feita\(afazeres.count > 1 ? "s" : "")")
 }

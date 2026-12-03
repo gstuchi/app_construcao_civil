@@ -26,6 +26,19 @@ final class AfazeresUITests: XCTestCase {
 
     private func pendentes(_ app: XCUIApplication) -> String { app.elemento("pendentes").label }
 
+    /// O valor do campo depois de digitar. O typeText volta quando a tecla chega ao app, e o teclado só põe o texto no campo
+    /// depois: na VM lenta do iOS 26, até ~1 s depois (o "x" do #130, em 03/12). Lê a cada 200 ms até o valor esperado ou
+    /// 5 s, como o laço da pílula, e relê se o valor não veio, como a conferência dela. Com o teclado em dia, é uma consulta.
+    private func valor(de campo: XCUIElement, esperando esperado: String) -> String? {
+        let ate = Date.now.addingTimeInterval(5)
+        var lido = campo.value as? String
+        while lido != esperado && Date.now < ate {
+            usleep(200_000)
+            lido = campo.value as? String
+        }
+        return lido == esperado ? lido : campo.value as? String   // uma leitura lenta passa dos 5 s com o valor velho (#150)
+    }
+
     /// A linha da obra nos três estados, cada uma abrindo a tela da obra dela.
     func testLinhaNosTresEstadosAbreAfazeres() {
         let app = abrirApp(conta: "senha", dados: "vitrine")
@@ -65,13 +78,16 @@ final class AfazeresUITests: XCTestCase {
         XCTAssertEqual(ordem(app).first, "Comprar disjuntor de 40 A")
         XCTAssertTrue(app.keyboards.firstMatch.exists, "o cursor continua no campo")
         campo.typeText("  Ligar pro eletricista  ")
+        // O + grava o que está no campo, e o teclado põe o texto nele depois de o typeText voltar: espera, antes do toque.
+        XCTAssertEqual(valor(de: campo, esperando: "  Ligar pro eletricista  "), "  Ligar pro eletricista  ",
+                       "o texto no campo antes do +")
         app.buttons["adicionarAfazer"].tap()
         XCTAssertEqual(pendentes(app), "Pendentes, 5")
         XCTAssertEqual(Array(ordem(app).prefix(3)), ["Ligar pro eletricista", "Comprar disjuntor de 40 A",
                                                     "Pagar a quinzena do pedreiro na sexta"], "aparado, no alto")
         XCTAssertTrue(app.keyboards.firstMatch.exists, "o + também deixa o cursor no campo")
         campo.typeText("x")
-        XCTAssertEqual(campo.value as? String, "x", "o campo limpou depois de adicionar")
+        XCTAssertEqual(valor(de: campo, esperando: "x"), "x", "o campo limpou depois de adicionar")
     }
 
     /// Vazio (ou só espaços) não faz nada: o "OK" sai do campo mesmo assim (sem a quebra de linha que ele traz), e o campo
@@ -82,7 +98,8 @@ final class AfazeresUITests: XCTestCase {
         XCTAssertTrue(app.keyboards.firstMatch.waitForExistence(timeout: 5), "o + sem texto põe o cursor no campo")
         app.textFields["novoAfazer"].typeText("   \n")
         XCTAssertEqual(pendentes(app), "Pendentes, 3")
-        XCTAssertEqual(app.textFields["novoAfazer"].value as? String, "   ", "o OK sai do campo, mesmo sem adicionar")
+        XCTAssertEqual(valor(de: app.textFields["novoAfazer"], esperando: "   "), "   ",
+                       "o OK sai do campo, mesmo sem adicionar")
         XCTAssertTrue(app.keyboards.firstMatch.exists)
     }
 
@@ -95,7 +112,8 @@ final class AfazeresUITests: XCTestCase {
         app.digitarComFoco(quinhentos, em: campo)
         for tecla in 1...5 {
             campo.typeText("a")
-            XCTAssertEqual((campo.value as? String)?.count, 500, "tecla \(tecla) a mais")
+            // Com o teclado atrasado da VM, o fim dos 500 chega ao campo depois de o typeText voltar: a leitura espera.
+            XCTAssertEqual(valor(de: campo, esperando: quinhentos)?.count, 500, "tecla \(tecla) a mais")
         }
         app.buttons["adicionarAfazer"].tap()
         XCTAssertEqual(pendentes(app), "Pendentes, 4")
@@ -111,15 +129,18 @@ final class AfazeresUITests: XCTestCase {
         let campo = app.textFields["novoAfazer"]
         let quinhentos = String(repeating: "a", count: 500)
         app.digitarComFoco(quinhentos, em: campo)
+        // Os 500 no campo antes das rajadas: com o teclado atrasado da VM, o fim deles chega depois de o typeText voltar, e
+        // a 1ª rajada pararia com menos de 500.
+        XCTAssertEqual(valor(de: campo, esperando: quinhentos)?.count, 500, "os 500 no campo")
         for _ in 1...40 {
             campo.typeText("aaa")
-            guard (campo.value as? String)?.count == 500 else { break }
+            guard (campo.value as? String)?.count == 500 else { break }   // sem espera: procura a tela no meio da rajada
         }
         app.buttons["adicionarAfazer"].tap()
         XCTAssertEqual(pendentes(app), "Pendentes, 4", "o + gravou, sem ficar calado")
         XCTAssertEqual(ordem(app).first, quinhentos, "o afazer novo, com os 500")
         campo.typeText("x")
-        XCTAssertEqual(campo.value as? String, "x", "o campo limpou depois do +")
+        XCTAssertEqual(valor(de: campo, esperando: "x"), "x", "o campo limpou depois do +")
     }
 
     /// Marcar pelo círculo leva o afazer ao alto dos Feitos (fechados, que abrem); desmarcar pelo texto, ao alto dos
@@ -274,6 +295,9 @@ final class AfazeresUITests: XCTestCase {
         let app = abrirApp(conta: "senha", dados: "vitrine", abrir: "afazeres:v1", extra: ["CUSTTA_MUDANCA_REMOTA": "afazer:v1"])
         let campo = app.textFields["novoAfazer"]
         app.digitarComFoco("Comprar cimen", em: campo)
+        // O texto no campo antes da mudança de fora: o teclado o põe depois de o typeText voltar, e em 08/11 a leitura depois
+        // da mudança viu "Compr".
+        XCTAssertEqual(valor(de: campo, esperando: "Comprar cimen"), "Comprar cimen", "o texto no campo antes da mudança")
         // O outro aparelho grava agora, com o afazer em digitação (um relógio desde a abertura correria contra o teste).
         notify_post("br.com.custta.falso.mudancaRemota")
         XCTAssertTrue(app.elemento("afazer-remoto1").waitForExistence(timeout: 10), "o afazer do outro aparelho chega")

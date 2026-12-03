@@ -20,13 +20,18 @@ final class FolgaDaCapsulaUITests: XCTestCase {
     /// o que elas contêm. Na ScrollView, o fim do conteúdo dela, o filho de primeiro nível que não é da altura da tela: o
     /// quadro de um texto pode crescer com o que ele desenha atrás (o halo da versão, em Ajustes, dava 137 pt de altura), e
     /// a árvore traz contêineres da altura da tela, que terminam atrás da cápsula.
-    @MainActor private func fimDoConteudo(_ app: XCUIApplication) throws -> CGFloat {
+    @MainActor private func fimDoConteudo(_ app: XCUIApplication, naPilha: Bool = false) throws -> CGFloat {
         let lista = app.collectionViews.firstMatch
         if !lista.exists {
             let retrato = try app.scrollViews.firstMatch.snapshot()
             // Pela altura, com 1 pt de folga: o contêiner da altura da tela pode vir com o topo em -1e-13.
-            return retrato.children.filter { $0.frame.height > 0 && abs($0.frame.height - retrato.frame.height) > 1 }
-                .map(\.frame.maxY).max() ?? 0
+            var filhos = retrato.children.filter { $0.frame.height > 0 && abs($0.frame.height - retrato.frame.height) > 1 }
+            // `naPilha`, só na tela Orçamento: a pilha preguiçosa chega como um contêiner só, que leva dentro o espaço do fim
+            // acima da cápsula, e o fim do conteúdo é o dos filhos dela. Ajustes e o "Vale a pena?" também chegam como um
+            // contêiner só, mas o fim deles é o do contêiner (os filhos de Ajustes passam dele, e os do "Vale a pena?" acabam
+            // antes).
+            if naPilha, filhos.count == 1 { filhos = filhos[0].children.filter { $0.frame.height > 0 } }
+            return filhos.map(\.frame.maxY).max() ?? 0
         }
         let retrato = try lista.snapshot()
         let borda = retrato.frame.maxY - 1
@@ -58,14 +63,15 @@ final class FolgaDaCapsulaUITests: XCTestCase {
 
     /// Abre a tela, rola até o fim e confere o ar entre o fim do conteúdo e a cápsula.
     @MainActor private func conferir(_ nome: String, ar: CGFloat, dados: String, abrir: String? = nil, aba: String? = nil,
-                                     espera: String, argumentos: [String] = [], curtaNaLetraPadrao: Bool = false) throws {
+                                     espera: String, argumentos: [String] = [], curtaNaLetraPadrao: Bool = false,
+                                     naPilha: Bool = false) throws {
         for (letra, extra) in [("letra padrão", [String]()), ("maior letra", maiorLetra)] {
             let app = abrirApp(conta: "senha", dados: dados, abrir: abrir, argumentos: parado + argumentos + extra)
             if let aba { XCTAssertTrue(app.buttons["aba-obras"].waitForExistence(timeout: 30)); app.abrirAba(aba) }
             XCTAssertTrue(app.elemento(espera).waitForExistence(timeout: 30), "\(nome), \(letra): a tela não abriu")
             Thread.sleep(forTimeInterval: 1)
             try rolarAteOFim(app)
-            let medido = topoDaCapsula(app) - (try fimDoConteudo(app))
+            let medido = topoDaCapsula(app) - (try fimDoConteudo(app, naPilha: naPilha))
             print(String(format: "folga | %@, %@ | ar %.1f (pedido %.0f)", nome, letra, medido, ar))
             if curtaNaLetraPadrao && extra.isEmpty {
                 // A tela cabe inteira: o fim fica acima da cápsula com pelo menos o ar pedido (sobra o que não rolou).
@@ -98,7 +104,7 @@ final class FolgaDaCapsulaUITests: XCTestCase {
     @MainActor func testOrcamentoTerminaAcimaDaCapsula() throws {
         // Na maior letra, os tópicos passam de 6.000 pt: a rolagem fixa leva perto do fim, e os arrastos assentam.
         try conferir("Orçamento", ar: 48, dados: "muitosTopicos", abrir: "orcamento:v1", espera: "editarOrcamento",
-                     argumentos: ["-custta.rolagem", "99999"])
+                     argumentos: ["-custta.rolagem", "99999"], naPilha: true)
     }
 
     @MainActor func testValeAPenaTerminaAcimaDaCapsula() throws {

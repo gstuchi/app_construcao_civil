@@ -482,10 +482,10 @@ function renderObra(){
   acoes += '</div>';
 
   const afazeres = `
-    <div class="panel"><h2>Afazeres <span class="muted" id="afzCount"></span></h2>
+    <div class="panel"><h2>Tarefas <span class="muted" id="afzCount"></span></h2>
       <div class="filter-row">
-        <input id="afzInput" maxlength="500" placeholder="Ex: pagar pedreiro, buscar tinta" autocomplete="off">
-        <button class="btn primary afz-add" id="afzAdd" aria-label="Adicionar afazer" title="Adicionar">+</button>
+        <input id="afzInput" maxlength="500" aria-label="Nova tarefa" placeholder="Ex: pagar pedreiro, buscar tinta" autocomplete="off">
+        <button class="btn primary afz-add" id="afzAdd" aria-label="Adicionar tarefa" title="Adicionar">+</button>
       </div>
       <ul class="list" id="oAfazeres"></ul>
     </div>`;
@@ -557,7 +557,7 @@ function renderAfazeres(o){
   const items = o.afazeres || [];
   $('#afzCount').textContent = OBRA_CALC.contadorDeAfazeres(items);
   list.innerHTML = '';
-  if(!items.length){ list.innerHTML = emptyBlock(ICON('check'),'Nenhum afazer.<br>Anote o que falta na obra.'); return; }
+  if(!items.length){ list.innerHTML = emptyBlock(ICON('check'),'Nenhuma tarefa.<br>Anote o que falta na obra.'); return; }
   OBRA_CALC.afazeresEmOrdem(items).forEach(a=>list.appendChild(afazerRow(o, a)));
 }
 
@@ -570,13 +570,13 @@ function afazerRow(o, a){
     oo.afazeres = nova; save(); renderAfazeres(oo);
   };
   const check = el('button','afz-check', ICON('check'));
-  check.setAttribute('aria-label', a.feito ? 'Desmarcar afazer' : 'Marcar feito');
+  check.setAttribute('aria-label', a.feito ? 'Desmarcar tarefa' : 'Marcar feita');
   check.onclick = toggle;
   const main = el('div','li-main', `<div class="t">${escapeHtml(a.texto)}</div>`);
   main.style.cursor = 'pointer';
   main.onclick = toggle;
   const del = el('button','li-del','×');
-  del.setAttribute('aria-label','Apagar afazer');
+  del.setAttribute('aria-label','Apagar tarefa');
   del.onclick = ()=>{
     const oo = obraById(o.id); if(!oo) return;
     const nova = OBRA_DADOS.afazeresSem(oo.afazeres, a.id);
@@ -1659,7 +1659,7 @@ function aplicaTema(claro){
 }
 
 /* ===== NOTIFICAÇÕES PUSH — inscrição por aparelho, resumo diário via cron ===== */
-const NOTIF_NOTA_PADRAO = 'Afazeres pendentes, parcelas do mês e lembrete de lançar gastos. '
+const NOTIF_NOTA_PADRAO = 'Tarefas pendentes, parcelas do mês e lembrete de lançar gastos. '
   + 'Chega mesmo com o app fechado. Vale neste aparelho.';
 
 /* Convite após login: uma resposta encerra os convites nesta conta/aparelho.

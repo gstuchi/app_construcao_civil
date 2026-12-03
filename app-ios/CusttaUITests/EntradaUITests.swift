@@ -21,10 +21,7 @@ final class EntradaUITests: XCTestCase {
         XCTAssertEqual(app.staticTexts["mensagemEntrada"].label, "Digite a senha.")
         app.digitar("Errada123", em: "senha", seguro: true)
         app.buttons["entrar"].tap()
-        let mensagem = app.staticTexts["mensagemEntrada"]
-        XCTAssertTrue(mensagem.waitForExistence(timeout: 5))
-        expectation(for: NSPredicate(format: "label == %@", "E-mail ou senha incorretos."), evaluatedWith: mensagem)
-        waitForExpectations(timeout: 5)
+        esperarMensagem(app, "E-mail ou senha incorretos.")
     }
 
     /// Como no site: "Esqueci minha senha" usa o e-mail digitado no próprio cartão.
@@ -35,15 +32,27 @@ final class EntradaUITests: XCTestCase {
         XCTAssertEqual(app.staticTexts["mensagemEntrada"].label, "Digite seu e-mail no campo acima primeiro.")
         app.digitar("ninguem@exemplo.com", em: "email")
         app.buttons["esqueciSenha"].tap()
-        let mensagem = app.staticTexts["mensagemEntrada"]
-        expectation(for: NSPredicate(format: "label == %@", "E-mail ou senha incorretos."), evaluatedWith: mensagem)
-        waitForExpectations(timeout: 5)
+        esperarMensagem(app, "E-mail ou senha incorretos.")
         let campo = app.textFields["email"]
         campo.tap()
         campo.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: 30) + "giovani@exemplo.com")
         app.buttons["esqueciSenha"].tap()
-        expectation(for: NSPredicate(format: "label == %@", "Enviamos um link de redefinição pro seu e-mail."), evaluatedWith: mensagem)
-        waitForExpectations(timeout: 5)
+        esperarMensagem(app, "Enviamos um link de redefinição pro seu e-mail.")
+    }
+
+    /// Espera a mensagem do cartão chegar ao texto dado, até 30 s. Cada olhada é uma consulta à árvore de acessibilidade, que
+    /// espera a main thread do app: na VM do iOS 26 (run 46895008644), a mensagem certa já estava na tela quando a espera de
+    /// 5 s começou, a única leitura do rótulo esperou a main thread 4,6 s e a espera estourou com ela em curso; no #93 (run
+    /// 40949856880), uma consulta levou 15 s. Com um retrato por olhada, a mensagem ausente (o login limpa a velha antes de
+    /// responder, e o toque pode chegar atrasado) conta como texto errado, e não como falha. A falha diz o texto que ficou.
+    @MainActor private func esperarMensagem(_ app: XCUIApplication, _ texto: String,
+                                            file: StaticString = #filePath, line: UInt = #line) {
+        let mensagem = app.staticTexts["mensagemEntrada"]
+        let chegou = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in (try? mensagem.snapshot())?.label == texto },
+                                               object: nil)
+        if XCTWaiter().wait(for: [chegou], timeout: 30) == .completed { return }
+        XCTFail("a mensagem não chegou a \"\(texto)\" (ficou \"\((try? mensagem.snapshot())?.label ?? "nenhuma")\")",
+                file: file, line: line)
     }
 
     @MainActor func testAppleVemAntesDoGoogle() {

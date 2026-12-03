@@ -76,10 +76,11 @@ struct OrcamentoView: View {
                 }
             }
             .padding(.horizontal, 20)
+            .espacoDoFimDaPilha()
         }
         .scrollIndicators(.hidden)
-        // O fim da lista à vista acima da cápsula de abas, como na tela da obra.
-        .fimAcimaDaCapsula(ar: 48)
+        // O fim da lista à vista acima da cápsula de abas, como na tela da obra, como espaço dentro da pilha.
+        .fimDaPilhaAcimaDaCapsula(ar: 48)
         .tituloPequenoAoRolar(barra)
         #if DEBUG
         .rolagemFixaSemFolha()

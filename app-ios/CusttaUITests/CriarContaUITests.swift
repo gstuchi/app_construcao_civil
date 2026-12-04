@@ -35,7 +35,12 @@ final class CriarContaUITests: XCTestCase {
         let confirmacao = app.secureTextFields["confirmacao"]
         confirmacao.tap()
         app.recusarSenhaForte()
-        confirmacao.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: 10) + "Casa2026x")
+        // Apaga e espera o campo vazio antes de digitar: no meio do apagar, o campo pode mostrar os 9 "•" de "Casa2026x"
+        // ("Outra2026x" com um apagar), e a espera por eles voltaria antes da hora.
+        confirmacao.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: 10))
+        confirmacao.esperarTexto("")
+        confirmacao.typeText("Casa2026x")
+        confirmacao.esperarTexto("Casa2026x", seguro: true)
         app.buttons["criarConta"].tap()
         XCTAssertEqual(app.staticTexts["mensagemCadastro"].label, "Conte como conheceu o Custta.")
         app.buttons["origem"].tap()

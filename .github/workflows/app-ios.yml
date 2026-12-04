@@ -8,9 +8,11 @@ name: app-ios
 # - app-etapa3: os testes de tela da etapa 3, num simulador próprio, em paralelo com o app (com eles, o app passou do
 #   teto de 75 min);
 # - app-etapa3-b: os testes de tela da etapa 3 que não couberam no app-etapa3 (no PR 2, a suíte do detalhe do tópico), no
-#   mesmo molde e também em paralelo com o app;
+#   mesmo molde e também em paralelo com o app; o único job em que o teste que cai roda de novo, uma vez (ver o job);
 # - app-etapa3-c: os testes de tela do PR 3 da etapa 3, que não couberam no app-etapa3-b, no mesmo molde e também em
 #   paralelo com o app;
+# - app-etapa3-d: a guarda das pilhas preguiçosas (#134), as telas com LazyVStack arrastadas até o fim na maior letra,
+#   num job próprio, porque não cabia em nenhum outro, no mesmo molde e também em paralelo com o app;
 # - laudo, laudo-parte3, laudo-etapa3 e auditoria: o laudo de leitura sobre o vidro e as auditorias de acessibilidade,
 #   cada um num simulador próprio, em paralelo com o app (o app com os dois passava dos 65 min com as telas da etapa 2,
 #   os dois num job só chegavam a 75 min com a folha do gasto, a parte 3 da etapa 2 levava o laudo ao teto, e as telas da
@@ -119,7 +121,7 @@ jobs:
     needs: portoes
     if: ${{ !cancelled() && needs.portoes.outputs.nivel != 'nucleo' && needs.portoes.outputs.nivel != 'telas' }}
     # Sem o laudo e as auditorias (jobs laudo, laudo-parte3, laudo-etapa3 e auditoria) e sem os testes de tela da etapa 3
-    # (jobs app-etapa3, app-etapa3-b e app-etapa3-c): ~41 min de testes + ~11 de preparo ≈ 53 min numa VM normal. Numa
+    # (jobs app-etapa3 a app-etapa3-d): ~41 min de testes + ~11 de preparo ≈ 53 min numa VM normal. Numa
     # lenta, 67 min, com 48,9 de testes de tela (run 39799242127): o teto de 75 deixava 8 min de folga, e passa a 90. No
     # fim do PR 2 da etapa 3, 60,2 min, com 46,2 de testes de tela (run 40125911713).
     # No fim do PR 3, 67,5 min, com 54,6 de testes de tela, numa VM lenta (run 40526951027).
@@ -131,6 +133,11 @@ jobs:
       - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
         with:
           node-version: 22
+
+      # O boot sai de dentro do xcodebuild test: o --esperar, no passo dos testes, espera o fim do boot antes dele, e o
+      # simulador assenta durante a compilação do Debug, que o xcodebuild test faz (ver scripts/simulador-ios.mjs).
+      - name: Ligar o simulador
+        run: node scripts/simulador-ios.mjs --ligar
 
       - name: Versão do Xcode
         run: xcodebuild -version
@@ -171,13 +178,14 @@ jobs:
 
       # Testes com os serviços falsos (nada de rede): unidade e tela. Os que dependem dos emuladores pulam
       # sozinhos aqui; o laudo de leitura e as auditorias de acessibilidade rodam nos jobs laudo e auditoria, os
-      # testes de tela da etapa 3, no app-etapa3, no app-etapa3-b e no app-etapa3-c, e os das telas da análise, com o laudo e
+      # testes de tela da etapa 3, do app-etapa3 ao app-etapa3-d, e os das telas da análise, com o laudo e
       # as auditorias delas, no app-etapa4, no laudo-etapa4 e no auditoria-etapa4.
       - name: Testes de unidade e de tela no simulador
         run: |
           set -o pipefail
           DESTINO="$(node scripts/simulador-ios.mjs)"
           echo "Simulador: $DESTINO"
+          node scripts/simulador-ios.mjs --esperar
           xcodebuild test \
             -project app-ios/Custta.xcodeproj \
             -scheme Custta \
@@ -195,6 +203,7 @@ jobs:
             -skip-testing:CusttaUITests/GastoUITests \
             -skip-testing:CusttaUITests/BuscaUITests \
             -skip-testing:CusttaUITests/AfazeresUITests \
+            -skip-testing:CusttaUITests/RolagemNaMaiorLetraUITests \
             -skip-testing:CusttaUITests/ValeAPenaUITests \
             -skip-testing:CusttaUITests/AnaliseUITests \
             -skip-testing:CusttaUITests/LeituraDaAnaliseUITests \
@@ -232,6 +241,11 @@ jobs:
         with:
           node-version: 22
 
+      # O boot sai de dentro do xcodebuild test: o --esperar, no passo dos testes, espera o fim do boot antes dele, e o
+      # simulador assenta durante a compilação do Debug, que o xcodebuild test faz (ver scripts/simulador-ios.mjs).
+      - name: Ligar o simulador
+        run: node scripts/simulador-ios.mjs --ligar
+
       - name: Versão do Xcode
         run: xcodebuild -version
 
@@ -241,6 +255,7 @@ jobs:
           set -o pipefail
           DESTINO="$(node scripts/simulador-ios.mjs)"
           echo "Simulador: $DESTINO"
+          node scripts/simulador-ios.mjs --esperar
           xcodebuild test \
             -project app-ios/Custta.xcodeproj \
             -scheme Custta \
@@ -276,24 +291,38 @@ jobs:
     # 28 min no 40108043199, com 15. Como no app-etapa3, cada PR anota aqui o tempo do job.
     # No fim do PR 3, 26,7 min, com o detalhe em 18,4 (run 40526951027).
     # Em 27/11, o GastoUITests saiu do app, que passou de 85 min e foi cortado no teto de 90 três vezes (33f611c, #129 e
-    # #131): 20 a 23 min a mais (runs 46016899019 e 46038573604), ~46 a 52 min no total. Teto de 75; uma suíte nova vai
-    # para outro job.
-    timeout-minutes: 75
+    # #131): 20 a 23 min a mais (runs 46016899019 e 46038573604). No 1º run com ele, 49,5 min (46060006917); numa VM 1,5x
+    # mais lenta seriam 74, rente ao teto de 75, que passou a 90. Uma suíte nova vai para outro job.
+    # Repetição (decisão do Giovani, 02/12/2026): com 42 testes, o job caiu em 5 de 9 runs desde 27/11, em 5 testes
+    # diferentes; nas 4 quedas diagnosticadas, pela VM lenta do iOS 26. O teste que cai roda de novo, uma vez, no mesmo
+    # runner: sem o -test-repetition-relaunch-enabled, porque a espera da 1ª abertura atrasada (Abrir.swift) mora no processo
+    # do runner. A repetição fica só aqui, na linha de comando, e nunca no scheme nem num test plan: no Mac, um RED de mutação
+    # que cai só às vezes viraria verde. O passo dos repetidos lista quem repetiu, avisa e guarda o xcresult; fica vermelho
+    # com trava do app ou com 2 ou mais testes repetidos (scripts/testes-repetidos.mjs). Um verde com repetição diz "Passed, 0
+    # failed" no resumo do xcresult: a queda da 1ª tentativa só aparece no passo dos repetidos e nas repetições de cada caso.
+    timeout-minutes: 90
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
         with:
           node-version: 22
 
+      # O boot sai de dentro do xcodebuild test: o --esperar, no passo dos testes, espera o fim do boot antes dele, e o
+      # simulador assenta durante a compilação do Debug, que o xcodebuild test faz (ver scripts/simulador-ios.mjs).
+      - name: Ligar o simulador
+        run: node scripts/simulador-ios.mjs --ligar
+
       - name: Versão do Xcode
         run: xcodebuild -version
 
-      # Os mesmos serviços falsos do job app, que pula estas suítes.
+      # Os mesmos serviços falsos do job app, que pula estas suítes. O log vai também para um arquivo: é dele que o passo dos
+      # repetidos tira quem começou duas vezes.
       - name: Testes de tela da etapa 3 no simulador (parte b)
         run: |
           set -o pipefail
           DESTINO="$(node scripts/simulador-ios.mjs)"
           echo "Simulador: $DESTINO"
+          node scripts/simulador-ios.mjs --esperar
           xcodebuild test \
             -project app-ios/Custta.xcodeproj \
             -scheme Custta \
@@ -303,13 +332,22 @@ jobs:
             -skipPackagePluginValidation \
             -onlyUsePackageVersionsFromResolvedFile \
             -resultBundlePath "$RUNNER_TEMP/testes-etapa3-b.xcresult" \
+            -retry-tests-on-failure \
+            -test-iterations 2 \
             -only-testing:CusttaUITests/DetalheDoTopicoUITests \
             -only-testing:CusttaUITests/GastoUITests \
-            CODE_SIGNING_ALLOWED=NO
+            CODE_SIGNING_ALLOWED=NO 2>&1 | tee "$RUNNER_TEMP/testes-etapa3-b.log"
 
-      # Tela reprovada: o resultado dos testes fica 7 dias no artefato, também quando o job é cortado no teto.
-      - name: Resultado dos testes da etapa 3 (parte b) quando reprovam ou o job é cortado
-        if: failure() || cancelled()
+      # Quem repetiu: a tabela no resumo do job e um aviso por teste. Roda também quando os testes reprovam, e grava
+      # repetiu=true para o xcresult subir no verde com repetição.
+      - name: Testes repetidos (parte b)
+        id: repetidos
+        if: ${{ !cancelled() }}
+        run: node scripts/testes-repetidos.mjs "$RUNNER_TEMP/testes-etapa3-b.log" "$RUNNER_TEMP/testes-etapa3-b.xcresult"
+
+      # Tela reprovada ou repetida: o resultado dos testes fica 7 dias no artefato, também quando o job é cortado no teto.
+      - name: Resultado dos testes da etapa 3 (parte b) quando reprovam, repetem ou o job é cortado
+        if: failure() || cancelled() || steps.repetidos.outputs.repetiu == 'true'
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
         with:
           name: testes-etapa3-b-app-ios
@@ -331,6 +369,11 @@ jobs:
         with:
           node-version: 22
 
+      # O boot sai de dentro do xcodebuild test: o --esperar, no passo dos testes, espera o fim do boot antes dele, e o
+      # simulador assenta durante a compilação do Debug, que o xcodebuild test faz (ver scripts/simulador-ios.mjs).
+      - name: Ligar o simulador
+        run: node scripts/simulador-ios.mjs --ligar
+
       - name: Versão do Xcode
         run: xcodebuild -version
 
@@ -340,6 +383,7 @@ jobs:
           set -o pipefail
           DESTINO="$(node scripts/simulador-ios.mjs)"
           echo "Simulador: $DESTINO"
+          node scripts/simulador-ios.mjs --esperar
           xcodebuild test \
             -project app-ios/Custta.xcodeproj \
             -scheme Custta \
@@ -362,6 +406,58 @@ jobs:
           path: ${{ runner.temp }}/testes-etapa3-c.xcresult
           retention-days: 7
 
+  app-etapa3-d:
+    runs-on: macos-26
+    needs: portoes
+    if: ${{ !cancelled() && needs.portoes.outputs.nivel != 'nucleo' && needs.portoes.outputs.nivel != 'telas' }}
+    # A guarda das pilhas preguiçosas (#134): o RolagemNaMaiorLetraUITests arrasta até o fim, na maior letra, as telas com
+    # LazyVStack (o A pagar e o detalhe do tópico, a folha do orçamento e o Orçamento), em 8 cenas. Elas levam ~16 min (de
+    # 890 a 1.033 s, 948 em média, nas 9 rodadas da sonda 46564205659), e nenhum job da etapa 3 as comportava: o
+    # app-etapa3-b, com o Gasto, iria de 58 a 65 min, e de 88 a 98 numa VM lenta. Com o preparo (7,6 a 8,6 min), ~24 min
+    # típico e ~36 numa VM 1,5x mais lenta: teto de 60. Como no app-etapa3, cada PR da etapa anota aqui o tempo do job.
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        with:
+          node-version: 22
+
+      # O boot sai de dentro do xcodebuild test: o --esperar, no passo dos testes, espera o fim do boot antes dele, e o
+      # simulador assenta durante a compilação do Debug, que o xcodebuild test faz (ver scripts/simulador-ios.mjs).
+      - name: Ligar o simulador
+        run: node scripts/simulador-ios.mjs --ligar
+
+      - name: Versão do Xcode
+        run: xcodebuild -version
+
+      # Os mesmos serviços falsos do job app, que pula esta suíte.
+      - name: Testes de tela da etapa 3 no simulador (parte d)
+        run: |
+          set -o pipefail
+          DESTINO="$(node scripts/simulador-ios.mjs)"
+          echo "Simulador: $DESTINO"
+          node scripts/simulador-ios.mjs --esperar
+          xcodebuild test \
+            -project app-ios/Custta.xcodeproj \
+            -scheme Custta \
+            -destination "$DESTINO" \
+            -derivedDataPath app-ios/build \
+            -skipMacroValidation \
+            -skipPackagePluginValidation \
+            -onlyUsePackageVersionsFromResolvedFile \
+            -resultBundlePath "$RUNNER_TEMP/testes-etapa3-d.xcresult" \
+            -only-testing:CusttaUITests/RolagemNaMaiorLetraUITests \
+            CODE_SIGNING_ALLOWED=NO
+
+      # Tela reprovada: o resultado dos testes fica 7 dias no artefato, também quando o job é cortado no teto.
+      - name: Resultado dos testes da etapa 3 (parte d) quando reprovam ou o job é cortado
+        if: failure() || cancelled()
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: testes-etapa3-d-app-ios
+          path: ${{ runner.temp }}/testes-etapa3-d.xcresult
+          retention-days: 7
+
   laudo:
     runs-on: macos-26
     needs: portoes
@@ -381,6 +477,11 @@ jobs:
         with:
           node-version: 22
 
+      # O boot sai de dentro do xcodebuild test: o --esperar, no passo dos testes, espera o fim do boot antes dele, e o
+      # simulador assenta durante a compilação do Debug, que o xcodebuild test faz (ver scripts/simulador-ios.mjs).
+      - name: Ligar o simulador
+        run: node scripts/simulador-ios.mjs --ligar
+
       - name: Versão do Xcode
         run: xcodebuild -version
 
@@ -395,6 +496,7 @@ jobs:
           set -o pipefail
           DESTINO="$(node scripts/simulador-ios.mjs)"
           echo "Simulador: $DESTINO"
+          node scripts/simulador-ios.mjs --esperar
           xcodebuild test \
             -project app-ios/Custta.xcodeproj \
             -scheme Custta \
@@ -435,12 +537,19 @@ jobs:
     # o gasto numa vendida, a obra vendida com lucro e com prejuízo e o alerta de "Não salvou". A conta do tempo está
     # no job laudo.
     # No fim do PR 3, 29,8 min: as leituras em 10,5 e as auditorias em 9,8 (run 40526951027).
+    # A auditoria dos afazeres (etapa 3, 30/11) também roda aqui, e não no auditoria: ele já passa dos ~50 min da conta do
+    # job laudo (de 44 a 56 em cinco runs de 27 a 30/11), e este fica de 27 a 33. Ela leva ~50 s no Mac, ~2 min na CI.
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
         with:
           node-version: 22
+
+      # O boot sai de dentro do xcodebuild test: o --esperar, no passo dos testes, espera o fim do boot antes dele, e o
+      # simulador assenta durante a compilação do Debug, que o xcodebuild test faz (ver scripts/simulador-ios.mjs).
+      - name: Ligar o simulador
+        run: node scripts/simulador-ios.mjs --ligar
 
       - name: Versão do Xcode
         run: xcodebuild -version
@@ -453,6 +562,7 @@ jobs:
           set -o pipefail
           DESTINO="$(node scripts/simulador-ios.mjs)"
           echo "Simulador: $DESTINO"
+          node scripts/simulador-ios.mjs --esperar
           xcodebuild test \
             -project app-ios/Custta.xcodeproj \
             -scheme Custta \
@@ -470,6 +580,7 @@ jobs:
             -only-testing:CusttaUITests/AuditoriaUITests/testParte3DasFolhasDaObraNoMaiorTamanho \
             -only-testing:CusttaUITests/AuditoriaUITests/testParte3DaVendaNoMaiorTamanho \
             -only-testing:CusttaUITests/AuditoriaUITests/testContrasteDaParte3NosDoisTemas \
+            -only-testing:CusttaUITests/AuditoriaUITests/testAfazeresNosDoisTamanhos \
             CODE_SIGNING_ALLOWED=NO
 
       # Laudo reprovado ou cortado no teto: o resultado e os prints anotados ficam 7 dias no artefato (o log só traz
@@ -503,6 +614,11 @@ jobs:
         with:
           node-version: 22
 
+      # O boot sai de dentro do xcodebuild test: o --esperar, no passo dos testes, espera o fim do boot antes dele, e o
+      # simulador assenta durante a compilação do Debug, que o xcodebuild test faz (ver scripts/simulador-ios.mjs).
+      - name: Ligar o simulador
+        run: node scripts/simulador-ios.mjs --ligar
+
       - name: Versão do Xcode
         run: xcodebuild -version
 
@@ -514,6 +630,7 @@ jobs:
           set -o pipefail
           DESTINO="$(node scripts/simulador-ios.mjs)"
           echo "Simulador: $DESTINO"
+          node scripts/simulador-ios.mjs --esperar
           xcodebuild test \
             -project app-ios/Custta.xcodeproj \
             -scheme Custta \
@@ -557,6 +674,11 @@ jobs:
         with:
           node-version: 22
 
+      # O boot sai de dentro do xcodebuild test: o --esperar, no passo dos testes, espera o fim do boot antes dele, e o
+      # simulador assenta durante a compilação do Debug, que o xcodebuild test faz (ver scripts/simulador-ios.mjs).
+      - name: Ligar o simulador
+        run: node scripts/simulador-ios.mjs --ligar
+
       - name: Versão do Xcode
         run: xcodebuild -version
 
@@ -568,6 +690,7 @@ jobs:
           set -o pipefail
           DESTINO="$(node scripts/simulador-ios.mjs)"
           echo "Simulador: $DESTINO"
+          node scripts/simulador-ios.mjs --esperar
           xcodebuild test \
             -project app-ios/Custta.xcodeproj \
             -scheme Custta \
@@ -597,7 +720,7 @@ jobs:
     runs-on: macos-26
     needs: portoes
     if: ${{ !cancelled() && needs.portoes.outputs.nivel != 'nucleo' && needs.portoes.outputs.nivel != 'telas' }}
-    # As auditorias de acessibilidade (as da parte 3 rodam no laudo-parte3, e as da etapa 3, no laudo-etapa3 e no
+    # As auditorias de acessibilidade (as da parte 3 e a dos afazeres rodam no laudo-parte3, e as outras da etapa 3, no
     # laudo-etapa3-b) e a leitura da folha do gasto; a conta do tempo está no job laudo. No fim do PR 2 da etapa 3, 37,8 min:
     # as 14 auditorias em 19,1 e a leitura em 11,2 (run 40125911713).
     # No fim do PR 3, 39,4 min: as 14 auditorias em 18,8 e a leitura em 12,5 (run 40526951027, 2ª tentativa).
@@ -611,6 +734,11 @@ jobs:
         with:
           node-version: 22
 
+      # O boot sai de dentro do xcodebuild test: o --esperar, no passo dos testes, espera o fim do boot antes dele, e o
+      # simulador assenta durante a compilação do Debug, que o xcodebuild test faz (ver scripts/simulador-ios.mjs).
+      - name: Ligar o simulador
+        run: node scripts/simulador-ios.mjs --ligar
+
       - name: Versão do Xcode
         run: xcodebuild -version
 
@@ -622,6 +750,7 @@ jobs:
           set -o pipefail
           DESTINO="$(node scripts/simulador-ios.mjs)"
           echo "Simulador: $DESTINO"
+          node scripts/simulador-ios.mjs --esperar
           xcodebuild test \
             -project app-ios/Custta.xcodeproj \
             -scheme Custta \
@@ -640,6 +769,7 @@ jobs:
             -skip-testing:CusttaUITests/AuditoriaUITests/testContrasteDoOrcamentoNosDoisTemas \
             -skip-testing:CusttaUITests/AuditoriaUITests/testFolhasDeOrigemNoMaiorTamanho \
             -skip-testing:CusttaUITests/AuditoriaUITests/testContrasteDasFolhasDeOrigemNosDoisTemas \
+            -skip-testing:CusttaUITests/AuditoriaUITests/testAfazeresNosDoisTamanhos \
             -only-testing:CusttaUITests/LeituraNoVidroUITests/testLeituraDaFolhaDoGasto \
             CODE_SIGNING_ALLOWED=NO
 
@@ -665,6 +795,11 @@ jobs:
       - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
         with:
           node-version: 22
+
+      # O boot sai de dentro do xcodebuild test: o --esperar, no passo dos testes, espera o fim do boot antes dele, e o
+      # simulador assenta durante a compilação do Debug, que o xcodebuild test faz (ver scripts/simulador-ios.mjs).
+      - name: Ligar o simulador
+        run: node scripts/simulador-ios.mjs --ligar
 
       - name: Versão do Xcode
         run: xcodebuild -version
@@ -693,6 +828,7 @@ jobs:
           set -o pipefail
           DESTINO="$(node scripts/simulador-ios.mjs)"
           echo "Simulador: $DESTINO"
+          node scripts/simulador-ios.mjs --esperar
           xcodebuild test \
             -project app-ios/Custta.xcodeproj \
             -scheme Custta \
@@ -727,6 +863,11 @@ jobs:
         with:
           node-version: 22
 
+      # O boot sai de dentro do xcodebuild test: o --esperar, no passo dos testes, espera o fim do boot antes dele, e o
+      # simulador assenta durante a compilação do Debug, que o xcodebuild test faz (ver scripts/simulador-ios.mjs).
+      - name: Ligar o simulador
+        run: node scripts/simulador-ios.mjs --ligar
+
       - name: Versão do Xcode
         run: xcodebuild -version
 
@@ -736,6 +877,7 @@ jobs:
           set -o pipefail
           DESTINO="$(node scripts/simulador-ios.mjs)"
           echo "Simulador: $DESTINO"
+          node scripts/simulador-ios.mjs --esperar
           xcodebuild test \
             -project app-ios/Custta.xcodeproj \
             -scheme Custta \
@@ -771,6 +913,11 @@ jobs:
         with:
           node-version: 22
 
+      # O boot sai de dentro do xcodebuild test: o --esperar, no passo dos testes, espera o fim do boot antes dele, e o
+      # simulador assenta durante a compilação do Debug, que o xcodebuild test faz (ver scripts/simulador-ios.mjs).
+      - name: Ligar o simulador
+        run: node scripts/simulador-ios.mjs --ligar
+
       - name: Versão do Xcode
         run: xcodebuild -version
 
@@ -782,6 +929,7 @@ jobs:
           set -o pipefail
           DESTINO="$(node scripts/simulador-ios.mjs)"
           echo "Simulador: $DESTINO"
+          node scripts/simulador-ios.mjs --esperar
           xcodebuild test \
             -project app-ios/Custta.xcodeproj \
             -scheme Custta \
@@ -817,6 +965,11 @@ jobs:
         with:
           node-version: 22
 
+      # O boot sai de dentro do xcodebuild test: o --esperar, no passo dos testes, espera o fim do boot antes dele, e o
+      # simulador assenta durante a compilação do Debug, que o xcodebuild test faz (ver scripts/simulador-ios.mjs).
+      - name: Ligar o simulador
+        run: node scripts/simulador-ios.mjs --ligar
+
       - name: Versão do Xcode
         run: xcodebuild -version
 
@@ -828,6 +981,7 @@ jobs:
           set -o pipefail
           DESTINO="$(node scripts/simulador-ios.mjs)"
           echo "Simulador: $DESTINO"
+          node scripts/simulador-ios.mjs --esperar
           xcodebuild test \
             -project app-ios/Custta.xcodeproj \
             -scheme Custta \

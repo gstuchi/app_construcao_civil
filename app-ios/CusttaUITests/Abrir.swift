@@ -18,8 +18,34 @@ func abrirApp(conta: String = "nenhuma", dados: String = "exemplo", rede: String
     if let limpeza { ambiente["CUSTTA_LIMPEZA"] = limpeza }
     app.launchEnvironment = ambiente
     app.launchArguments += argumentos
+    if primeiraAbertura == .emCurso { esperarAAberturaAtrasada(app) }
+    primeiraAbertura = primeiraAbertura == .nenhuma ? .emCurso : .feita
     app.launch()
+    primeiraAbertura = .feita
     return app
+}
+
+/// A 1ª abertura do runner (o processo dos testes): `.emCurso` durante o `launch()`. A queda do `launch()` interrompe o
+/// teste, com o `continueAfterFailure` ligado ou não, e o estado fica em `.emCurso` para o teste seguinte.
+private enum PrimeiraAbertura { case nenhuma, emCurso, feita }
+@MainActor private var primeiraAbertura = PrimeiraAbertura.nenhuma
+
+/// Na CI, logo depois do boot, o xcodebuild às vezes despacha a 1ª abertura do job muito depois do pedido (92 s no #131),
+/// e o XCTest desiste aos 60 s: o 1º teste cai aqui ("Failed to launch … Timed out"), e é honesto que caia. O teste seguinte
+/// pede a abertura dele antes de a atrasada sair, e o xcodebuild solta as duas no mesmo instante: uma derruba o processo da
+/// outra antes do resume ("Error resuming pid … signal 19"), e no #131 o xcodebuild parou até o teto do job (49 min). Por
+/// isso, quando a 1ª abertura não terminou, o teste seguinte espera a atrasada pôr o app de pé, fecha o app e só então abre
+/// o dele. O teto é de 180 s, folgado: passar dele devolve a trava. Uma vez por runner: se a abertura cair do lado do
+/// xcodebuild em todo teste, a espera não se soma em cada um (o app que cai ou trava ao abrir nem chega aqui, porque o
+/// `launch()` dele volta). O `terminate()` pode pegar a atrasada antes do resume e deixar no log do xcodebuild o mesmo
+/// "Error resuming pid … signal 19", inofensivo: a linha "abertura |" logo antes diz o que houve.
+@MainActor private func esperarAAberturaAtrasada(_ app: XCUIApplication) {
+    let inicio = Date()
+    let chegou = app.wait(for: .runningForeground, timeout: 180)
+    let tempo = String(format: "%.1f", Date().timeIntervalSince(inicio))
+    Swift.print("abertura | a 1ª abertura não terminou: "
+                + (chegou ? "a atrasada chegou em \(tempo) s, e o app fecha antes de abrir" : "nada chegou em \(tempo) s"))
+    if chegou { app.terminate() }
 }
 
 extension XCUIApplication {
@@ -84,6 +110,39 @@ extension XCUIApplication {
         }
     }
 
+    /// Arrasta a linha para a esquerda e espera o "Apagar" dela (`apagar-<id>`); se ele não vem, arrasta de novo, até 4
+    /// arrastos, e devolve o botão. Na CI do iOS 26.5, o 1º arrasto do `app-etapa3` (a g039 da folha do A pagar, no 4º teste
+    /// do job) chegou inteiro ao backboardd e ao app, mas o SpringBoard ficou 1,9 s sem responder e só soltou o gate de
+    /// gestos do sistema depois de o dedo sair: o pan da linha não começou, e o XCTest não acusa nada (run 46831838715; a
+    /// mesma cena caiu em 24/10 e em 28/10). Arrastar de novo é seguro: numa linha aberta, o arrasto para a esquerda a deixa
+    /// aberta, e o arrasto nunca apaga (`LinhaArrastavel`). A espera de 30 s cobre um efeito atrasado sem dois arrastos
+    /// sobrepostos, como o `tocar` da auditoria das teclas do preço; os 4 arrastos, perdas seguidas com folga. Cada arrasto
+    /// repetido vai para o log, com um print da tela, e a falha aponta a linha de quem chamou.
+    @discardableResult
+    func arrastarParaApagar(_ linha: XCUIElement, _ id: String, _ oQue: String = "arrastar para a esquerda mostra Apagar",
+                            file: StaticString = #filePath, line: UInt = #line) -> XCUIElement {
+        let apagar = buttons["apagar-\(id)"]
+        var arrastos = 0
+        while arrastos < 4, linha.exists, !apagar.exists {
+            arrastos += 1
+            if arrastos > 1 {
+                let tentativa = "arrasto | \(arrastos)ª tentativa: \(oQue) (\(id))"
+                let foto = XCTAttachment(screenshot: screenshot())
+                foto.name = tentativa
+                foto.lifetime = .keepAlways
+                XCTContext.runActivity(named: tentativa) { $0.add(foto) }
+                Swift.print(tentativa)
+            }
+            linha.swipeLeft()
+            if apagar.waitForExistence(timeout: 30) { break }
+        }
+        if !apagar.exists {
+            let porque = arrastos == 0 ? "a linha não estava na tela" : "\(arrastos) arrasto\(arrastos == 1 ? "" : "s") sem o Apagar"
+            XCTFail("\(oQue) (\(id): \(porque))", file: file, line: line)
+        }
+        return apagar
+    }
+
     /// Os botões da cápsula de abas, quantos forem: cada aba é um botão com o identificador `aba-<nome>`. Quem precisa do
     /// lugar da cápsula (o laudo de leitura, a auditoria) pergunta aqui, e uma aba nova não fica de fora de uma lista
     /// escrita à mão.
@@ -109,12 +168,16 @@ extension XCUIApplication {
         campo.typeText(texto)
     }
 
+    /// Toca no campo, digita e espera o campo mostrar o texto (`esperarTexto`). O typeText volta quando as teclas chegam
+    /// ao app, e o teclado só põe o texto no campo depois: na VM do iOS 26, o da confirmação de senha entrou até 1,4 s depois
+    /// do toque seguinte, e a conta foi validada com a confirmação antiga (#130, nas duas tentativas de 03/12).
     func digitar(_ texto: String, em id: String, seguro: Bool = false) {
         let campo = seguro ? secureTextFields[id] : textFields[id]
         XCTAssertTrue(campo.waitForExistence(timeout: 10), "campo \(id)")
         campo.tap()
         if seguro { recusarSenhaForte() }
         campo.typeText(texto)
+        campo.esperarTexto(texto, seguro: seguro)
     }
 
     /// Depois de entrar com e-mail e senha, o iOS 27 do simulador oferece guardar a senha numa folha de outro processo
@@ -145,5 +208,28 @@ extension XCUIApplication {
             _ = oferta.waitForNonExistence(timeout: 1.5)
         }
         XCTAssertFalse(oferta.exists, "a oferta de senha forte não fechou")
+    }
+}
+
+extension XCUIElement {
+    /// Espera o campo mostrar `texto`: lê a cada 200 ms até 5 s e relê no fim, porque uma leitura lenta da VM pode passar do
+    /// prazo com o valor velho (o laço da pílula da Afazeres). No campo seguro, o valor é um "•" por caractere; vazio, o
+    /// campo devolve o exemplo ou nada. Sem o texto no prazo, deixa uma linha no log e volta: quem reprova é a conferência
+    /// do teste, na tela.
+    @discardableResult func esperarTexto(_ texto: String, seguro: Bool = false) -> Bool {
+        let esperado = seguro ? String(repeating: "•", count: texto.count) : texto
+        func mostra() -> Bool {
+            let valor = value as? String ?? ""
+            return texto.isEmpty ? valor.isEmpty || valor == placeholderValue : valor == esperado
+        }
+        let ate = Date.now.addingTimeInterval(5)
+        var ok = mostra()
+        while !ok && Date.now < ate {
+            usleep(200_000)
+            ok = mostra()
+        }
+        if ok || mostra() { return true }
+        Swift.print("digitar | o campo \(identifier) não mostrou o texto em 5 s: \(value as? String ?? "sem valor")")
+        return false
     }
 }

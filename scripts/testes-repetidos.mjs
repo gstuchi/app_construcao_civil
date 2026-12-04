@@ -47,7 +47,7 @@ const linhaDoTeste = /^Test Case '-\[(?:[\w.]*\.)?(\w+) (\w+)\]' started/gm;
 // Os dois detectores ordenam os repetidos pelo mesmo critério, o código dos caracteres, porque um é comparado com o outro:
 // com critérios diferentes, "testOMais…" e "testObra…" sairiam em ordens trocadas, e o passo acusaria uma discordância que
 // não existe, sem a tabela e sem os avisos.
-const porNome = (a, b) => (a < b ? -1 : a > b ? 1 : 0);
+export const porNome = (a, b) => (a < b ? -1 : a > b ? 1 : 0);
 
 /** Os testes que começaram no log e os que começaram mais de uma vez, como `Classe/metodo`. */
 export function repetidosNoLog(log) {
@@ -93,8 +93,8 @@ export function caraDeVM(mensagem) {
 }
 
 // Comando do GitHub Actions numa linha só: %, CR e LF escapados.
-const comando = (tipo, titulo, texto) => `::${tipo} title=${titulo}::${String(texto).replace(/%/g, '%25').replace(/\r/g, '%0D').replace(/\n/g, '%0A')}`;
-const celula = texto => String(texto).replace(/\s+/g, ' ').replace(/\|/g, '\\|').slice(0, 200);
+export const comando = (tipo, titulo, texto) => `::${tipo} title=${titulo}::${String(texto).replace(/%/g, '%25').replace(/\r/g, '%0D').replace(/\n/g, '%0A')}`;
+export const celula = texto => String(texto).replace(/\s+/g, ' ').replace(/\|/g, '\\|').slice(0, 200);
 
 /** A 1ª tentativa e o final de um teste repetido, em palavras. */
 export function leitura(r) {

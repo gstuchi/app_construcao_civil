@@ -681,9 +681,10 @@ extension AuditoriaUITests {
                                                      ("porTopico", "orcamento:v1", "topico:v1:revest", "", "orcamentoDoTopico"),
                                                      ("vitrine", "obra:v1", "aPagar:v1", "g039", "salvarGasto"),
                                                      ("porTopico", "orcamento:v1", "topico:v1:revest", "g021", "salvarGasto")] {
-            let app = abrirApp(conta: "senha", dados: dados, abrir: abrir, folha: folha,
-                               argumentos: maiorLetra + parado + (edicao.isEmpty ? [] : ["-custta.origem", "editar:\(edicao)"]))
-            XCTAssertTrue(app.elemento(espera).waitForExistence(timeout: 10), "\(folha) \(edicao)")
+            let app = try abrirCenaComAFolha("\(folha) \(edicao)", espera: espera) {
+                abrirApp(conta: "senha", dados: dados, abrir: abrir, folha: folha,
+                         argumentos: maiorLetra + parado + (edicao.isEmpty ? [] : ["-custta.origem", "editar:\(edicao)"]))
+            }
             Thread.sleep(forTimeInterval: 1)
             try auditar(app, tiposDeAuditoria, corteSemElemento: edicao.isEmpty)
             if edicao.isEmpty {
@@ -709,9 +710,10 @@ extension AuditoriaUITests {
                                                          ("porTopico", "orcamento:v1", "topico:v1:estrutura", "", "orcamentoDoTopico"),
                                                          ("vitrine", "obra:v1", "aPagar:v1", "g039", "salvarGasto"),
                                                          ("porTopico", "orcamento:v1", "topico:v1:revest", "g021", "salvarGasto")] {
-                let app = abrirApp(conta: "senha", dados: dados, abrir: abrir, folha: folha,
-                                   argumentos: combo + (edicao.isEmpty ? [] : ["-custta.origem", "editar:\(edicao)"]))
-                XCTAssertTrue(app.elemento(espera).waitForExistence(timeout: 10), "\(tema) \(folha) \(edicao)")
+                let app = try abrirCenaComAFolha("\(tema) \(folha) \(edicao)", espera: espera) {
+                    abrirApp(conta: "senha", dados: dados, abrir: abrir, folha: folha,
+                             argumentos: combo + (edicao.isEmpty ? [] : ["-custta.origem", "editar:\(edicao)"]))
+                }
                 Thread.sleep(forTimeInterval: 1)
                 try auditar(app, [.contrast])
                 if folha == "topico:v1:revest", edicao.isEmpty {
@@ -721,5 +723,21 @@ extension AuditoriaUITests {
                 app.terminate()
             }
         }
+    }
+
+    /// Abre a cena e espera a folha de origem. Na VM do iOS 26 da CI, de 9 a 11 min depois do boot, o sistema deixou o app
+    /// quase sem CPU, e a folha só apareceu ~43 s depois de a espera de 10 s começar (#133). A espera vai a 60 s; sem a folha,
+    /// "folha | reabrindo a cena" vai para o log, e a cena fecha e reabre uma vez, com mais 60 s. A busca que passa de ~30 s
+    /// (44 s no #137) encerra o teste antes disso e fica para o rerun. A folha que não abre de verdade reprova na reabertura e
+    /// encerra o teste: a classe segue depois de cada falha, e 2 min em cada uma das 14 cenas passariam do teto do laudo-etapa3-b.
+    @MainActor private func abrirCenaComAFolha(_ cena: String, espera: String,
+                                               abrir: () -> XCUIApplication) throws -> XCUIApplication {
+        let app = abrir()
+        if app.elemento(espera).waitForExistence(timeout: 60) { return app }
+        print("folha | reabrindo a cena: \(cena)")
+        app.terminate()
+        let reaberta = abrir()
+        let abriu = reaberta.elemento(espera).waitForExistence(timeout: 60)
+        return try XCTUnwrap(abriu ? reaberta : nil, "\(cena): a folha não abriu, nem na reabertura")
     }
 }

@@ -168,12 +168,16 @@ extension XCUIApplication {
         campo.typeText(texto)
     }
 
+    /// Toca no campo, digita e espera o campo mostrar o texto (`esperarTexto`). O typeText volta quando as teclas chegam
+    /// ao app, e o teclado só põe o texto no campo depois: na VM do iOS 26, o da confirmação de senha entrou até 1,4 s depois
+    /// do toque seguinte, e a conta foi validada com a confirmação antiga (#130, nas duas tentativas de 03/12).
     func digitar(_ texto: String, em id: String, seguro: Bool = false) {
         let campo = seguro ? secureTextFields[id] : textFields[id]
         XCTAssertTrue(campo.waitForExistence(timeout: 10), "campo \(id)")
         campo.tap()
         if seguro { recusarSenhaForte() }
         campo.typeText(texto)
+        campo.esperarTexto(texto, seguro: seguro)
     }
 
     /// Depois de entrar com e-mail e senha, o iOS 27 do simulador oferece guardar a senha numa folha de outro processo
@@ -204,5 +208,28 @@ extension XCUIApplication {
             _ = oferta.waitForNonExistence(timeout: 1.5)
         }
         XCTAssertFalse(oferta.exists, "a oferta de senha forte não fechou")
+    }
+}
+
+extension XCUIElement {
+    /// Espera o campo mostrar `texto`: lê a cada 200 ms até 5 s e relê no fim, porque uma leitura lenta da VM pode passar do
+    /// prazo com o valor velho (o laço da pílula da Afazeres). No campo seguro, o valor é um "•" por caractere; vazio, o
+    /// campo devolve o exemplo ou nada. Sem o texto no prazo, deixa uma linha no log e volta: quem reprova é a conferência
+    /// do teste, na tela.
+    @discardableResult func esperarTexto(_ texto: String, seguro: Bool = false) -> Bool {
+        let esperado = seguro ? String(repeating: "•", count: texto.count) : texto
+        func mostra() -> Bool {
+            let valor = value as? String ?? ""
+            return texto.isEmpty ? valor.isEmpty || valor == placeholderValue : valor == esperado
+        }
+        let ate = Date.now.addingTimeInterval(5)
+        var ok = mostra()
+        while !ok && Date.now < ate {
+            usleep(200_000)
+            ok = mostra()
+        }
+        if ok || mostra() { return true }
+        Swift.print("digitar | o campo \(identifier) não mostrou o texto em 5 s: \(value as? String ?? "sem valor")")
+        return false
     }
 }

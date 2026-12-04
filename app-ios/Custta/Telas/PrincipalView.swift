@@ -447,13 +447,52 @@ private struct FimAcimaDaCapsula: ViewModifier {
             }
     }
 
-    @MainActor private static var inferiorDaJanela: CGFloat {
+    @MainActor static var inferiorDaJanela: CGFloat {
         let janelas = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.flatMap(\.windows)
         return (janelas.first(where: \.isKeyWindow) ?? janelas.first)?.safeAreaInsets.bottom ?? 0
     }
 }
 
+extension EnvironmentValues {
+    /// O espaço do fim da pilha acima da cápsula, que o `fimDaPilhaAcimaDaCapsula` da rolagem mede; 0 fora dela.
+    @Entry var espacoDoFimDaPilha: CGFloat = 0
+}
+
+/// O fim da pilha `ar` pt acima da cápsula de abas, com a conta e a releitura do `FimAcimaDaCapsula`, como espaço no fim do
+/// conteúdo, e não como margem da rolagem: vai na ScrollView, e a pilha de dentro põe o espaço com o `espacoDoFimDaPilha()`.
+/// Na tela Orçamento por tópico, no iOS 26.5 e na maior letra, a margem de rolagem sob a LazyVStack com um filho alto (o
+/// cartão dos tópicos) devolvia a lista ao topo perto do fim, e o cartão do fora do orçamento nunca chegava à tela (#139).
+/// Com o espaço dentro da pilha, como antes do #131, a lista para no fim.
+private struct FimDaPilhaAcimaDaCapsula: ViewModifier {
+    let ar: CGFloat
+    @Environment(\.alturaDaCapsula) private var capsula
+    @State private var inferior: CGFloat = 0
+
+    func body(content: Content) -> some View {
+        content
+            .environment(\.espacoDoFimDaPilha, max(0, capsula + ar - inferior))
+            .onScrollGeometryChange(for: CGFloat.self) { $0.contentInsets.bottom + $0.containerSize.height } action: { _, _ in
+                let agora = FimAcimaDaCapsula.inferiorDaJanela
+                if agora != inferior { inferior = agora }
+            }
+    }
+}
+
+/// O espaço do fim que o `fimDaPilhaAcimaDaCapsula` da rolagem mede, posto no fim da pilha.
+private struct EspacoDoFimDaPilha: ViewModifier {
+    @Environment(\.espacoDoFimDaPilha) private var espaco
+
+    func body(content: Content) -> some View { content.padding(.bottom, espaco) }
+}
+
 extension View {
     /// O fim da lista acima da cápsula de abas, com `ar` pt entre a última linha e a cápsula.
     func fimAcimaDaCapsula(ar: CGFloat) -> some View { modifier(FimAcimaDaCapsula(ar: ar)) }
+
+    /// O mesmo fim, como espaço no fim da pilha de dentro da ScrollView: vai na ScrollView, com o `espacoDoFimDaPilha()` na
+    /// pilha (ver `FimDaPilhaAcimaDaCapsula`).
+    func fimDaPilhaAcimaDaCapsula(ar: CGFloat) -> some View { modifier(FimDaPilhaAcimaDaCapsula(ar: ar)) }
+
+    /// O espaço do fim da pilha, medido pelo `fimDaPilhaAcimaDaCapsula` da ScrollView de fora.
+    func espacoDoFimDaPilha() -> some View { modifier(EspacoDoFimDaPilha()) }
 }

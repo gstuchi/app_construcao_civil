@@ -25,15 +25,12 @@ extension OrcamentoUITests {
 
     /// O cursor da linha ativa contra o `.caret` do mockup (parte1.html no Chromium a 1×, medido por tinta em 23/10): a folga
     /// até o último dígito, 2 pt de largura, 1,15 do em de 17 da linha de altura (o em do `.caret` é o da `.f-lin`, também no
-    /// "Só o total") e o meio dele contra o meio da tinta do último dígito (o `align-items:center` do `.d`). Ele pisca:
-    /// tenta até achar um print com ele aceso.
+    /// "Só o total") e o meio dele contra o meio da tinta do último dígito (o `align-items:center` do `.d`). Num print só, com
+    /// o cursor parado (Reduzir movimento): piscando pelo relógio, com período de 1 s, os prints a cada ~1 s podiam cair todos
+    /// na fase apagada (2 quedas em 7 no 26.5 do Mac, em 01/12). Os dois ramos desenham a mesma barra, e que ela acende
+    /// piscando é guarda do fonte (tests/app-ios.test.cjs).
     private func conferirCursor(_ linha: XCUIElement, borda: CGFloat, folga: CGFloat, meio: CGFloat, _ onde: String) {
-        var medida = cursorDoValor(linha, borda: borda), prints = 1
-        while medida == nil, prints < 8 {
-            medida = cursorDoValor(linha, borda: borda)
-            prints += 1
-        }
-        guard let medida else { return XCTFail("\(onde): o cursor não apareceu em \(prints) prints") }
+        guard let medida = cursorDoValor(linha, borda: borda) else { return XCTFail("\(onde): o cursor parado não apareceu no print") }
         XCTAssertEqual(medida.folga, folga, accuracy: 0.5, "\(onde): a folga de tinta do cursor ao último dígito \(medida)")
         XCTAssertEqual(medida.largura, 2, accuracy: 0.5, "\(onde): a largura do cursor \(medida)")
         XCTAssertEqual(medida.altura, 1.15 * 17, accuracy: 1, "\(onde): a altura do cursor \(medida)")
@@ -117,7 +114,6 @@ extension OrcamentoUITests {
         XCTAssertFalse(salvar.isEnabled, "o \"Salvar\" apagado até ter valor")
         digitar(app, "120000000")
         XCTAssertEqual(app.elemento("linhaOrcamentoTotal").value as? String, "R$\u{a0}1.200.000,00")
-        conferirCursor(app.elemento("linhaOrcamentoTotal"), borda: 16, folga: 11, meio: -0.5, "no \"Só o total\"")
         XCTAssertTrue(salvar.isEnabled)
         salvar.tap()
         XCTAssertTrue(salvar.waitForNonExistence(timeout: 5), "a folha desce")
@@ -125,6 +121,29 @@ extension OrcamentoUITests {
         XCTAssertTrue(linha.waitForExistence(timeout: 5))
         XCTAssertTrue(linha.label.contains("70% usado de R$\u{a0}1.200.000,00"), linha.label)
         XCTAssertFalse(app.buttons["definirOrcamento"].exists, "com orçamento, o \"Definir\" sai")
+    }
+
+    /// O cursor do "Só o total", parado (Reduzir movimento), contra o `.caret` do mockup, no valor do `testDefinirPorTotal`.
+    func testOCursorDoSoOTotal() {
+        let app = abrirApp(conta: "senha", dados: "semOrcamento", abrir: "obra:v1", argumentos: ["-custta.reduzirMovimento", "YES"])
+        definir(app)
+        digitar(app, "120000000")
+        XCTAssertEqual(app.elemento("linhaOrcamentoTotal").value as? String, "R$\u{a0}1.200.000,00")
+        conferirCursor(app.elemento("linhaOrcamentoTotal"), borda: 16, folga: 11, meio: -0.5, "no \"Só o total\"")
+    }
+
+    /// O cursor da linha do tópico, parado (Reduzir movimento), contra o `.caret` do mockup. O valor vem conferido antes do
+    /// print: "R$ 10.000,00" tem a largura do "R$ 30.000,00" da Elétrica do mockup (algarismos tabulares), e a medida é contra
+    /// a tinta do último dígito.
+    func testOCursorDaLinhaDoTopico() {
+        let app = abrirApp(conta: "senha", dados: "semOrcamento", abrir: "obra:v1", argumentos: ["-custta.reduzirMovimento", "YES"])
+        definir(app)
+        app.buttons["modoDoOrcamento-Por tópico"].tap()
+        app.elemento("linhaOrc-projeto").tap()
+        XCTAssertTrue(app.staticTexts["barraDasTeclas-nome"].waitForExistence(timeout: 5), "as teclas na linha do projeto")
+        digitar(app, "1000000")
+        XCTAssertEqual(app.elemento("linhaOrc-projeto").value as? String, "R$\u{a0}10.000,00")
+        conferirCursor(app.elemento("linhaOrc-projeto"), borda: 32, folga: 10, meio: 0.5, "na linha do tópico")
     }
 
     /// Por tópico: tocar numa linha abre as teclas nela; ‹ › andam pelas linhas sem fechar as teclas; "Pronto" fecha; o
@@ -143,8 +162,6 @@ extension OrcamentoUITests {
         app.buttons["barraDasTeclas-proximo"].tap()
         XCTAssertEqual(nome.label, "Documentação · 2 de 21")
         digitar(app, "1000000")
-        // "R$ 10.000,00" tem a largura do "R$ 30.000,00" da Elétrica do mockup (algarismos tabulares).
-        conferirCursor(app.elemento("linhaOrc-projeto"), borda: 32, folga: 10, meio: 0.5, "na linha do tópico")
         app.buttons["barraDasTeclas-anterior"].tap()
         XCTAssertEqual(nome.label, "Terreno · 1 de 21")
         app.buttons["barraDasTeclas-anterior"].tap()

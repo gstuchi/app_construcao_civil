@@ -159,10 +159,12 @@ extension OrcamentoUITests {
         XCTAssertTrue(nome.waitForExistence(timeout: 5))
         XCTAssertEqual(nome.label, "Terreno · 1 de 21")
         digitar(app, "32000000")
-        app.buttons["barraDasTeclas-proximo"].tap()
+        // O › e o 1º ‹ pelo `avancar`, que confere a troca de linha e toca de novo: no run 47276069361 (#140), o › se perdeu no
+        // backboardd do simulador, e a ativa ficou no Terreno. O 2º ‹ não muda a linha, e um toque perdido nele não reprova.
+        _ = avancar(app, app.buttons["barraDasTeclas-proximo"], de: "terreno", para: "projeto", cena: "setas")
         XCTAssertEqual(nome.label, "Documentação · 2 de 21")
         digitar(app, "1000000")
-        app.buttons["barraDasTeclas-anterior"].tap()
+        _ = avancar(app, app.buttons["barraDasTeclas-anterior"], de: "projeto", para: "terreno", seta: "‹", cena: "setas")
         XCTAssertEqual(nome.label, "Terreno · 1 de 21")
         app.buttons["barraDasTeclas-anterior"].tap()
         XCTAssertEqual(nome.label, "Terreno · 1 de 21", "na primeira linha, ‹ não faz nada")
@@ -488,21 +490,22 @@ extension OrcamentoUITests {
         app.descendants(matching: .any).matching(NSPredicate(format: "identifier == %@ AND selected == true", "linhaOrc-\(id)")).firstMatch
     }
 
-    /// Toca no › e espera a linha seguinte ficar ativa; sem isso, toca de novo, até 4 toques de 30 s. Na CI do iOS 26, um ›
+    /// Toca na seta e espera a linha de destino ficar ativa; sem isso, toca de novo, até 4 toques de 30 s. Na CI do iOS 26, um ›
     /// se perdeu no backboardd do simulador sem erro do XCTest (o toque 380 do job no run 46530142151: "unknown digitizer",
     /// toque cancelado), e a linha ativa ficou um passo atrás até o fim; a varredura caiu 4 vezes assim (02/11, 08/11, 09/11
     /// e 01/12). Na VM lenta o toque também chega atrasado (o levantar, até 17 s depois), e um › repetido com o atrasado a
     /// caminho anda duas linhas: a espera de 30 s cobre o atraso, e o toque só se repete com a anterior ainda ativa. Depois de
-    /// repetir, a ativa tem de ser a seguinte, e só ela. Cada toque repetido vai para o log, com um print da tela. Devolve a
-    /// linha ativa.
-    private func avancar(_ app: XCUIApplication, _ proximo: XCUIElement, de anterior: String, para id: String) -> XCUIElement {
+    /// repetir, a ativa tem de ser a de destino, e só ela. Cada toque repetido vai para o log, com a cena, a seta e um print da
+    /// tela. Devolve a linha ativa.
+    private func avancar(_ app: XCUIApplication, _ proximo: XCUIElement, de anterior: String, para id: String,
+                         seta: String = "›", cena: String = "varredura") -> XCUIElement {
         let seguinte = ativa(app, id)
         for vez in 1...4 {
             if vez > 1 {
                 // O print sai antes da guarda, para ela ficar colada no toque: um atrasado entre a guarda e o toque reprova.
                 let foto = XCTAttachment(screenshot: app.screenshot())
                 guard ativa(app, anterior).exists else { break }
-                let tentativa = "varredura | \(vez)ª tentativa: o › de \(anterior) para \(id)"
+                let tentativa = "\(cena) | \(vez)ª tentativa: o \(seta) de \(anterior) para \(id)"
                 foto.name = tentativa
                 foto.lifetime = .keepAlways
                 XCTContext.runActivity(named: tentativa) { $0.add(foto) }
@@ -518,7 +521,7 @@ extension OrcamentoUITests {
         let ativas = app.descendants(matching: .any)
             .matching(NSPredicate(format: "identifier BEGINSWITH %@ AND selected == true", "linhaOrc-"))
             .allElementsBoundByIndex.map(\.identifier)
-        XCTAssertEqual(ativas, ["linhaOrc-\(id)"], "depois do › de \(anterior), a ativa é a seguinte, uma linha só")
+        XCTAssertEqual(ativas, ["linhaOrc-\(id)"], "depois do \(seta) de \(anterior), a ativa é a de destino, uma linha só")
         return seguinte
     }
 

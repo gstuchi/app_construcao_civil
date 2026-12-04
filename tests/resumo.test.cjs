@@ -24,23 +24,23 @@ t('sem obras: null (nada a dizer, nem lembrete)', () => {
   assert.strictEqual(montaResumo(null, '2026-07-10'), null);
 });
 
-t('afazeres pendentes somam entre obras e plural correto', () => {
+t('tarefas pendentes somam entre obras e plural correto', () => {
   const dados = { obras: [
     obraCom({ afazeres: [{ id:'a', texto:'x', feito:false }, { id:'b', texto:'y', feito:true }],
               gastos: [{ id:'g1', valor: 10, data: '2026-07-10' }] }),
     obraCom({ afazeres: [{ id:'c', texto:'z', feito:false }] }),
   ]};
   const r = montaResumo(dados, '2026-07-10');
-  assert.ok(r.corpo.includes('2 afazeres pendentes'), r.corpo);
+  assert.ok(r.corpo.includes('2 tarefas pendentes'), r.corpo);
   assert.strictEqual(r.titulo, 'Custta');
 });
 
-t('1 afazer pendente no singular', () => {
+t('1 tarefa pendente no singular', () => {
   const dados = { obras: [ obraCom({ afazeres: [{ id:'a', texto:'x', feito:false }],
     gastos: [{ id:'g1', valor: 10, data: '2026-07-10' }] }) ]};
   const r = montaResumo(dados, '2026-07-10');
-  assert.ok(r.corpo.includes('1 afazer pendente'), r.corpo);
-  assert.ok(!r.corpo.includes('afazeres'), r.corpo);
+  assert.ok(r.corpo.includes('1 tarefa pendente'), r.corpo);
+  assert.ok(!r.corpo.includes('tarefas'), r.corpo);
 });
 
 t('obra antiga sem campo afazeres não quebra', () => {
@@ -98,7 +98,7 @@ t('lembrete só se existe obra em construção', () => {
   assert.strictEqual(montaResumo(dados, '2026-07-10'), null);
 });
 
-t('linhas na ordem: afazeres, parcelas, lembrete', () => {
+t('linhas na ordem: tarefas, parcelas, lembrete', () => {
   const dados = { obras: [ obraCom({
     afazeres: [{ id:'a', texto:'x', feito:false }],
     gastos: [{ id:'g1', valor: 1000, data: '2026-08-15' }],
@@ -106,7 +106,7 @@ t('linhas na ordem: afazeres, parcelas, lembrete', () => {
   const r = montaResumo(dados, '2026-08-01');
   const linhas = r.corpo.split('\n');
   assert.strictEqual(linhas.length, 3);
-  assert.ok(linhas[0].includes('afazer'));
+  assert.ok(linhas[0].includes('tarefa'));
   assert.ok(linhas[1].includes('parcela'));
   assert.ok(linhas[2].includes('Lançou'));
 });
@@ -127,7 +127,7 @@ t('manhã não cobra lançamento (o dia ainda não aconteceu)', () => {
   assert.strictEqual(montaResumo(dados, '2026-07-10', 'manha'), null);
 });
 
-t('manhã mantém afazeres e parcelas', () => {
+t('manhã mantém tarefas e parcelas', () => {
   const dados = { obras: [ obraCom({
     afazeres: [{ id:'a', texto:'x', feito:false }],
     gastos: [{ id:'g1', valor: 1000, data: '2026-08-15' }],
@@ -135,7 +135,7 @@ t('manhã mantém afazeres e parcelas', () => {
   const r = montaResumo(dados, '2026-08-01', 'manha');
   const linhas = r.corpo.split('\n');
   assert.strictEqual(linhas.length, 2, r.corpo);
-  assert.ok(linhas[0].includes('afazer'));
+  assert.ok(linhas[0].includes('tarefa'));
   assert.ok(linhas[1].includes('parcela'));
 });
 
@@ -232,7 +232,7 @@ t('montaResumo: avisos de orçamento vêm primeiro e viram atalho da obra', () =
   const dados = { obras:[{ ...CASA, afazeres:[{ id:'a', texto:'x', feito:false }] }] };
   const r = montaResumo(dados, '2026-07-10', 'noite', {});
   assert.strictEqual(r.corpo.split('\n')[0], 'Fundação passou R$ 8 mil do previsto');
-  assert.ok(r.corpo.includes('1 afazer pendente'));
+  assert.ok(r.corpo.includes('1 tarefa pendente'));
   assert.strictEqual(r.obraId, 'o1');
 });
 

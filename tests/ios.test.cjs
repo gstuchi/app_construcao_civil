@@ -90,5 +90,5 @@ test('botões × de apagar com nome em português (o VoiceOver lia "multiplicaç
   const app = ler('app.js');
   const botoes = [...app.matchAll(/const (\w+) = el\('button','li-del','×'\);\s*\n\s*\1\.setAttribute\('aria-label','([^']+)'\)/g)].map(m => m[2]);
   assert.equal((app.match(/el\('button','li-del','×'\)/g) || []).length, botoes.length, 'algum × sem aria-label logo depois');
-  assert.deepEqual(botoes.sort(), ['Apagar afazer', 'Apagar gasto', 'Apagar tópico']);
+  assert.deepEqual(botoes.sort(), ['Apagar gasto', 'Apagar tarefa', 'Apagar tópico']);
 });

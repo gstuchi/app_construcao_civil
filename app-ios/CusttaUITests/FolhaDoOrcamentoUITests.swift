@@ -443,10 +443,9 @@ extension OrcamentoUITests {
         let barra = app.navigationBars.containing(.any, identifier: "tituloDaFolha").firstMatch
         var fora: [String] = []
         var indice = 0
-        func conferir(_ id: String) {
+        // A linha chega já conferida como a ativa, e a faixa é lida por ela.
+        func conferir(_ id: String, _ linha: XCUIElement) {
             defer { indice += 1 }
-            let linha = app.elemento("linhaOrc-\(id)")
-            guard linha.exists else { fora.append("\(id) sem linha"); return }
             let f = linha.frame, faixa = (max(lista.frame.minY, barra.frame.maxY), teclas.frame.minY)
             if f.minY < faixa.0 - 0.5 || f.maxY > faixa.1 + 0.5 {
                 fora.append("\(id) [\(Int(f.minY))–\(Int(f.maxY))] na faixa [\(Int(faixa.0))–\(Int(faixa.1))]")
@@ -455,15 +454,55 @@ extension OrcamentoUITests {
                 fora.append("\(id) com o meio em \(Int(f.midY)), longe do meio da faixa (\(Int((faixa.0 + faixa.1) / 2)))")
             }
         }
-        conferir("terreno")
+        let terreno = ativa(app, "terreno")
+        XCTAssertTrue(terreno.waitForExistence(timeout: 10), "o terreno ativo ao abrir")
+        conferir("terreno", terreno)
         let ids = ["projeto", "matbasicos", "fundacao", "ferragem", "estrutura", "alvenaria", "telhado", "eletrica", "hidraulica",
                    "esquadrias", "revest", "pintura", "acabamento", "piscina", "paisagismo", "maoobra", "aluguelmaq", "matextra",
                    "extras", "outros", "c_gesso"] + (2...50).map { "c_proprio\($0)" }
-        for id in ids {
-            proximo.tap()
-            conferir(id)
+        for (anterior, id) in zip(["terreno"] + ids, ids) {
+            conferir(id, avancar(app, proximo, de: anterior, para: id))
         }
         XCTAssertTrue(fora.isEmpty, "linha ativa fora da faixa:\n" + fora.joined(separator: "\n"))
+    }
+
+    /// A linha `id` como linha ativa: a folha marca a linha das teclas com o `.isSelected`.
+    private func ativa(_ app: XCUIApplication, _ id: String) -> XCUIElement {
+        app.descendants(matching: .any).matching(NSPredicate(format: "identifier == %@ AND selected == true", "linhaOrc-\(id)")).firstMatch
+    }
+
+    /// Toca no › e espera a linha seguinte ficar ativa; sem isso, toca de novo, até 4 toques de 30 s. Na CI do iOS 26, um ›
+    /// se perdeu no backboardd do simulador sem erro do XCTest (o toque 380 do job no run 46530142151: "unknown digitizer",
+    /// toque cancelado), e a linha ativa ficou um passo atrás até o fim; a varredura caiu 4 vezes assim (02/11, 08/11, 09/11
+    /// e 01/12). Na VM lenta o toque também chega atrasado (o levantar, até 17 s depois), e um › repetido com o atrasado a
+    /// caminho anda duas linhas: a espera de 30 s cobre o atraso, e o toque só se repete com a anterior ainda ativa. Depois de
+    /// repetir, a ativa tem de ser a seguinte, e só ela. Cada toque repetido vai para o log, com um print da tela. Devolve a
+    /// linha ativa.
+    private func avancar(_ app: XCUIApplication, _ proximo: XCUIElement, de anterior: String, para id: String) -> XCUIElement {
+        let seguinte = ativa(app, id)
+        for vez in 1...4 {
+            if vez > 1 {
+                // O print sai antes da guarda, para ela ficar colada no toque: um atrasado entre a guarda e o toque reprova.
+                let foto = XCTAttachment(screenshot: app.screenshot())
+                guard ativa(app, anterior).exists else { break }
+                let tentativa = "varredura | \(vez)ª tentativa: o › de \(anterior) para \(id)"
+                foto.name = tentativa
+                foto.lifetime = .keepAlways
+                XCTContext.runActivity(named: tentativa) { $0.add(foto) }
+                Swift.print(tentativa)
+            }
+            proximo.tap()
+            // Confere na hora antes de esperar: o waitForExistence só olha a 1ª vez ~1 s depois, o que somava 80 s nos 70 ›.
+            if seguinte.exists || seguinte.waitForExistence(timeout: 30) {
+                if vez == 1 { return seguinte }
+                break
+            }
+        }
+        let ativas = app.descendants(matching: .any)
+            .matching(NSPredicate(format: "identifier BEGINSWITH %@ AND selected == true", "linhaOrc-"))
+            .allElementsBoundByIndex.map(\.identifier)
+        XCTAssertEqual(ativas, ["linhaOrc-\(id)"], "depois do › de \(anterior), a ativa é a seguinte, uma linha só")
+        return seguinte
     }
 
     func testVarreduraDoProximoNas71Linhas() { varrer(letraGrande: false) }

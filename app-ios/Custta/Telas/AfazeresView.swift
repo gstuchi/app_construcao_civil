@@ -2,9 +2,9 @@ import SwiftUI
 import CusttaNucleo
 
 /* Os afazeres da obra (mockup aprovado da etapa 3, parte 2, seção 4, opção A): uma linha na tela da obra, entre as ações e
-   os lançamentos, que empurra a tela "Afazeres". Na tela, o campo "Novo afazer" no alto (até 500 caracteres; o novo entra no
+   os lançamentos, que empurra a tela "Tarefas". Na tela, o campo "Nova tarefa" no alto (até 500 caracteres; o novo entra no
    alto dos pendentes, aceso um instante, e o cursor fica no campo para anotar vários seguidos); os pendentes com o texto
-   inteiro, quebrando linha; o círculo de 44 pt que marca (o toque no texto também, como no site); "Feitos · N" fechado. Marcar
+   inteiro, quebrando linha; o círculo de 44 pt que marca (o toque no texto também, como no site); "Feitas · N" fechado. Marcar
    leva o afazer ao alto dos Feitos e desmarcar, ao alto dos pendentes: a ordem do array, que o site mostra igual. O feito fica
    riscado, na cor secundária (a opacidade 0,5 do site não passa de 4,5:1). Arrastar mostra "Apagar", que apaga sem pergunta
    (o × fixo do site sai). Grava pelo `modelo.gravar`, com o alerta do site antes de ver os dados. */
@@ -18,7 +18,7 @@ struct LinhaDosAfazeresView: View {
     @Environment(\.dynamicTypeSize) private var tamanho
 
     var body: some View {
-        // Na identidade nova (etapa 4; mockup, .afz): um bloco de vidro, sem o ícone, com "Afazeres" em body semibold e a seta
+        // Na identidade nova (etapa 4; mockup, .afz): um bloco de vidro, sem o ícone, com "Tarefas" em body semibold e a seta
         // dos blocos tocáveis, 12 pt depois do texto (o gap do .afz; nos blocos do alto, 10, o do .k-linha).
         HStack(spacing: 12) {
             VStack(alignment: .leading, spacing: 3) {
@@ -37,14 +37,14 @@ struct LinhaDosAfazeresView: View {
         .contentShape(.rect)
         .superficie(.conteudo, em: .rect(cornerRadius: Grade.raioDoBloco(tamanho)))
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel("Afazeres")
+        .accessibilityLabel("Tarefas")
         .accessibilityValue(falado)
         .accessibilityAddTraits(.isButton)
         .accessibilityIdentifier("linhaDosAfazeres")
     }
 
     private var titulo: some View {
-        Text("Afazeres").font(.body.weight(.semibold)).foregroundStyle(paleta.cor(.texto))
+        Text("Tarefas").font(.body.weight(.semibold)).foregroundStyle(paleta.cor(.texto))
             .fixedSize(horizontal: false, vertical: true)
     }
 
@@ -202,7 +202,7 @@ struct AfazeresView: View {
                         }
                     }
                 } else if feitos.isEmpty {
-                    CartaoDeEstado(titulo: "Nenhum afazer.", texto: "Anote o que falta na obra.", icone: "Icones/check",
+                    CartaoDeEstado(titulo: "Nenhuma tarefa.", texto: "Anote o que falta na obra.", icone: "Icones/check",
                                    identificador: "afazeresVazio") { EmptyView() }
                         .padding(.top, 16)
                 }
@@ -220,14 +220,14 @@ struct AfazeresView: View {
                 }
             }
             .padding(.horizontal, 20)
-            // O fim da lista fica à vista acima da cápsula de abas, como na tela da obra.
-            .padding(.bottom, 98)
             .haloDoTituloDaBarra()
-            // Tocar fora da linha aberta fecha (o "Apagar" é um botão e vence este toque).
-            .contentShape(.rect)
-            .onTapGesture { if linhaAberta != nil { fecharLinha() } }
         }
+        // Tocar fora da linha aberta fecha (o "Apagar" é um botão e vence este toque). Na rolagem inteira, e não só no
+        // conteúdo: o vazio entre o fim da lista e a cápsula é a margem da rolagem (fimAcimaDaCapsula), fora do conteúdo.
+        .onTapGesture { if linhaAberta != nil { fecharLinha() } }
         .scrollIndicators(.hidden)
+        // O fim da lista fica à vista acima da cápsula de abas, como na tela da obra.
+        .fimAcimaDaCapsula(ar: 48)
         .scrollDismissesKeyboard(.interactively)
         .onScrollPhaseChange { _, fase in if fase != .idle, linhaAberta != nil { fecharLinha() } }
         .onDisappear { linhaAberta = nil }
@@ -235,7 +235,7 @@ struct AfazeresView: View {
         .pausaOFundoAoRolar()
         .bordaDeRolagem(abas: true)
         .containerBackground(.clear, for: .navigation)
-        .navigationTitle("Afazeres")
+        .navigationTitle("Tarefas")
         .navigationBarTitleDisplayMode(.large)
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) { IndicadorDeSincronizacao() }
@@ -320,7 +320,7 @@ struct AfazeresView: View {
 
 /// O campo do afazer novo, num grupo de vidro de 56 pt: o texto, que quebra linha e para em 500 caracteres, e o + de 44 pt
 /// (cinza sem texto, na marca com texto). O "OK" do teclado também adiciona, e o teclado fica. O exemplo é desenhado num
-/// Text, que quebra na maior letra, e o prompt fica no campo, transparente, com o rótulo "Novo afazer" para o VoiceOver.
+/// Text, que quebra na maior letra, e o prompt fica no campo, transparente, com o rótulo "Nova tarefa" para o VoiceOver.
 struct CampoDoAfazer: View {
     @Binding var texto: String
     var foco: FocusState<Bool>.Binding
@@ -350,7 +350,7 @@ struct CampoDoAfazer: View {
                 // O "\n" e o corte em 500 vão pelo set, que vê toda tecla (um onChange do texto perde tecla numa rajada), e o
                 // texto guardado nunca passa de 500. Numa rajada, tecla que chega enquanto o SwiftUI empurra o texto não
                 // passa pelo set: a tela mostra mais por um instante, e a tecla seguinte corrige.
-                TextField("Novo afazer",
+                TextField("Nova tarefa",
                           text: Binding(get: { naTela ?? texto },
                                         set: { novo in
                                             let (guardado, adiciona) = textoDoCampoDoAfazer(novo)
@@ -366,7 +366,7 @@ struct CampoDoAfazer: View {
                     .submitLabel(.done)
                     .focused(foco)
                     // Com prompt, o título do TextField não vira o rótulo do VoiceOver (o CampoDeEntrada também o põe).
-                    .accessibilityLabel("Novo afazer")
+                    .accessibilityLabel("Nova tarefa")
                     .accessibilityIdentifier("novoAfazer")
                     .onChange(of: naTela) { _, novo in if novo != nil { naTela = nil } }
             }
@@ -382,7 +382,7 @@ struct CampoDoAfazer: View {
                     .contentShape(.circle)
             }
             .buttonStyle(.plain)
-            .accessibilityLabel("Adicionar afazer")
+            .accessibilityLabel("Adicionar tarefa")
             .accessibilityIdentifier("adicionarAfazer")
         }
         .padding(EdgeInsets(top: grande ? 12 : 6, leading: 18, bottom: grande ? 12 : 6, trailing: grande ? 12 : 6))
@@ -391,7 +391,7 @@ struct CampoDoAfazer: View {
     }
 }
 
-/// O cabeçalho do grupo dos feitos, fechado no começo, como o "A vencer" da obra: "Feitos", quantos e o chevron.
+/// O cabeçalho do grupo dos feitos, fechado no começo, como o "A vencer" da obra: "Feitas", quantas e o chevron.
 struct CabecalhoDosFeitos: View {
     let quantidade: Int
     let aberto: Bool
@@ -402,7 +402,7 @@ struct CabecalhoDosFeitos: View {
 
     var body: some View {
         HStack(spacing: 8) {
-            Text("Feitos").font(.body.weight(.semibold)).foregroundStyle(paleta.cor(.texto))
+            Text("Feitas").font(.body.weight(.semibold)).foregroundStyle(paleta.cor(.texto))
                 .frame(maxWidth: .infinity, alignment: .leading)
             Text("\(quantidade)").font(.body.weight(.medium)).foregroundStyle(paleta.cor(vidro.secundario))
             Image(systemName: aberto ? "chevron.down" : "chevron.right")
@@ -420,10 +420,10 @@ struct CabecalhoDosFeitos: View {
         .contentShape(.rect)
         .onTapGesture(perform: alternar)
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel("Feitos, \(quantidade)")
+        .accessibilityLabel("Feitas, \(quantidade)")
         .accessibilityAddTraits(.isButton)
         .accessibilityValue(aberto ? "aberto" : "fechado")
-        .accessibilityHint(aberto ? "Fecha os afazeres feitos" : "Mostra os afazeres feitos")
+        .accessibilityHint(aberto ? "Fecha as tarefas feitas" : "Mostra as tarefas feitas")
         .accessibilityAction { alternar() }
         .accessibilityIdentifier("feitos")
     }
@@ -463,7 +463,7 @@ struct LinhaDoAfazer: View {
         .onTapGesture(perform: tocar)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(afazer.texto)
-        .accessibilityValue(feito ? "feito" : "pendente")
+        .accessibilityValue(feito ? "feita" : "pendente")
         .accessibilityAddTraits(.isToggle)
         .accessibilityAction { tocar() }
         .accessibilityIdentifier("afazer-\(afazer.id)")

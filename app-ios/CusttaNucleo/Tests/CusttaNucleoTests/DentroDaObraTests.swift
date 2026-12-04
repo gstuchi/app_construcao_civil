@@ -234,8 +234,8 @@ struct DentroDaObraTests {
         #expect(linhaDosAfazeres(com) == .pendentes(etiqueta: "3 pendentes", primeiro: "Comprar tinta"), "o primeiro pendente, não o primeiro do array")
         #expect(linhaDosAfazeres([afazer("p1", "Comprar tinta", feito: false), afazer("f1", "Pagar o gesso", feito: true)])
                 == .pendentes(etiqueta: "1 pendente", primeiro: "Comprar tinta"))
-        #expect(linhaDosAfazeres(com.map { var a = $0; a.feito = true; return a }) == .tudoFeito(etiqueta: "tudo feito", feitos: "4 feitos"))
-        #expect(linhaDosAfazeres([afazer("f1", "Pagar o gesso", feito: true)]) == .tudoFeito(etiqueta: "tudo feito", feitos: "1 feito"))
+        #expect(linhaDosAfazeres(com.map { var a = $0; a.feito = true; return a }) == .tudoFeito(etiqueta: "tudo feito", feitos: "4 feitas"))
+        #expect(linhaDosAfazeres([afazer("f1", "Pagar o gesso", feito: true)]) == .tudoFeito(etiqueta: "tudo feito", feitos: "1 feita"))
         #expect(linhaDosAfazeres([]) == .vazia(frase: "Anote o que falta na obra."))
     }
 

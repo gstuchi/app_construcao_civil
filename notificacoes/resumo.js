@@ -106,7 +106,7 @@ function montaResumo(dados, hojeISO, periodo, anterior){
     if(n) origem.add(o.id);
     return s + n;
   }, 0);
-  if(pend > 0) linhas.push(pend === 1 ? '1 afazer pendente' : pend + ' afazeres pendentes');
+  if(pend > 0) linhas.push(pend === 1 ? '1 tarefa pendente' : pend + ' tarefas pendentes');
 
   // parcelas: só dia 1 — gastos com data dentro do mês corrente ainda não vencidos
   if(hojeISO.slice(8) === '01'){

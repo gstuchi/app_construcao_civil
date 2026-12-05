@@ -697,6 +697,10 @@ test('folha do orçamento: gravação recusada avisa, e tirar o orçamento leva 
   assert.match(t, /if opcoes\.reduzirMovimento \{ leitor\.scrollTo\(campo, anchor: \.center\) \}\n\s*else \{ withAnimation/,
     'a rolagem até a linha ativa sem animação com Reduzir movimento');
   assert.match(t, /if opcoes\.reduzirMovimento \{\n\s*barra\(visivel: true\)/, 'o cursor parado com Reduzir movimento');
+  // Com o movimento ligado, a mesma barra pisca pelo relógio e acende na metade par de cada segundo. Os testes de tela medem o
+  // cursor parado, porque um print a cada ~1 s pode cair sempre no apagado: que ele acende piscando, só esta guarda vê.
+  assert.match(t, /TimelineView\(\.periodic\(from: \.now, by: 0\.5\)\) \{ contexto in\n\s*barra\(visivel: Int\(contexto\.date\.timeIntervalSinceReferenceDate \* 2\) % 2 == 0\)/,
+    'o cursor piscando acende na metade par de cada segundo');
 });
 
 test('folha do orçamento: o teclado físico apaga como a tecla da tela, e a linha ativa volta ao meio quando a letra muda', () => {

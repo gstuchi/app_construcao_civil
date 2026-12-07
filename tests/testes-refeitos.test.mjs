@@ -64,9 +64,10 @@ const OS_4 = ['AuditoriaUITests/testAPagarNoMaiorTamanho', 'AuditoriaUITests/tes
 const OS_2 = ['AuditoriaUITests/testAcoesDaFaseNoMaiorTamanho', 'AuditoriaUITests/testAjustesNoMaiorTamanho'];
 const IDS_2 = OS_2.map(teste => `CusttaUITests/${teste}`);
 
-// Logs e árvores no mesmo formato, para os outros casos: cada teste é [classe, método, resultado, mensagem da queda].
+// Logs e árvores no mesmo formato, para os outros casos: cada teste é [classe, método, resultado, mensagem da queda]. No log, o
+// pulado sai como "skipped", como o CruzadoUITests no job app.
 const logDe = (fim, ...testes) => testes.map(([classe, metodo, resultado]) =>
-  `${caso(classe, metodo)} started.\n${caso(classe, metodo)} ${resultado === 'Failed' ? 'failed' : 'passed'} (64.630 seconds).\n`).join('') +
+  `${caso(classe, metodo)} started.\n${caso(classe, metodo)} ${{ Failed: 'failed', Skipped: 'skipped' }[resultado] || 'passed'} (64.630 seconds).\n`).join('') +
   `Test Suite 'Selected tests' ${fim === 'SUCCEEDED' ? 'passed' : 'failed'} at 2026-12-04 22:18:39.460.\n` +
   `\t Executed ${testes.length} ${testes.length === 1 ? 'test' : 'tests'}, with 0 failures (0 unexpected) in 1.000 (1.001) seconds\n** TEST ${fim} **\n`;
 const casoDe = ([, metodo, resultado, mensagem]) => ({
@@ -249,7 +250,7 @@ test('conferir falha fechado: a 2ª rodada que não roda os que caíram, ou roda
   }
 });
 
-test('conferir falha fechado: o desfecho, o log ou o xcresult de uma rodada que não vêm, a queda que não é de teste e a trava', () => {
+test('conferir falha fechado: o desfecho, o log ou o xcresult de uma rodada que não vêm, a queda que não é de teste, o refeito que pula ou só tem falha esperada, e a trava', () => {
   const base = { segunda: 'passou', log1: LOG_T2, arvore1: JSON.parse(ARVORE_T2), log2: LOG_2, arvore2: ARVORE_2, trava: null };
   const casos = [
     [{ segunda: '' }, /o desfecho do 2º xcodebuild não veio: ""/],
@@ -259,6 +260,12 @@ test('conferir falha fechado: o desfecho, o log ou o xcresult de uma rodada que 
     [{ arvore2: undefined, erroArvore2: '/tmp/auditoria-refeita.xcresult não existe' }, /o xcresult do 2º xcodebuild não se leu: \/tmp\/auditoria-refeita\.xcresult não existe/],
     [{ log2: LOG_2 + `${caso(...APAGAR)} started.\n` }, /o log e o xcresult do 2º xcodebuild discordam nos testes que rodaram/],
     [{ segunda: 'caiu' }, /o 2º xcodebuild caiu sem teste caído no log nem no xcresult: a queda não é de teste/],
+    // O refeito que não passa nem cai na 2ª rodada não vale como passou: o pulado (XCTSkip) e o que só tem falha esperada
+    // (XCTExpectFailure) deixam o job vermelho, e não com o aviso de "Teste refeito".
+    [{ log2: logDe('SUCCEEDED', [...ACOES, 'Skipped'], REFEITOS[1]), arvore2: arvoreDe([...ACOES, 'Skipped'], REFEITOS[1]) },
+      /AuditoriaUITests\/testAcoesDaFaseNoMaiorTamanho não passou na 2ª rodada: pulou/],
+    [{ log2: logDe('SUCCEEDED', [...ACOES, 'Expected Failure'], REFEITOS[1]), arvore2: arvoreDe([...ACOES, 'Expected Failure'], REFEITOS[1]) },
+      /AuditoriaUITests\/testAcoesDaFaseNoMaiorTamanho não passou na 2ª rodada: falha esperada/],
     [{ trava: 'Custta[7:8] [Default] MT did not respond in time' }, /trava do app no stdout dele, e não da VM: "Custta\[7:8\] \[Default\] MT did not respond in time"/],
     [{ trava: undefined, erroTrava: 'o export diagnostics falhou: Error: x' }, /a guarda da trava do app não rodou: o export diagnostics falhou: Error: x/],
   ];

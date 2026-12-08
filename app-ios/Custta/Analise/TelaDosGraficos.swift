@@ -93,10 +93,11 @@ private struct BlocoDoAnel: View {
         let verGastos = { (pedaco: PedacoDoAnel) in if let topico = pedaco.topicos.first { abrir(topico.id) } }
         BlocoDeVidro {
             CabecalhoDoAnel(contagem: contagemDeTopicos(gastos.count))
-            // O contêiner deixa o "Ver gastos" ao alcance do VoiceOver e do Controle por Voz (spec `:394`).
+            // Para o VoiceOver, um contêiner com o resumo no rótulo e um item por pedaço, e o "Ver gastos" ao alcance dele e
+            // do Controle por Voz (spec `:392-394`).
             AnelParado(pedacos: pedacos, topicos: topicos, entrada: $entrada, escolhido: $escolhido, verGastos: verGastos)
                 .accessibilityElement(children: .contain)
-                .accessibilityLabel("Gastos por tópico")
+                .accessibilityLabel(resumoDoAnelNaTela(gastos, topicos: topicos))
                 .accessibilityIdentifier("anelDosGraficos")
                 // A caixa do anel 12 pt abaixo do cabeçalho (os 8 dele e os 4 do `.donut-caixa`, parte1.css:244): a placa,
                 // 8 pt maior que a caixa, sobe 4 sobre o recuo de baixo do cabeçalho.

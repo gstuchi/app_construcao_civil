@@ -257,6 +257,77 @@ func meioDoAnelNaTela(_ pedacos: [PedacoDoAnel], topicos: [String: Topico], esco
     return meioDoAnel(pedaco: pedacos[i], nome: nomeDoPedaco(pedacos[i], topicos: topicos), total: total)
 }
 
+/// O resumo do anel para o VoiceOver, no rótulo do contêiner (spec `:392`): o total, quantos tópicos e o maior tópico, que é
+/// o 1º do `gastoPorTopico`, e não o do 1º pedaço: o fixo "Outros" vai sempre para o cinza, no fim do anel, mas, quando é o
+/// maior tópico, é ele o maior ("o maior é Outros, 40%").
+func resumoDoAnelNaTela(_ gastos: [GastoDoTopico], topicos: [String: Topico]) -> String {
+    guard let maior = gastos.first else { return "" }
+    return resumoFaladoDoAnel(total: gastos.reduce(0) { $0 + $1.bruto }, topicos: gastos.count,
+                              maior: topicos[maior.id]?.nome ?? maior.id, brutoDoMaior: maior.bruto)
+}
+
+/// Os itens do anel para o VoiceOver (spec da etapa 4, "VoiceOver"; a lista de itens do Croqui, parte1.html:91): um por
+/// pedaço com traço, na ordem da lista, no quadro do pedaço, com o `itemFaladoDoAnel` ("Terreno, 38%, R$ 319.847,85"). O
+/// toque duplo abre a folha do tópico, como a linha da lista; o "Outros" diz quantos tópicos junta e não abre nada (o
+/// caminho para eles são as linhas cinzas). Vêm antes do meio e do "Ver gastos". O dedo continua escolhendo o pedaço sob
+/// ele: os itens estão dentro do anel, que recebe o toque também sobre eles (o `.onTapGesture` do `AnelParado`).
+///
+/// A ordem da lista vai em grupos de três. O SwiftUI compara a prioridade só pelo sinal da parte inteira (medido no iOS
+/// 27: 3, 2 e 1 empatam, e 0,5 vale 0) e, entre iguais, ordena pela posição na tela, que poria o "Outros", no alto à
+/// esquerda, antes do Terreno. Os grupos, com 1, 0 e -1, e os itens de cada um, também com 1, 0 e -1, dão nove lugares
+/// para os até 7 pedaços (os 6 maiores e o "Outros"). O iOS 26.5 segue a ordem das vistas, que já é a da lista; a CI, no
+/// iOS 26, não pega a ordem do 27, que fica numa guarda do Node.
+private struct ItensDoAnel: View {
+    let pedacos: [PedacoDoAnel]
+    let topicos: [String: Topico]
+    let abrir: (PedacoDoAnel) -> Void
+
+    var body: some View {
+        GeometryReader { geometria in
+            let caixa = CGRect(origin: .zero, size: geometria.size), total = pedacos.reduce(0) { $0 + $1.bruto }
+            let tracos = tracosDoAnel(arcosDoAnel(pedacos, circunferencia: circunferenciaDoAnel)).sorted { $0.pedaco < $1.pedaco }
+            let grupos = stride(from: 0, to: tracos.count, by: 3).map { Array(tracos[$0 ..< min($0 + 3, tracos.count)]) }
+            ForEach(grupos.indices, id: \.self) { n in
+                ZStack {
+                    ForEach(grupos[n].indices, id: \.self) { k in
+                        item(grupos[n][k], caixa: caixa, total: total).accessibilitySortPriority(Double(1 - k))
+                    }
+                }
+                .accessibilityElement(children: .contain)
+                .accessibilitySortPriority(Double(1 - n))
+            }
+        }
+        // Um contêiner só dos itens, para os grupos não se misturarem ao meio (a ordem contra ele vem do `AnelParado`).
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier("itensDoAnel")
+    }
+
+    /// O item de um pedaço, no quadro do traço dele.
+    private func item(_ traco: TracoDoPedaco, caixa: CGRect, total: Double) -> some View {
+        let pedaco = pedacos[traco.pedaco], quadro = FormaDoPedaco(traco).path(in: caixa).boundingRect
+        return Color.clear
+            .frame(width: quadro.width, height: quadro.height)
+            .position(x: quadro.midX, y: quadro.midY)
+            .accessibilityElement()
+            .accessibilityLabel(itemFaladoDoAnel(pedaco: pedaco, nome: nomeDoPedaco(pedaco, topicos: topicos), total: total))
+            .modifier(AcaoDoItemDoAnel(abrir: pedaco.outros ? nil : { abrir(pedaco) }))
+            .accessibilityIdentifier("pedacoDoAnel-\(traco.pedaco)")
+    }
+}
+
+/// O toque duplo de um item do anel: abre a folha do tópico, como botão; o "Outros", sem ação, fica só o texto.
+private struct AcaoDoItemDoAnel: ViewModifier {
+    let abrir: (() -> Void)?
+
+    func body(content: Content) -> some View {
+        if let abrir {
+            content.accessibilityAddTraits(.isButton).accessibilityAction(.default, abrir)
+        } else {
+            content
+        }
+    }
+}
+
 /// O anel parado dos Gráficos (tarefa 3): a placa atrás, um disco 8 pt maior que a caixa (parte1.css:353), para as cores
 /// ficarem a 3:1 com a aurora; o anel; e, no meio, o total gasto e quantos tópicos (o `meioDoAnel` do núcleo). 240 pt; na
 /// letra de acessibilidade, 300, sem o meio, que não cabe no furo (a leitura do pedaço escolhido vem embaixo, na tarefa 5).
@@ -308,6 +379,10 @@ struct AnelParado: View {
             let t = inicio.map { contexto.date.timeIntervalSince($0) / lentidao }
             ZStack {
                 AnelDePedacos(pedacos: pedacos, instante: t, escolhido: escolhido)
+                // Os itens do VoiceOver, um por pedaço, no quadro dele (tarefa 7), na caixa do anel e antes do meio na ordem
+                // das vistas: o iOS 26.5 segue essa ordem, e não a prioridade (num overlay, ou depois do meio, com prioridade
+                // 1, o meio vinha primeiro); o 27 vai pela posição, que também põe os itens primeiro (começam no alto do anel).
+                ItensDoAnel(pedacos: pedacos, topicos: topicos, abrir: verGastos)
                 if !grande {
                     MeioDoAnelParado(meio: meioDoAnelNaTela(pedacos, topicos: topicos, escolhido: escolhido)) {
                         if let i = escolhido, pedacos.indices.contains(i) { verGastos(pedacos[i]) }

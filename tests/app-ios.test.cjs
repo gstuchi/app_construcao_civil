@@ -1190,3 +1190,34 @@ test('lista do anel dos Gráficos: a seta para no AX2 e ocupa 18 pt na maior let
   assert.match(linha, /Image\(systemName: "chevron\.right"\)\n\s*\.font\(\.body\.weight\(\.semibold\)\)\n(?:\s*\/\/.*\n)*\s*\.dynamicTypeSize\(\.\.\.DynamicTypeSize\.accessibility2\)\n\s*\.frame\(width: grande \? 18 : 9\)\n/, 'a seta para no AX2 e ocupa 18 pt');
   assert.match(linha, /\.accessibilityInputLabels\(\[linha\.nome\]\)/, 'o nome para a voz');
 });
+
+test('itens do anel dos Gráficos: o toque duplo abre a folha do tópico, e o "Outros" não abre', () => {
+  // O XCUITest não dispara o toque duplo do VoiceOver: o tap dele é um toque de verdade no quadro do item, que o anel
+  // recebe como escolha do pedaço (2a, tarefa 7). O teste de tela vê o traço de botão; a ação e o "Outros" sem ação ficam
+  // aqui.
+  const t = ler('app-ios/Custta/Analise/AnelDosGraficos.swift');
+  assert.match(t, /\n\s*ItensDoAnel\(pedacos: pedacos, topicos: topicos, abrir: verGastos\)\n/, 'o item abre o mesmo que o "Ver gastos"');
+  // Os itens antes do meio, no mesmo ZStack: o iOS 26.5 lê os dois na ordem das vistas, sem olhar a prioridade (num
+  // overlay, ou depois do meio, o meio vinha primeiro). O teste de tela só pega isso no 26.5; a guarda vale em qualquer um.
+  const zstack = t.slice(t.indexOf('AnelDePedacos(pedacos: pedacos, instante: t, escolhido: escolhido)'));
+  assert.ok(zstack.indexOf('ItensDoAnel(pedacos:') > 0 && zstack.indexOf('ItensDoAnel(pedacos:') < zstack.indexOf('MeioDoAnelParado('),
+    'os itens vêm antes do meio no ZStack do anel');
+  const itens = t.slice(t.indexOf('private struct ItensDoAnel'), t.indexOf('private struct AcaoDoItemDoAnel'));
+  assert.match(itens, /\.modifier\(AcaoDoItemDoAnel\(abrir: pedaco\.outros \? nil : \{ abrir\(pedaco\) \}\)\)/, 'o "Outros" sem ação');
+  const acao = t.slice(t.indexOf('private struct AcaoDoItemDoAnel'));
+  assert.match(acao, /content\.accessibilityAddTraits\(\.isButton\)\.accessibilityAction\(\.default, abrir\)/, 'o toque duplo abre');
+});
+
+test('itens do anel dos Gráficos: a ordem da lista no iOS 27, que os testes de tela da CI, no iOS 26, não veem', () => {
+  // O iOS 27 ordena os itens pela prioridade, comparada só pelo sinal, e, entre iguais, pela posição; o 26.5 segue a ordem
+  // das vistas (2a, tarefa 7). A CI roda os testes de tela no iOS mais novo do Xcode dela, o 26: sem os grupos de três com
+  // 1, 0 e -1, ou sem o contêiner só dos itens, o teste dos itens cai no 27 e passa no 26.5.
+  const t = ler('app-ios/Custta/Analise/AnelDosGraficos.swift');
+  const itens = t.slice(t.indexOf('private struct ItensDoAnel'), t.indexOf('private struct AcaoDoItemDoAnel'));
+  assert.match(itens, /stride\(from: 0, to: tracos\.count, by: 3\)/, 'os itens em grupos de três');
+  assert.match(itens, /\.accessibilitySortPriority\(Double\(1 - k\)\)/, 'os itens de cada grupo com 1, 0 e -1');
+  assert.match(itens, /\.accessibilityElement\(children: \.contain\)\n\s*\.accessibilitySortPriority\(Double\(1 - n\)\)/,
+    'cada grupo, um contêiner com 1, 0 e -1');
+  assert.match(itens, /\.accessibilityElement\(children: \.contain\)\n\s*\.accessibilityIdentifier\("itensDoAnel"\)/,
+    'um contêiner só dos itens, para os grupos não se misturarem ao meio');
+});

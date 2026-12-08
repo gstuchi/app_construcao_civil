@@ -20,6 +20,10 @@ name: app-ios
 # - app-etapa4, laudo-etapa4 e auditoria-etapa4: os testes de tela, o laudo e as auditorias das telas da análise (etapa 4),
 #   que moram nas pastas Analise dos testes.
 #
+# Também dispara quando muda um script que ele roda, ou que um deles importa (os portões, o simulador e as guardas dos
+# testes repetidos e refeitos), e o tests/workflow.test.cjs confere: sem isso, o PR que só mexe num deles passa sem rodar
+# o job que o usa.
+#
 # Portões por superfície (spec da etapa 4): o job portoes, no Ubuntu, lê o diff do PR e escolhe o nível
 # (scripts/portoes-app-ios.mjs). No nível tudo rodam todos os jobs, menos o unidade (o app já compila e roda os testes de
 # unidade); no telas, o nucleo, o unidade e os três da etapa 4; no nucleo, o nucleo e o unidade. Na dúvida, tudo: o job que
@@ -43,6 +47,9 @@ on:
       - 'teclado.js'
       - 'scripts/vetores-calc.mjs'
       - 'scripts/simulador-ios.mjs'
+      - 'scripts/portoes-app-ios.mjs'
+      - 'scripts/testes-repetidos.mjs'
+      - 'scripts/testes-refeitos.mjs'
       - 'tests/vetores/**'
       - '.github/workflows/app-ios.yml'
   workflow_dispatch:

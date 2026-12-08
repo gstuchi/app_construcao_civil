@@ -23,7 +23,7 @@
 import { appendFileSync, readFileSync, writeFileSync } from 'node:fs';
 import { basename } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { CARAS_DE_VM, celula, comando, lerArvore, porNome, procurarTrava } from './testes-repetidos.mjs';
+import { CARAS_DE_VM, celula, comando, lerArvore, porNome, procurarTrava, runnerQueNaoInicializou } from './testes-repetidos.mjs';
 
 /** As quedas com cara de VM no job auditoria: o -56 da auditoria (o começo frio, #130 e #152) e as três do #149. */
 export const CARAS_DE_VM_DA_AUDITORIA = [[/Audit failed to complete in time/, 'auditoria sem resposta (-56)'], ...CARAS_DE_VM];
@@ -89,11 +89,6 @@ const RESULTADOS = { Passed: 'passou', Failed: 'caiu', Skipped: 'pulou', 'Expect
 const resultado = r => RESULTADOS[r] || r || '?';
 // O id que o -only-testing aceita: pacote, classe e método, sem espaço nem parênteses (o nome vai para a linha de comando).
 const ID_DO_ONLY_TESTING = /^\w+\/\w+\/\w+$/;
-// O runner que não inicializou (#157 t1, na 2ª rodada: "Timed out waiting for AX loaded notification") não roda teste
-// nenhum, e o Xcode põe a falha no xcresult num caso da suíte "System Failures", que não é teste e que o log não tem. Os
-// leitores discordam por isso, e não por um formato novo do Xcode: a mensagem nomeia o runner, e a rodada segue vermelha.
-const FALHAS_DE_SISTEMA = 'System Failures/';
-const RUNNER_NAO_INICIALIZOU = /failed to initialize for UI testing/;
 
 /** Uma rodada lida e conferida: o log e o xcresult têm de concordar nos testes que rodaram e nos que caíram. */
 function lerRodada(qual, log, arvore, erroArvore) {
@@ -101,9 +96,10 @@ function lerRodada(qual, log, arvore, erroArvore) {
   if (!arvore) return { erro: `o xcresult do ${qual} xcodebuild não se leu: ${erroArvore || 'sem árvore'}` };
   const peloLog = testesNoLog(log), peloXcresult = testesNoXcresult(arvore);
   if (peloLog.rodaram.join('\n') !== peloXcresult.rodaram.join('\n')) {
-    const runner = peloXcresult.casos.find(c => c.teste.startsWith(FALHAS_DE_SISTEMA) && RUNNER_NAO_INICIALIZOU.test(c.mensagem));
-    if (runner)
-      return { erro: `o runner dos testes não inicializou no ${qual} xcodebuild: ${runner.teste.slice(FALHAS_DE_SISTEMA.length)} (${runner.mensagem})` };
+    // O runner que não inicializou desfaz a conta sem culpa dos leitores (ver o runnerQueNaoInicializou, nos testes
+    // repetidos): a mensagem o nomeia, e a rodada segue vermelha.
+    const runner = runnerQueNaoInicializou(arvore);
+    if (runner) return { erro: `o runner dos testes não inicializou no ${qual} xcodebuild: ${runner}` };
     const soNoLog = peloLog.rodaram.filter(t => !peloXcresult.rodaram.includes(t));
     const soNoXcresult = peloXcresult.rodaram.filter(t => !peloLog.rodaram.includes(t));
     return { erro: `o log e o xcresult do ${qual} xcodebuild discordam nos testes que rodaram (${peloLog.rodaram.length} no log, ` +

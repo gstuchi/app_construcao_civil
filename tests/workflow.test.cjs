@@ -224,6 +224,17 @@ assert.match(appIos, /TZ:\s*America\/Sao_Paulo/, 'os testes do núcleo rodam no 
 assert.match(appIos, /DEVELOPER_DIR:\s*\/Applications\/Xcode_26\.6\.app\/Contents\/Developer/, 'o Xcode da CI é fixo: o padrão do runner muda sem aviso');
 for(const caminho of ['app-ios/**', 'calc.js', 'dados.js', 'push.js', 'cadastro.js', 'teclado.js', 'scripts/vetores-calc.mjs', 'scripts/simulador-ios.mjs', 'tests/vetores/**', '.github/workflows/app-ios.yml'])
   assert.ok(appIos.includes(`- '${caminho}'`), `app-ios.yml não dispara quando ${caminho} muda`);
+// Todo script que o app-ios.yml roda, e o que ele importa do repositório, dispara o workflow: sem isso, o PR que só mexe num
+// deles passa sem rodar o job que o usa (decisão do Giovani, 08/12/2026, quando as guardas dos testes repetidos e refeitos e
+// o script dos portões estavam de fora).
+const caminhosDoAppIos = [...(/\n  pull_request:\n    paths:\n((?:      - .*\n)+)/.exec(appIos)?.[1] ?? '').matchAll(/- '([^']+)'/g)].map(m => m[1]);
+const usadosPeloAppIos = new Set([...appIosSemComentario.matchAll(/\bnode (?:\.\/)?(scripts\/[\w.-]+)/g)].map(m => m[1]));
+for (const script of usadosPeloAppIos) // o Set cresce durante o laço: o que as importações importam também entra
+  for (const [, relativo] of readFileSync(join(__dirname, '..', script), 'utf8').matchAll(/(?:\bfrom |\bimport |\brequire\(|\bimport\()'(\.{1,2}\/[^']+)'/g))
+    usadosPeloAppIos.add(require('path').posix.join(require('path').posix.dirname(script), relativo));
+assert.ok(usadosPeloAppIos.has('scripts/simulador-ios.mjs'), 'o leitor dos scripts do app-ios.yml não acha nem o do simulador');
+assert.deepStrictEqual([...usadosPeloAppIos].filter(arquivo => !caminhosDoAppIos.includes(arquivo)), [],
+  'o app-ios.yml roda estes scripts e não dispara quando eles mudam');
 assert.ok(!/^on:\n(?:.*\n)*?\s{2}push:/m.test(appIos), 'o app nativo não roda em todo push');
 assert.match(appIos, /workflow_dispatch:/, 'o app nativo precisa do botão manual');
 assert.match(appIos, /resolver_de_novo:/, 'sem o botão de resolver os pacotes Swift do app nativo de novo');

@@ -6,6 +6,7 @@ import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { caraDaQueda, conferir, executadosNoResumo, quemCaiu, testesNoLog, testesNoXcresult } from '../scripts/testes-refeitos.mjs';
+import { ARVORE_RUNNER, FALHA_DO_RUNNER, LOG_RUNNER } from './helpers/runner-nao-inicializou.mjs';
 
 /* Os testes refeitos no fim do job auditoria (decisão do Giovani, 04/12/2026): quando o 1º xcodebuild cai com teste caído,
    um 2º xcodebuild, no mesmo passo, roda de novo só os que caíram. Sem Xcode: a árvore e o stdout do app vêm de um xcrun
@@ -283,36 +284,8 @@ test('conferir falha fechado: o desfecho, o log ou o xcresult de uma rodada que 
   assert.equal(semConferir.conferirTrava, true, 'o verde só sai depois de o stdout do app da 2ª rodada ser lido');
 });
 
-// A 2ª rodada do job auditoria do #157 (run 47896395540, t1, 07/12, Xcode 26.6 da CI): o runner não inicializou, e nenhum
-// teste rodou. O log é o fim do da rodada, sem o build, sem uma linha do objc e sem o carimbo de hora do GitHub; a árvore é a
-// do `xcresulttool get test-results tests` do artefato, sem os aparelhos. O Xcode põe a falha num caso da suíte "System
-// Failures", que não é teste e que o log não tem; o texto dela é o do banco do xcresult, sem lugar no código.
-const LOG_RUNNER = [
-  '2026-12-07 20:43:27.345121+0000 CusttaUITests-Runner[254:266588] [Default] Running tests...',
-  '2026-12-07 20:44:32.682886+0000 CusttaUITests-Runner[254:266588] [Default] Failed to initialize for UI testing: Error Domain=XCTDaemonErrorDomain ' +
-    'Code=18 "Timed out waiting for AX loaded notification" UserInfo={NSLocalizedDescription=Timed out waiting for AX loaded notification}',
-  '',
-  '',
-  '*** If you believe this error represents a bug, please attach the result bundle at /Users/runner/work/_temp/auditoria-refeita.xcresult',
-  '',
-  '2026-12-07 20:45:47.308 xcodebuild[96087:257225] [MT] IDETestOperationsObserverDebug: 168.599 elapsed -- Testing started completed.',
-  '2026-12-07 20:45:47.308 xcodebuild[96087:257225] [MT] IDETestOperationsObserverDebug: 0.000 sec, +0.000 sec -- start',
-  '2026-12-07 20:45:47.308 xcodebuild[96087:257225] [MT] IDETestOperationsObserverDebug: 168.599 sec, +168.599 sec -- end',
-  '',
-  'Test session results, code coverage, and logs:',
-  '\t/Users/runner/work/_temp/auditoria-refeita.xcresult',
-  '',
-  'Testing failed:',
-  '\tCusttaUITests-Runner (254) encountered an error (The test runner failed to initialize for UI testing. (Underlying Error: Timed out waiting for AX loaded notification))',
-  '',
-  '** TEST FAILED **',
-  '',
-  'Testing started',
-].join('\n') + '\n';
-const ARVORE_RUNNER = String.raw`{"testNodes":[{"children":[{"children":[{"children":[{"children":[{"name":"The test runner failed to initialize for UI testing. (Underlying Error: Timed out waiting for AX loaded notification)","nodeType":"Failure Message"}],"name":"CusttaUITests-Runner (254) encountered an error","nodeIdentifier":"CusttaUITests-Runner (254) encountered an error","nodeType":"Test Case","result":"Failed"}],"name":"System Failures","nodeType":"Test Suite","result":"Failed"}],"name":"CusttaUITests","nodeIdentifierURL":"test://com.apple.xcode/Custta/CusttaUITests","nodeType":"UI test bundle","result":"Failed"}],"name":"Custta","nodeType":"Test Plan","result":"Failed"}]}`;
-const FALHA_DO_RUNNER = 'CusttaUITests-Runner (254) encountered an error (The test runner failed to initialize for UI testing. ' +
-  '(Underlying Error: Timed out waiting for AX loaded notification))';
-// A 1ª rodada é a do #152 t2, como nos outros casos do conferir.
+// A 2ª rodada é a amostra do runner que não inicializou (tests/helpers/runner-nao-inicializou.mjs); a 1ª é a do #152 t2,
+// como nos outros casos do conferir.
 const COM_O_RUNNER = { segunda: 'caiu', log1: LOG_T2, arvore1: JSON.parse(ARVORE_T2), log2: LOG_RUNNER, job: 'auditoria' };
 
 test('conferir falha fechado e nomeia o runner que não inicializou na 2ª rodada (#157 t1), em vez de culpar os leitores', () => {

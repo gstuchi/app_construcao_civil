@@ -6,6 +6,7 @@ import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { TRAVA_DO_APP, caraDeVM, repetidosNoLog, repetidosNoXcresult, veredito } from '../scripts/testes-repetidos.mjs';
+import { ARVORE_RUNNER, FALHA_DO_RUNNER, LOG_RUNNER } from './helpers/runner-nao-inicializou.mjs';
 
 /* O passo dos testes repetidos do app-etapa3-b (decisão do Giovani, 02/12/2026): o xcodebuild repete uma vez o teste que
    cai, e o passo não deixa um verde com repetição sem rastro. Sem Xcode: a árvore e o stdout do app vêm de um xcrun falso. */
@@ -178,6 +179,28 @@ test('vermelho: os dois detectores discordam, nos repetidos ou no número de tes
   assert.equal(comLog(logDe([...PIX, 1]), { outraChave: [] }).codigo, 1);
 });
 
+test('vermelho: o runner que não inicializou é nomeado, em vez de culpar os leitores (o #157 t1, no job auditoria)', () => {
+  // No app-etapa3-b a falha não apareceu: a amostra é a do job auditoria, com o mesmo Xcode e o mesmo runner.
+  const v = comLog(LOG_RUNNER, JSON.parse(ARVORE_RUNNER));
+  assert.equal(v.codigo, 1);
+  assert.equal(v.repetiu, false);
+  assert.deepEqual(v.linhas, [`::error title=Testes repetidos::o runner dos testes não inicializou: ${FALHA_DO_RUNNER}`]);
+  assert.equal(v.resumo, `### Testes repetidos (app-etapa3-b)\n\nO runner dos testes não inicializou: ${FALHA_DO_RUNNER}.\n`);
+});
+
+test('a falha de sistema de outra forma segue no vermelho dos leitores', () => {
+  const leitores = '::error title=Testes repetidos::o log mostra 0 teste(s), e o xcresult, 1: um dos leitores não entende o formato deste Xcode';
+  // Só a do runner que não inicializou foi vista na CI: outro texto na suíte "System Failures" fica como era.
+  const outra = comLog(LOG_RUNNER, JSON.parse(ARVORE_RUNNER.replace('The test runner failed to initialize for UI testing.',
+    'Early unexpected exit, operation never finished bootstrapping.')));
+  assert.equal(outra.codigo, 1);
+  assert.deepEqual(outra.linhas, [leitores]);
+  // O mesmo texto num caso de fora da suíte "System Failures", como um teste comum, também fica como era.
+  const foraDaSuite = comLog(LOG_RUNNER, JSON.parse(ARVORE_RUNNER.replace('"name":"System Failures"', '"name":"GastoUITests"')));
+  assert.equal(foraDaSuite.codigo, 1);
+  assert.deepEqual(foraDaSuite.linhas, [leitores]);
+});
+
 test('falha fechado: o log ilegível, e o xcresult ilegível depois de algum teste rodar; sem teste nenhum, nada a conferir', () => {
   const semLog = veredito({ log: null, arvore: JSON.parse(ARVORE_P1B), job: 'app-etapa3-b' });
   assert.equal(semLog.codigo, 1);
@@ -294,4 +317,13 @@ test('a linha de comando falha fechado quando o export diagnostics falha: a trav
   assert.equal(r.saida, 'repetiu=true\n');
   assert.match(r.dito, /^::error title=Testes repetidos::a guarda da trava do app não rodou: o export diagnostics falhou: Error: o export falhou$/m);
   assert.equal(r.chamadas, 'xcresulttool get test-results\nxcresulttool export diagnostics\n');
+});
+
+test('a linha de comando: o runner que não inicializou, como o passo o veria na CI, sai vermelho e com o nome dele', () => {
+  const r = passo({ log: LOG_RUNNER, arvore: ARVORE_RUNNER });
+  assert.equal(r.codigo, 1, r.dito);
+  assert.equal(r.dito, `::error title=Testes repetidos::o runner dos testes não inicializou: ${FALHA_DO_RUNNER}\n`);
+  assert.equal(r.saida, 'repetiu=false\n');
+  assert.match(r.resumo, /\nO runner dos testes não inicializou: CusttaUITests-Runner \(254\) encountered an error \(/);
+  assert.equal(r.chamadas, 'xcresulttool get test-results\n', 'sem repetição, o stdout do app nem é procurado');
 });

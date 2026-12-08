@@ -13,7 +13,8 @@
 //   while evaluating UI query"), por "Failed to launch" ou por "background assertion"; com outra mensagem, o merge espera
 //   o diagnóstico da Forja ou da Lupa no xcresult.
 // - Vermelho (sai 1) em todo job, falhando fechado: o log ilegível; o xcresult ilegível depois de algum teste rodar; os dois
-//   detectores discordando nos repetidos ou no número de testes; e o xcodebuild verde sem teste nenhum no log.
+//   detectores discordando nos repetidos ou no número de testes (com o runner que não inicializou, a mensagem o nomeia); e o
+//   xcodebuild verde sem teste nenhum no log.
 // - Vermelho só com repetição: 2 ou mais testes repetidos no job, e trava do app no stdout dele ("main thread busy for", "MT
 //   did not respond"). Esse stdout só é lido quando há repetição, pelo `xcresulttool export diagnostics`; sem ele no
 //   xcresult, ou com o export falhando, o passo também falha fechado.
@@ -87,6 +88,27 @@ export function repetidosNoXcresult(arvore) {
   return { rodaram: casos.length, repetidos };
 }
 
+// O runner que não inicializou (o #157 t1, no job auditoria: "Timed out waiting for AX loaded notification") não roda teste
+// nenhum, e o Xcode põe a falha no xcresult num caso da suíte "System Failures", que não é teste e que o log não tem. Os
+// leitores discordam na contagem por isso, e não por um formato novo do Xcode: esta guarda e a dos testes refeitos perguntam
+// aqui antes de culpar os leitores, nomeiam o runner e seguem vermelhas.
+const RUNNER_NAO_INICIALIZOU = /failed to initialize for UI testing/;
+
+/** O caso do runner que não inicializou, como `caso (a falha)`, ou null. */
+export function runnerQueNaoInicializou(arvore) {
+  const achados = [];
+  const anda = (no, suite) => {
+    if (no.nodeType === 'Test Suite') suite = no.name;
+    if (no.nodeType === 'Test Case' && suite === 'System Failures') {
+      const falha = (no.children || []).find(f => f.nodeType === 'Failure Message')?.name || '';
+      if (RUNNER_NAO_INICIALIZOU.test(falha)) achados.push(`${String(no.name).replace(/\(\)$/, '')} (${falha})`);
+    }
+    for (const filho of no.children || []) anda(filho, suite);
+  };
+  for (const no of arvore?.testNodes || []) anda(no, '');
+  return achados.sort(porNome)[0] ?? null;
+}
+
 /** A cara da queda da 1ª tentativa: o nome da assinatura de VM, ou null (asserção ou outra). */
 export function caraDeVM(mensagem) {
   return CARAS_DE_VM.find(([padrao]) => padrao.test(mensagem || ''))?.[1] ?? null;
@@ -130,10 +152,13 @@ export function veredito({ log, arvore, erroArvore, trava, erroTrava, job = 'job
   const peloXcresult = repetidosNoXcresult(arvore);
   const repetiu = peloLog.repetidos.length > 0 || peloXcresult.repetidos.length > 0;
   // Os dois leitores contam os mesmos testes em todo job, com repetição ou sem: o leitor que ficar para trás do formato do
-  // Xcode aparece já no 1º run, e não só na 1ª repetição.
-  if (peloLog.rodaram !== peloXcresult.rodaram)
+  // Xcode aparece já no 1º run, e não só na 1ª repetição. O runner que não inicializou desfaz a conta sem culpa deles.
+  if (peloLog.rodaram !== peloXcresult.rodaram) {
+    const runner = runnerQueNaoInicializou(arvore);
+    if (runner) return saida(1, [erro(`o runner dos testes não inicializou: ${runner}`)], [`O runner dos testes não inicializou: ${celula(runner)}.`], repetiu);
     return saida(1, [erro(`o log mostra ${peloLog.rodaram} teste(s), e o xcresult, ${peloXcresult.rodaram}: um dos leitores não entende o formato deste Xcode`)],
       [`O log mostra ${peloLog.rodaram} testes, e o xcresult, ${peloXcresult.rodaram}.`], repetiu);
+  }
   const noXcresult = peloXcresult.repetidos.map(r => r.teste);
   if (peloLog.repetidos.join('\n') !== noXcresult.join('\n'))
     return saida(1, [erro(`os dois detectores discordam: o log mostra [${peloLog.repetidos.join(', ')}], e o xcresult, [${noXcresult.join(', ')}]`)],

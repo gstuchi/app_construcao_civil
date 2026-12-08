@@ -11,7 +11,7 @@
 
 Este documento traz o **4a inteiro**, tarefa por tarefa, com o código provado. O 2a e o 2b vêm em tabela (seção "Depois do 4a"); as tarefas deles com código entram neste plano quando as fatias de cada um estiverem provadas.
 
-**Revisão de 08/12.** O 4a está na `main` desde 27/11 (#126); a parte dele fica como registro, com as linhas `arquivo:linha` da `acedc24`. O que mudou para o 2a e o 2b, conferido na `main` `e1e7436`, está no começo de "Depois do 4a": os portões do 2a, os tempos da CI e as restrições novas. As pendências abaixo dizem quais fecharam.
+**Revisão de 08/12.** O 4a está na `main` desde 27/11 (#126); a parte dele fica como registro, com as linhas `arquivo:linha` da `acedc24`. O que mudou para o 2a e o 2b, conferido na `main` `e1e7436`, está no começo de "Depois do 4a": os portões do 2a, os tempos da CI e as restrições novas. As pendências abaixo dizem quais fecharam. A decisão do conselho de 08/12, sobre o trilho do anel e a ordem dos PRs, está em "Decisões".
 
 **Architecture:** O que a tela mostra sai do `CusttaNucleo` (`simulacaoNaTela`), com teste próprio. Os campos moram no `PrincipalView`, para durarem enquanto o app está aberto (**desvio do spec**, que os põe na aba: só a aba escolhida fica montada, e na aba eles se perderiam a cada troca; tarefa 4. Daqui em diante, mexer nos campos toca um arquivo compartilhado e leva o PR ao nível `tudo`); a tela da aba e as peças dela moram em `Custta/Analise/`. As teclas do preço entram na área segura de baixo da tela da aba, e o `PrincipalView` só tira a cápsula enquanto elas estão abertas. Os testes da análise moram nas pastas `Analise` de `CusttaTests` e de `CusttaUITests`: é por elas que o filtro de portões da CI sabe o que é "tela nova".
 
@@ -60,7 +60,27 @@ O 2c fica como o spec escreve: só se as fatias do 2b passarem de ~1.000 linhas.
 | O filtro ignora o arquivo que não dispara o `app-ios.yml` | Sem isso, o checklist ou o plano no mesmo PR levaria toda tela nova ao nível `tudo`. |
 | Um PR de núcleo com análise cai no nível `telas` | Leitura do spec ("só mexe em `Custta/Analise/` e nos testes dela"; o nível `telas` já inclui o `nucleo`). |
 
-Nenhuma decisão deste plano passou pelo conselho: nenhuma muda a cara do app, a ordem dos PRs ou a arquitetura além do que o spec fixa.
+O 4a não passou pelo conselho: nenhuma decisão dele mudava a cara do app, a ordem dos PRs ou a arquitetura além do que o spec fixa.
+
+**Conselho de 08/12: o trilho do anel e a ordem dos PRs do marco 2.**
+- **Como foi.** Três membros Opus propuseram sozinhos, cada um por uma lente:
+  - desempenho, bateria e custo da CI;
+  - acessibilidade e legibilidade;
+  - fidelidade ao mockup, à HIG e ao spec.
+- **A crítica.** Três críticos novos, nas mesmas lentes, criticaram às cegas as duas propostas das outras lentes, com cinco perguntas do presidente. As notas:
+  - a proposta do 2a sozinho em `telas` tirou 7 e 7;
+  - a do PR de preparo com token novo, 5 e 7;
+  - a do PR só de CI com um job novo, 4 e 5.
+- **Independência.** Conferida no transcript de cada um: nenhum leu a pasta dos outros. O Prumo presidiu.
+
+| Decisão | Alternativas descartadas | Por quê |
+|---|---|---|
+| **O trilho do anel é o texto a 14% nos dois temas,** no código do anel (`paleta.cor(.texto).opacity(0.14)`), como a barra do orçamento e a faixa. Sem token novo. | Token `Trilho` com o CSS do mockup (9% no claro), num PR de preparo antes do 2a. `AnelApagado`. `GradeGrafico`. Alfa por tema no código. | **O spec recomenda (`:116`) e fixa (`:491`) ficar com o token que o app já tem** "com o mesmo papel e valor igual ou mais forte" (críticas de acessibilidade e de fidelidade).<br>**O mockup tem duas fontes.** A especificação escrita dele dá o trilho a 14% e marca o trilho como obrigatório (`parte1.html:140`); o CSS tem 9% no claro (`parte1.css:89`). Na etapa 3, a barra aprovada é o texto a 14% (`etapa3/parte1.html:1308`), e não o `#E2EFE8`, que era a premissa da proposta com token para levar a barra junto.<br>**As descartadas.** A `AnelApagado` some no claro: 1,03:1 sobre a placa (proposta de fidelidade) e de 1,11 a 1,24 contra o cartão, abaixo do texto a 14% (de 1,29 a 1,32; proposta de acessibilidade); o papel dela são os pedaços apagados (`parte1.css:268`). A `GradeGrafico` amarra o trilho à grade dos gráficos do 2b. O alfa por tema no código passa na guarda, mas põe o tema no código. |
+| **A faixa e a barra ficam como estão.** O claro a 14% (o CSS do mockup tem 9%) fica registrado no 2a. Se o Giovani escolher os 9% no lado a lado do fecho do marco, o token `Trilho` entra no PR que fecha o marco, no anel, na faixa e na barra da obra. | Passar a faixa e a barra para 9% agora. | Mudar o claro de tela entregue é do Giovani, com o lado a lado, como no achado 7 do marco 1 (`docs/plans/2026-10-29-app-nativo-etapa4-marco1.md:7407`; as três críticas). Peça compartilhada pede também o laudo inteiro comparado (spec `:290`). A barra da obra é a mesma peça da tela Orçamento e da folha do tópico, aprovadas a 14% na etapa 3 (crítica de acessibilidade): o lado a lado as mostra também. |
+| **No laudo das marcas do anel, o fundo de cada pedaço é a placa,** como o mockup mediu (`medir-p1.cjs:121`). No modo de marcas apagadas, só no Debug:<br>- a tinta dos pedaços some;<br>- o trilho é furado pela forma deles;<br>- o aro, que é separador e não marca, fica nos dois prints; o crescente dele à vista muda e, no escuro, vira marca, que o laudo por cor deixa fora.<br>A fatia 3 confere a guarda de cena a 240 e a 300 pt. | Manter o trilho como fundo (a letra do spec `:396`). Esconder o trilho inteiro. | **Trilho como fundo:** o laudo reprova por artefato: até 4 cores por tema caem para 2,3 a 2,97:1 no transparente (as três críticas).<br>**Trilho inteiro escondido:** o entalhe da emenda das 12 h (~99 pt², ~890 px a 3x) muda entre os prints. A 240 pt, ele gasta até 71% da guarda (632 px); a 300 pt, a guarda cai.<br>**O furo,** com o aro nos dois prints, deixa a guarda em 0 (crítica de acessibilidade). Com o aro apagado junto, o claro neutro chega a 889 px a 300 pt. |
+| **O laudo do anel mede por cor,** em volta das 7 cores dos pedaços, numa `extension LaudoDeContraste` num arquivo novo de `CusttaUITests/Analise`, e cobra 7 cores com nota ≥ 3,0, provadas por mutação. | O `medirMarcas` como está, contando grupos ou pela forma, como na faixa. | O aro liga os pedaços vizinhos, e a emenda das 12 h liga sempre o "Outros" ao 1º. No escuro, o anel vira 1 grupo, e o laudo mede 1 das 7 cores: verde falso (as três críticas). A `extension` evita o arquivo compartilhado. |
+| **O 2a vai sozinho, em `telas`, com o laudo repartido desde o começo:**<br>- as marcas como `extension LeituraDaAnaliseUITests` (`laudo-etapa4`, ~37 min);<br>- as cenas de texto como `extension AnaliseUITests: LaudoDeLeitura` (`app-etapa4`, ~30 a 32 min);<br>- a auditoria na `AuditoriaDaAnaliseUITests`.<br>Portão: nenhum job da etapa 4 acima de 45 min projetados (o tempo no Mac × 3 + ~14 min). O que for compartilhado vai no 2b. | PR de preparo em `tudo` antes do 2a. PR só de CI agora, com um 4º job. O laudo do anel inteiro no `laudo-etapa4`. O 2a inteiro em `tudo`. | **O preparo** põe um run `tudo` (do push ao verde, mediana de ~3 h, até 18,5 h) e o OK visual do Giovani antes do 1º push. O teto de 90 dobra o tempo perdido num teste travado (crítica de desempenho).<br>**O job novo agora** custa um run `tudo` antes do 2a e um 15º job de macOS em todo `tudo`, com ~11 mudanças na guarda. Nascendo vazia, a classe passa verde com 0 teste (as três críticas). A crítica de acessibilidade quis esse PR já, com a classe nascendo com o `testMarcasDaFaixaDoValeAPena`. Ficou como saída (linha seguinte): com o laudo repartido, nenhum job passa de ~37 min (críticas de desempenho e de fidelidade).<br>**O laudo inteiro no `laudo-etapa4`** leva o job a ~46-59 min (o laudo do anel, de 11 a 22 min, pelas críticas de fidelidade e de acessibilidade), acima dos ~45 do spec (`:287`).<br>**Hospedeiro das cenas de texto:** pelo `AuditoriaDaAnaliseUITests` não compila (`temas` e `maiorLetra` vêm de duas extensões de protocolo). O `AnaliseUITests` não adota protocolo nenhum. |
+| **Se a fatia 3 projetar um job acima de 45 min, mesmo repartido,** abre-se logo um PR só de CI com o job novo. Ele nasce com um teste de verdade: o `testMarcasDaFaixaDoValeAPena`, que sai do `LeituraDaAnaliseUITests`. Fica fora do caminho do 2a e antes da tarefa 8.<br>**Se só a fatia 8 passar de 45 min,** a cena que sobra vai para a `extension` da classe de outro job com folga; se nenhum tiver, vem o PR só de CI, e o push do 2a com a tarefa 8 espera o merge dele. | Cortar cena para caber. | Cortar cena tira cobertura de acessibilidade, e mover a cena para outra classe é a saída que a crítica de acessibilidade propõe. O job que nasce com teste não passa vazio. |
 
 ## Pendências
 
@@ -69,7 +89,7 @@ Revistas em 08/12, na `main` `e1e7436`.
 1. **0 e 00 como primeira tecla não fazem nada** quando há valor à vista (a digitação parte do zero). O Giovani decidiu só o apagar; o 0 e o 00 ficam como estão, sem regra nova, até ele decidir.
 2. **Fechada pelo #132 (`078ab69` e `ef51dd0`).** O toque no OK das teclas que se perdia (`testContrasteDoValeAPenaNosDoisTemas`): o `tocar` de `AuditoriaDaAnaliseUITests.swift:57-84` espera o toque atrasado e repete o perdido, até 4 vezes.
 3. **Fechada pelo #131 e pelo #139.** A folga de baixo virou `.fimAcimaDaCapsula(ar:)` (`PrincipalView.swift:433-497`), e o 98 do "Vale a pena?" saiu: hoje ele usa `ar: 40` (`ValeAPenaView.swift:46`). Os Gráficos usam `ar: 48`, como as telas empurradas da obra (`ObraView.swift:198`).
-4. **As diferenças para o mockup**, medidas pelo Verniz: o tracejado do empate (5 e 4 pt, 7 traços; no mockup, ~5,5 e 5, com 6: lá é um `border-left: 2px dashed`, sem medida escrita); o título na letra máxima quebra depois de "vale"; o − e o + usam a `Placa`; a seta da obra na letra máxima; o sair no canto da aba. E as das teclas: "00" no lugar da vírgula, letra do sistema, sem a sombra, o valor à vista com o cursor. Registro do 4a; não reconferido em 08/12.
+4. **As diferenças para o mockup**, medidas pelo Verniz: o tracejado do empate (5 e 4 pt, 7 traços; no mockup, ~5,5 e 5, com 6: lá é um `border-left: 2px dashed`, sem medida escrita); o título na letra máxima quebra depois de "vale"; o − e o + usam a `Placa`; a seta da obra na letra máxima; o sair no canto da aba. E as das teclas: "00" no lugar da vírgula, letra do sistema, sem a sombra, o valor à vista com o cursor. Registro do 4a; não reconferido em 08/12. **Em 08/12, mais uma:** o trilho da faixa no claro é o texto a 14%, e o CSS do mockup tem 9% (`parte2.css:84`, com o `--trilho` de `parte1.css:89`). Fica assim pelo spec (`:116` e `:491`) e pela especificação escrita do anel (`parte1.html:140`), que usa a mesma cor de trilho, até o lado a lado do fecho do marco (conselho de 08/12).
 5. **O que este plano não prova:** o laudo inteiro comparado palavra por palavra com o da `main` (a cápsula mudou em toda tela); o Pro Max (as rolagens das cenas novas foram medidas só no 18 Pro; o Forja mediu as da maior letra passando do ponto lá, de 25 a 83 pt, e as acerta num commit próprio no #126); o filtro de portões rodando na CI (os níveis `telas` e `nucleo` só rodam no botão ou no primeiro PR que não mexa em arquivo compartilhado). **Em 08/12:** o laudo inteiro comparado e o Pro Max fecharam no #126, com 24 de 24 nos dois iPhones (corpo do PR). Segue aberto o filtro de portões rodando na CI: desde 24/11, nenhum run de PR pulou o job `app`. O 2a é o primeiro candidato ao `telas`.
 6. **As sondas S1, S2 e S4** (o arrasto nos meses, os toques no anel e o contraste das marcas dos gráficos na CI) dependem de código do 2a e do 2b, que ainda não existe; em 08/12, nenhuma rodou. A S3 fechou em parte: a troca da cápsula pelas teclas roda no iOS 26 da CI desde o #126; o `Menu` "Obra" na letra máxima segue sem prova na CI (seção das sondas).
 
@@ -5145,19 +5165,31 @@ index be00419..9a9c489 100644
    - uma folha nova no `PrincipalView`;
    - o `app-ios.yml`.
 
-   O que as 9 tarefas do 2a pedem cabe na pasta (notas abaixo). O único candidato a arquivo compartilhado é a cor do trilho do anel, que foi ao conselho de 08/12.
-3. **O `laudo-etapa4` cabe no teto de 60 min** (`app-ios.yml:949`).
-   - Hoje são os 4 testes do laudo do 4a. No run 47935517682, o job levou 35 min: 21,1 min de testes (8,6 + 4,3 + 4,1 + 4,1) e ~14 de preparo.
+   O que as 9 tarefas do 2a pedem cabe na pasta (notas abaixo). O único candidato a arquivo compartilhado era a cor do trilho do anel; pelo conselho de 08/12 (cabeçalho), ela fica no código do anel.
+3. **Os jobs da etapa 4 cabem no teto de 60 min** (`app-ios.yml:899`, `:949` e `:1001`), e o 2a, nos ~45 min do spec (`:287`; portão abaixo).
+   - O `laudo-etapa4` roda hoje os 4 testes do laudo do 4a. No run 47935517682, o job levou 35 min: 21,1 min de testes (8,6 + 4,3 + 4,1 + 4,1) e ~14 de preparo.
    - Desde 01/12, ele levou de 20 a 37 min. O mais lento, 37,2 min, teve 21,6 min de testes (job 144934315372).
-   - Um laudo do anel do tamanho do do 4a (~21 min) leva o job a ~55-59 min, rente ao teto.
+   - Com o laudo do anel inteiro nele, de 11 a 22 min (críticas de fidelidade e de acessibilidade), o job iria a ~46-59 min: acima dos ~45 do spec e rente ao teto.
    - Os jobs da etapa 4 só rodam suítes inteiras (`tests/workflow.test.cjs:291-294`), então não dá para repartir o laudo por método. Subir o teto ou criar job é mexer no yml.
+   - **A saída (conselho de 08/12): o laudo do anel se reparte desde o começo, por classe.**
+     - As marcas vão como `extension LeituraDaAnaliseUITests`, e o `laudo-etapa4` fica em ~37 min.
+     - As cenas de texto vão como `extension AnaliseUITests: LaudoDeLeitura`, e o `app-etapa4` vai a ~30-32 min. Elas não podem usar as `rolagens` da varredura curta, que esse job não liga (`CUSTTA_VARREDURA`, `LeituraNoVidroUITests.swift:63-66`).
+     - A auditoria fica na `AuditoriaDaAnaliseUITests`, que não pode adotar o `LaudoDeLeitura`: os `temas` e a `maiorLetra` das duas extensões de protocolo ficam ambíguos (`AuditoriaUITests.swift:20` e `:25`; `LeituraNoVidroUITests.swift:54-55`).
+   - **Portão:** nenhum job da etapa 4 acima de 45 min projetados: o tempo no Mac × 3 + ~14 min (spec `:287`). Na fatia 3, o Prumo conta as cenas da tarefa 8 e projeta cada job; na fatia 8, de novo, com o laudo inteiro.
+   - **Se, na fatia 3, algum job passar de 45 min, mesmo repartido,** abre-se logo um PR só de CI com o job novo do laudo dos Gráficos.
+     - Fica fora do caminho do 2a e sai antes da tarefa 8.
+     - O job nasce com um teste de verdade, o `testMarcasDaFaixaDoValeAPena`, que sai do `LeituraDaAnaliseUITests`, para não passar vazio.
+     - A guarda (`tests/workflow.test.cjs`) pede ~11 mudanças: as contagens do `xcodebuild` e dos jobs com simulador, o `NIVEL_DOS_JOBS`, as listas de laudos e de suítes, o artefato e o teto.
+     - Nunca se corta cena para caber.
+   - **Se só a fatia 8 passar de 45 min,** a cena que sobra vai para a `extension` da classe de outro job com folga, sem `rolagens` fora do `laudo-etapa4` (crítica de acessibilidade). Se nenhum tiver folga, vem o PR só de CI, e o push do 2a com a tarefa 8 espera o merge dele.
+   - **Antes do 1º push do 2a,** um run pelo botão na `main` com `nivel: telas` (`app-ios.yml:54-61`), quando o Orquestrador tiver vaga. Ele prova o nível que nunca rodou e mede o `unidade`.
 
 **Tempos da CI** (os 26 runs de PR com a última tentativa iniciada desde 01/12; 3 deles criados em 30/11):
 - **`tudo`:** de 118 a 135 min nos 6 runs verdes na 1ª tentativa com os 14 jobs de hoje. Os 2 de antes do `app-etapa3-d`, com 13 jobs, levaram 101 e 122.
   - Dos 22 verdes, 14 precisaram de nova tentativa. Nos 12 desses criados desde 01/12, do push ao verde foram de 2,9 a 18,5 h, com mediana de 3,5 h. Nos 22 verdes, a mediana foi de 3,1 h; os 8 que passaram na 1ª tentativa levaram de 1,7 a 2,25 h.
   - Em 8 dos 26 runs, algum job não pegou máquina macOS ("not acquired by Runner").
 - **Jobs da etapa 4, nas execuções verdes:** `app-etapa4` de 14 a 29 min, `auditoria-etapa4` de 19 a 30 e `laudo-etapa4` de 20 a 37. O teto é 60 em cada.
-- **`telas`:** nunca rodou num PR. A estimativa é de ~45 a 60 min por push, com os 5 jobs juntos.
+- **`telas`:** nunca rodou num PR. Com o laudo repartido, o push leva o tempo do job mais lento, de ~37 a 45 min, mais a fila; do push ao verde, ~1 h, contra a mediana de ~3 h do `tudo`.
 - **Sem rede de segurança:** os jobs da etapa 4 não têm a 2ª rodada do fim (só o `auditoria` tem) nem a repetição do teste que cai (só o `app-etapa3-b`, por decisão do Giovani de 02/12). Um teste novo instável derruba o run.
 
 **Restrições novas** (conferidas na `e1e7436`):
@@ -5169,7 +5201,7 @@ index be00419..9a9c489 100644
 - **Auditoria pelo `auditar`** (`AuditoriaUITests.swift:37`, com `soEm:`). Ele traz as duas leituras do iOS 26 e a nova tentativa no -56 (`SegundaLeituraDaAuditoria.swift`).
 - **Laudo.**
   - A `Cena` virou `CenaDoLaudo` (`LeituraNoVidroUITests.swift:21-46`), sem `aba`.
-  - As marcas se conferem pela forma, e não pela contagem. O modelo é `LeituraDaAnaliseUITests.swift:97-152` (tarefa 20 do 4a).
+  - Na faixa, as marcas se conferem pela forma (`LeituraDaAnaliseUITests.swift:97-152`, tarefa 20 do 4a). No anel, por cor (tarefa 8): nem a forma nem a contagem da barra (`LeituraNoVidroUITests.swift:529`) separam os pedaços.
   - O portão das marcas é 3,0:1 (`LeituraNoVidroUITests.swift:58`).
 - **Toque na VM lenta.**
   - O `tocar` da análise (#132: `078ab69` e `ef51dd0`; `AuditoriaDaAnaliseUITests.swift:57-84`) toca até 4 vezes e confere, antes de cada repetição, se o efeito já veio.
@@ -5187,7 +5219,7 @@ index be00419..9a9c489 100644
 
 ### PR 2a: Gráficos, a tela e o anel
 
-**Risco único:** o anel desenhado pelo app (entrada, toque, acessibilidade feita à mão). **Portões:** `telas`, com as três condições acima (~45 a 60 min por push, sem medida). **Escondido:** a tela só abre pelo Debug. **Spec:** ~700 a 900 linhas.
+**Risco único:** o anel desenhado pelo app (entrada, toque, acessibilidade feita à mão). **Portões:** `telas`, com as três condições acima (~37 a 45 min por push com o laudo repartido, ainda sem medida). **Escondido:** a tela só abre pelo Debug. **Spec:** ~700 a 900 linhas.
 
 | # | Tarefa | Produção (est.) |
 |---|---|---|
@@ -5204,13 +5236,36 @@ index be00419..9a9c489 100644
 Soma: ~840. Perto do teto. Se as fatias passarem de ~1.000, a lista (tarefa 6) vira um PR seguinte, com a decisão dele.
 
 **Notas de 08/12 para as tarefas:**
-- **2 e 3:** a cor do trilho do anel ficou em aberto e foi ao conselho de 08/12.
-- **3:** medir as marcas do anel no Mac já aqui, antes da S4. A barra de tópicos, com as mesmas cores, tira pior nota 3,60:1 na CI (claro, vidro transparente), sobre a placa forte. O anel fica sobre a placa comum e o trilho, um fundo menos favorável.
+- **2 e 3, o trilho (conselho de 08/12).**
+  - É o texto a 14%, no código do anel, e não a `AnelApagado`. O comentário dela diz que ela é o trilho (`Paleta.swift:116-117`, `scripts/cores-app-ios.mjs:129`); está errado e se corrige no 2b.
+  - O modo de marcas apagadas do anel, só no Debug: a tinta dos pedaços some, o trilho é furado pela forma deles, e o aro fica nos dois prints. O crescente do aro à vista muda entre os prints (do pedaço anterior para a placa) e, no escuro, vira marca, que o laudo por cor deixa fora (tarefa 8).
+  - O furo vem com `.destinationOut` num `compositingGroup` que cobre só o trilho e o furo, ou com `Shape.subtracting`. O Release desenha o círculo inteiro, sem passe fora da tela.
+  - **Para a fatia 2 decidir com teste:** no mockup, um último pedaço com menos de 28 pt de arco vira um disco que passa das 12 h (`parte1.js:80`). Se a decisão mudar o desenho, avisar o Croqui.
+- **3:** medir as marcas do anel no Mac já aqui, por cor (tarefa 8), antes da S4. Conferir também a guarda de cena com o furo (os pixels que mudam longe das marcas), a 240 e a 300 pt: ela tem de ficar abaixo de ~100 px nos dois tamanhos. Se não ficar, a saída é esconder o trilho inteiro e tirar a caixa da emenda das 12 h das regiões medidas, com o aro nos dois prints. Conferir também um último pedaço pequeno com o trilho a 14% e a 9%: se só com 14% ele reprovar, por causa do entalhe, o anel fica com 9%, só ele (crítica de acessibilidade). A barra de tópicos, com as mesmas cores, tira pior nota 3,60:1 na CI (claro, vidro transparente), sobre a placa forte. No laudo, o fundo do anel é a placa comum, menos favorável.
+- **4:** a entrada segue o `opcoes.animaFundo` (`Vidro.swift:44`), como o logo (`CusttaApp.swift:54`): aparece pronta também na Pouca Energia e no calor, e não só com Reduzir movimento. É acréscimo ao spec (`:382`) e fica registrado.
 - **5:** o `tocar` não serve como está (ver "Toque na VM lenta").
 - **6:** a linha abre a folha do tópico por `folhas.aberta = .topico(obraId:topicoId:)`, como `OrcamentoView.swift:105`. Nada fora da pasta.
 - **7:** o `DestinoDaAnalise` (`Analise/TelaDaAnalise.swift:34-41`) troca a tela provisória pela de verdade, e a rota sai pelo `caminho` que ele já recebe. O título pequeno usa o `LeitorDaLetra` sem mexer no `ObraView`. Os dados `analise` cobrem os estados (`v1`, `a2`, `a3`, `a5` e `a6`). O `a6` tem uma diferença conhecida para o mockup: o "Outros" vai no fim, e não como 4ª cor. O lado a lado a registra.
-- **8:** os testes entram como `extension` (condição 1), e o laudo do anel tem de caber no `laudo-etapa4` (condição 3). No fim do PR, o laudo inteiro no Pro Max, no Mac (spec `:292`), e, no corpo do PR, o tempo de cada job, o `unidade` inclusive.
-- **9:** o checklist (`docs/plans/2026-10-29-app-nativo-etapa4-checklist-aparelho.md`, seção "Marco 2", `:91`) não dispara o workflow.
+- **8, os testes.** Entram como `extension` (condição 1), repartidos como diz a condição 3.
+  - **Como o laudo das marcas do anel mede:** por cor, numa `extension LaudoDeContraste` num arquivo novo da pasta.
+    - Chama o `medirMarcas` só pela guarda.
+    - Junta os pixels de marca da coroa em volta das 7 cores dos pedaços (as do catálogo, `scripts/cores-app-ios.mjs:119-125`), a até 28 por canal, a tolerância do miolo. O resto fica fora da conta: os crescentes do aro, que no escuro viram marca, e o serrilhado.
+    - Tira a nota de cada cor como ele.
+  - **O que o teste cobra,** nos 2 temas × Transparente e Fosco, com o anel parado, a 240 pt:
+    - as 7 cores, cada uma com ~1.000 px ou mais e nota de 3,0 ou mais;
+    - a guarda calada;
+    - o fundo é a placa: no print sem marcas, a coroa fica a até `ruido` da placa lida no anel de raio 120, fora da caixa das 12 h e fora dos discos do aro.
+  - **RED por mutação:**
+    - um pedaço sumido, ou com a cor de outro, dá 6 cores;
+    - a g1 com a `AnelApagado` cai na guarda ou some da conta, porque muda menos de 40 contra a placa;
+    - a g1 mais clara no claro reprova a nota;
+    - o trilho sem furo dá de ~2,3 a 2,7 no claro;
+    - o `medirMarcas` cru dá 1 grupo no escuro, e fica no registro.
+  - **No spec** `:396`, uma frase: no anel, o fundo de cada pedaço é a placa. É `docs/` e não muda o nível.
+  - **No fim do PR:**
+    - o laudo inteiro no Pro Max, no Mac (spec `:292`);
+    - no corpo do PR, quantos testes cada job rodou, pelo log, e o tempo de cada job, o `unidade` inclusive.
+- **9:** o checklist (`docs/plans/2026-10-29-app-nativo-etapa4-checklist-aparelho.md`, seção "Marco 2", `:91`) não dispara o workflow. Ele registra o trilho no claro a 14% (o CSS do mockup tem 9%) no anel, na faixa e na barra da obra, para o lado a lado do fecho do marco. A barra é a mesma peça da tela Orçamento e da folha do tópico, aprovadas a 14% na etapa 3.
 
 ### PR 2b: evolução e gasto por mês (fecha o marco, se não houver 2c)
 
@@ -5229,6 +5284,12 @@ Soma: ~840. Perto do teto. Se as fatias passarem de ~1.000, a lista (tarefa 6) v
 | 9 | Testes, laudo com as marcas, auditoria, laudo inteiro comparado, checklist do marco 2, tag `etapa4-marco-2` | teste |
 
 Soma: ~840 a 1.000. **No limite do 2c.** O spec diz que, se o 2b passar de ~1.000, a evolução vira um 2c, que fecha o marco (`:280`); quem decide é a medida das fatias. Em 24/11, a pergunta de contar com o 2c desde já foi retirada pelo Prumo, e vale o spec (cabeçalho, "Decisões"). Nesse corte, o 2b fica com a base, o gasto por mês, o gesto e o VoiceOver (tarefas 1, 2, 3, 5, 6 e 7), e o 2c traz a evolução. **Leitura minha, que o spec não escreve:** a porta da obra (tarefa 8) iria com o 2c, pela regra do "escondido por ausência" (a porta entra no PR que completa o destino). Custa uma rodada inteira da CI a mais.
+
+**O que o PR que fecha o marco (o 2b, ou o 2c se houver) leva do 2a** (conselho de 08/12):
+- o comentário da `AnelApagado` corrigido;
+- o token `Trilho`, se o Giovani escolher os 9% no lado a lado: no anel, na faixa e na barra da obra. A mesma barra (`BarraDoOrcamento`) desenha a tela Orçamento e a folha do tópico (`PecasDaTelaOrcamento.swift:94` e `:201`; `FolhaDoTopico.swift:203`), aprovadas a 14% na etapa 3; se ele quiser os 9% só na obra, a barra ganha um parâmetro;
+- os tempos no yml (`:831`, `:898`, `:948` e `:1000`), com os comentários dizendo que um PR em `telas` põe o tempo no corpo;
+- o job novo do laudo dos Gráficos, se o laudo do 2b não couber nos jobs de hoje, nascido com teste.
 
 **Notas de 08/12 para as tarefas:**
 - **2:** a guarda Node barra o `draw(Text`, e não o `Canvas`. O app já usa `Canvas` em 5 lugares: `Aurora.swift:153`, `Globo.swift:116` e `:145`, `LogoEscrito.swift:90` e `PecasDoOrcamento.swift:75`. A guarda ainda não existe.
@@ -5250,4 +5311,5 @@ Cada uma num ramo `proto/`, num run só com o job dela (`gh workflow run app-ios
 
 - Rodar o workflow inteiro pelo botão (`nivel: tudo`) se o filtro não der `tudo` sozinho, o laudo inteiro comparado com o do commit anterior e o laudo no Pro Max.
 - Anotar no `app-ios.yml` o tempo dos jobs da etapa 4, como pedem os comentários de `:898`, `:948` e `:1000`, e o do `unidade` medido no 2a (`:831`).
+- O lado a lado do trilho no claro, 14% × 9%, com o Giovani, antes do último push: o anel, a faixa e a barra da obra, mais a tela Orçamento e a folha do tópico, que usam a mesma barra.
 - A tag `etapa4-marco-2` no merge, e o TestFlight com o OK do Giovani.

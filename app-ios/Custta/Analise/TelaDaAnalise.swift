@@ -50,9 +50,9 @@ struct DestinoDaAnalise: View {
 }
 
 /// A tela provisória, só pela abertura de Debug: o título na barra e o nome da obra; nos Gráficos de uma obra com gastos, o
-/// bloco "Gastos por tópico" com o anel parado (2a, tarefa 3), até a tela de verdade trocar esta no `DestinoDaAnalise`
-/// (tarefa 7). O anel é um contêiner, com o meio e o "Ver gastos" ao alcance do VoiceOver; a lista de itens dele chega na
-/// tarefa 7.
+/// bloco "Gastos por tópico" com o anel parado (2a, tarefa 3) e a lista (tarefa 6), até a tela de verdade trocar esta no
+/// `DestinoDaAnalise` (tarefa 7). O anel é um contêiner, com o meio e o "Ver gastos" ao alcance do VoiceOver; a lista de
+/// itens dele chega na tarefa 7.
 ///
 /// A entrada do anel (tarefa 4) começa quando a tela é empurrada, na 1ª vez que ela aparece, se o anel já está nela; não
 /// roda ao voltar da folha, de outra aba (`EntradasDaAnalise`) nem com dado novo (spec :382). Por isso a tela guarda o
@@ -67,11 +67,12 @@ struct TelaProvisoriaDaAnalise: View {
     /// O pedaço do anel escolhido pelo toque (tarefa 5): mora na tela, como o mês escolhido (spec `:235`), e zera ao sair.
     @State private var pedacoEscolhido: Int?
 
-    /// Os pedaços do anel, nos Gráficos de uma obra com gastos; nil sem anel.
-    private var pedacosDoAnelDaTela: [PedacoDoAnel]? {
+    /// A obra, os tópicos dela do maior para o menor e os pedaços do anel, nos Gráficos de uma obra com gastos; nil sem anel.
+    private var anelDaTela: (obra: Obra, gastos: [GastoDoTopico], pedacos: [PedacoDoAnel])? {
         guard case .graficos = tela, let obra = modelo.sincronizador.estado.obras.first(where: { $0.id == tela.obraId }),
               !obra.gastos.isEmpty else { return nil }
-        return pedacosDoAnel(gastoPorTopico(obra))
+        let gastos = gastoPorTopico(obra)
+        return (obra, gastos, pedacosDoAnel(gastos))
     }
 
     var body: some View {
@@ -84,8 +85,8 @@ struct TelaProvisoriaDaAnalise: View {
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .padding(.horizontal, 16)
                     .accessibilityIdentifier("obraDaAnalise")
-                if let pedacos = pedacosDoAnelDaTela {
-                    let topicos = mapaDeTopicos(modelo.sincronizador.estado.config.topicosProprios)
+                if let anel = anelDaTela {
+                    let pedacos = anel.pedacos, topicos = mapaDeTopicos(modelo.sincronizador.estado.config.topicosProprios)
                     // O "Ver gastos ›" abre a folha do tópico do pedaço, como a linha do Orçamento (OrcamentoView.swift:105).
                     let verGastos = { (pedaco: PedacoDoAnel) in
                         if let topico = pedaco.topicos.first { folhas.aberta = .topico(obraId: tela.obraId, topicoId: topico.id) }
@@ -101,6 +102,19 @@ struct TelaProvisoriaDaAnalise: View {
                             .accessibilityLabel("Gastos por tópico")
                             .accessibilityIdentifier("anelDosGraficos")
                         LeituraDoAnel(pedacos: pedacos, topicos: topicos, escolhido: pedacoEscolhido, verGastos: verGastos)
+                        // A lista, 6 pt abaixo da placa: a margem de 14 da caixa do anel do mockup (parte1.css:244), que passa
+                        // 8 da caixa. A linha abre a folha do tópico (tarefa 6).
+                        ListaDoAnel(linhas: linhasDaListaDoAnel(anel.gastos, pedacos: pedacos, topicos: topicos),
+                                    escolhido: pedacoEscolhido) { folhas.aberta = .topico(obraId: tela.obraId, topicoId: $0) }
+                            .padding(.top, 6)
+                        // As parcelas a vencer que o anel inclui, em âmbar, 12 pt abaixo da lista (parte1.js:349).
+                        if let frase = fraseAVencerDoAnel(anel.obra, hoje: dataLocalISO(.now, fuso: .current)) {
+                            Text(frase)
+                                .font(.footnote)
+                                .foregroundStyle(paleta.cor(.alertaNoVidro))
+                                .fixedSize(horizontal: false, vertical: true)
+                                .padding(.top, 12)
+                        }
                     }
                     .padding(.horizontal, 16)
                 }
@@ -111,7 +125,7 @@ struct TelaProvisoriaDaAnalise: View {
         .navigationBarTitleDisplayMode(.inline)
         .onAppear {
             guard EntradasDaAnalise.rodadas.insert(tela).inserted else { return }
-            if opcoes.animaFundo, pedacosDoAnelDaTela != nil { entradaDoAnel = .now }
+            if opcoes.animaFundo, anelDaTela != nil { entradaDoAnel = .now }
         }
     }
 }

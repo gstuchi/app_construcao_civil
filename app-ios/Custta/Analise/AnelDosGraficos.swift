@@ -436,7 +436,8 @@ struct BotaoVerGastos: View {
 
 /// A leitura do pedaço escolhido embaixo do anel, só na letra de acessibilidade, em que o meio some (parte1.css:332-337,
 /// quadro "graf-ax-402-toque"): o nome, o valor sem centavos no número grande, o "% da obra" e, fora do "Outros", o "Ver
-/// gastos ›" de 72 pt. Sem escolha, nada. Fica 12 pt abaixo da caixa do anel, 4 abaixo da placa (parte1.css:244 e :333).
+/// gastos ›" de 72 pt. Sem escolha, nada. Fica 12 pt abaixo da caixa do anel, 4 abaixo da placa, e a lista vem 14 pt
+/// abaixo dela (o `margin: -2px 0 14px`, parte1.css:244 e :333; a lista põe 6).
 struct LeituraDoAnel: View {
     let pedacos: [PedacoDoAnel]
     let topicos: [String: Topico]
@@ -458,6 +459,7 @@ struct LeituraDoAnel: View {
             .multilineTextAlignment(.center)
             .frame(maxWidth: .infinity)
             .padding(.top, 4)
+            .padding(.bottom, 8)
         }
     }
 }

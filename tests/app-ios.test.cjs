@@ -1175,3 +1175,13 @@ test('anel dos Gráficos: contêiner, com o meio e o "Ver gastos" ao alcance do 
   const t = ler('app-ios/Custta/Analise/TelaDaAnalise.swift');
   assert.match(t, /AnelParado\([^)]*\)\n\s*\.accessibilityElement\(children: \.contain\)\n/, 'o anel é um contêiner');
 });
+
+test('lista do anel dos Gráficos: a seta para no AX2 e ocupa 18 pt na maior letra, e a linha diz o nome para a voz', () => {
+  // A linha nova com seta (2a, tarefa 6) segue a do Orçamento: sem o teto, a seta sai com 27 × 46 pt na AX5 (T23 da etapa
+  // 3), e o Controle por Voz chama a linha pelo nome curto, e não pelo rótulo inteiro. Nenhum teste de tela vê a seta
+  // (fora da árvore de acessibilidade e do laudo) nem o nome da voz.
+  const t = ler('app-ios/Custta/Analise/ListaDoAnel.swift');
+  const linha = t.slice(t.indexOf('private struct LinhaDoAnel'));
+  assert.match(linha, /Image\(systemName: "chevron\.right"\)\n\s*\.font\(\.body\.weight\(\.semibold\)\)\n(?:\s*\/\/.*\n)*\s*\.dynamicTypeSize\(\.\.\.DynamicTypeSize\.accessibility2\)\n\s*\.frame\(width: grande \? 18 : 9\)\n/, 'a seta para no AX2 e ocupa 18 pt');
+  assert.match(linha, /\.accessibilityInputLabels\(\[linha\.nome\]\)/, 'o nome para a voz');
+});

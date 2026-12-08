@@ -173,6 +173,7 @@ O comportamento vem do site de hoje (`app.js`: as portas da obra, `renderGrafico
 | Cores do anel | 8 cores, repetidas do 9º tópico em diante | 6 cores e "Outros" em cinza | parte 1, decisões 1 e 2: as cores do quadro não separavam os pedaços (ΔE 10,8) |
 | Legenda da obra | 7 tópicos, sem dizer que há mais (achado 6) | os 4 maiores e "e mais N tópicos" | a barra empilhada |
 | Toque no anel | abre a folha do tópico | escolhe; "Ver gastos" e a linha abrem a folha | brief 5, toque C |
+| Meio do anel com um pedaço escolhido | o valor curto e "do total" ("R$ 320 mil", "38% do total") | o valor sem centavos e "da obra" ("R$ 319.847", "38% da obra") | o quadro do toque C (`parte1.js:388`); o meio do site com o pedaço veio depois deste spec (`f1385b8`, `app.js:1165-1166`) |
 | Mês padrão do gasto por mês | o último com gasto, que pode ser futuro (achado 2) | este mês | parte 1, decisão 5 |
 | Toque nos gráficos de mês | tocar numa coluna | tocar ou arrastar, com o gráfico inteiro como alvo | parte 1, decisão 5 |
 | Parcelas a vencer | iguais aos meses pagos; nada explica a diferença (achado 1) | tracejadas, e uma frase em âmbar | parte 1, decisão 7 |
@@ -492,7 +493,7 @@ Ficam de fora do conselho, porque o mockup ou o spec já fixam ou porque são pe
 - **Globo:** nunca mais claro que hoje; o plano mede e fica com o mais apagado.
 - **Halo do título:** a regra do app, o menor passo que fecha 4,5:1 no Pro Max (decisão dele de 10/10, Aurora.swift:186-188); o 38% do mockup (62% na letra máxima) é o ponto de partida.
 - **O % do meio do anel sem casa decimal**, como a lista e o detalhe do tópico. O quadro mostra "10,8% da obra" no meio e "11%" na linha, lado a lado; o site arredonda igual nos dois lugares para o número não mudar ao abrir (app.js:1135). Pelo mesmo motivo, o "<1%" da lista vale também no "% da obra" da folha do detalhe, que hoje mostraria "0% da obra" (`Math.round`, calc.js:88). O Relatório fica com a casa decimal do quadro ("38,0%"), porque lá não há outro % ao lado.
-- **Os valores da lista e do meio do anel sem centavos, arredondados ao real.** O quadro corta os centavos (R$ 319.847,85 vira "R$ 319.847"); arredondado, fica R$ 319.848, como o `moneyShort` do site arredonda. O VoiceOver diz o valor com centavos.
+- **Os valores da lista e do meio do anel sem centavos, cortados, e não arredondados ao real.** R$ 319.847,85 vira "R$ 319.847", como no quadro (`din` com `cent: false`, `parte1.js:9-12`) e na lista do site desde 18/11 (o `dinheiroHtml` sem o `.cent`, `app.js:1181`, do `f1385b8`). O corte vem depois do arredondamento aos centavos, e o número da tela é o começo do que o VoiceOver diz. O VoiceOver diz o valor com centavos. Até 08/12, esta linha mandava arredondar ao real (R$ 319.848), como o `moneyShort` do site arredonda; a lista do site passou a cortar depois deste spec, e o 2a acertou a linha.
 - **Obra vendida com lucro e "acima do banco" negativo:** prejuízo é o lucro bruto negativo. Com lucro e o acima do banco negativo, o sólido continua o lucro, e o acima do banco aparece com o sinal de menos.
 - **"Mostrando os últimos 24 meses."** só quando a série foi cortada. O quadro mostra o aviso também com exatamente 24 meses.
 - **O mês corrente no gasto por mês** conta inteiro, como o quadro (pago, mesmo com parcela que ainda vence neste mês). A frase da evolução dá o valor exato a vencer.

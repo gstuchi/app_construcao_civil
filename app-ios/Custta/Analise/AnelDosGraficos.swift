@@ -152,3 +152,81 @@ struct AnelDePedacos: View {
         .aspectRatio(1, contentMode: .fit)
     }
 }
+
+/// O anel parado dos Gráficos (tarefa 3): a placa atrás, um disco 8 pt maior que a caixa (parte1.css:353), para as cores
+/// ficarem a 3:1 com a aurora; o anel; e, no meio, o total gasto e quantos tópicos (o `meioDoAnel` do núcleo). 240 pt; na
+/// letra de acessibilidade, 300, sem o meio, que não cabe no furo (a leitura do pedaço escolhido vem embaixo, na tarefa 5).
+/// Onde não cabe com 6 pt de folga de cada lado da placa (375 pt de tela na letra máxima), o maior que cabe: 279, perto dos
+/// 280 do mockup, que também deixa a placa longe da grade. Centrado na largura. A caixa inclui a placa: na tela, o anel do
+/// mockup fica 4 pt abaixo do título e 14 acima da lista, medidos sem ela (parte1.css:244).
+struct AnelParado: View {
+    let pedacos: [PedacoDoAnel]
+    @Environment(\.paleta) private var paleta
+    @Environment(\.dynamicTypeSize) private var letra
+
+    var body: some View {
+        let grande = letra.isAccessibilitySize
+        let total = pedacos.reduce(0) { $0 + $1.bruto }, topicos = pedacos.reduce(0) { $0 + $1.topicos.count }
+        ZStack {
+            AnelDePedacos(pedacos: pedacos)
+            if !grande { MeioDoAnelParado(meio: meioDoAnel(total: total, topicos: topicos)) }
+        }
+        .padding(8)
+        // A placa (o tom chapado do `placa()`, sem desfoque), em disco.
+        .background(paleta.cor(.placa), in: Circle())
+        .aspectRatio(1, contentMode: .fit)
+        .frame(maxWidth: (grande ? 300 : 240) + 16)
+        .padding(.horizontal, 6)
+        .frame(maxWidth: .infinity)
+    }
+}
+
+/// O meio do anel parado: "total gasto", o total curto e quantos tópicos, centrados, com 38 pt de recuo dos lados
+/// (parte1.css:246-249). O rótulo e a contagem crescem com a letra, sem limite de linhas (cabem numa até a maior letra fora
+/// da de acessibilidade, em que o meio some); o total encolhe para caber, como o `cabe` do mockup.
+private struct MeioDoAnelParado: View {
+    let meio: MeioDoAnel
+    @Environment(\.paleta) private var paleta
+    @Environment(\.vidro) private var vidro
+
+    var body: some View {
+        VStack(spacing: 0) {
+            Text(meio.rotulo).font(.footnote.weight(.medium)).foregroundStyle(paleta.cor(vidro.secundario))
+            ValorDoMeioDoAnel(texto: meio.valor)
+            Text(meio.detalhe).font(.footnote).foregroundStyle(paleta.cor(vidro.secundario))
+        }
+        .multilineTextAlignment(.center)
+        .padding(.horizontal, 38)
+    }
+}
+
+/// O sinal e o resto do total curto do meio ("R$ 842 mil" dá "" e "842 mil"; "R$ 1,38 mi", "" e "1,38 mi"), sem partir
+/// na vírgula: no total curto ela é a decimal do "mil" ou do "mi", e abaixo de mil o mockup também mostra os centavos no
+/// tamanho do número (parte1.js:386). O `partesDoValor` do número mono faria de ",38 mi" centavos. Nil sem "R$".
+func partesDoTotalCurto(_ texto: String) -> (sinal: String, resto: String)? {
+    guard let rs = texto.range(of: "R$") else { return nil }
+    return (String(texto[..<rs.lowerBound]), texto[rs.upperBound...].trimmingCharacters(in: .whitespaces))
+}
+
+/// O dinheiro do meio do anel no número mono do bloco (22 pt; 40 na letra máxima): o total curto, e na tarefa 5 o valor do
+/// pedaço escolhido. O R$ menor, na linha do número, como o `textoMono` do `ValorEmDinheiro`, e o resto inteiro no tamanho
+/// do número. Numa linha, encolhe até o R$ chegar a 11 pt, como o dinheiro do app (a guarda de texto cortado o aceita).
+private struct ValorDoMeioDoAnel: View {
+    let texto: String
+    @Environment(\.paleta) private var paleta
+    @Environment(\.dynamicTypeSize) private var letra
+
+    var body: some View {
+        let medidas = TamanhoDoNumero.bloco.medidas(corpo: corpoDoTexto(letra))
+        let fonte = { (tamanho: CGFloat) in Font.system(size: tamanho, weight: .semibold, design: .monospaced) }
+        let partes = partesDoTotalCurto(texto)
+        let sinal = Text(partes?.sinal ?? "").font(fonte(medidas.numero))
+        let moeda = partes == nil ? Text("") : Text("\(Text("R"))\(Text("$").kerning(0.22 * medidas.moeda))").font(fonte(medidas.moeda))
+        let resto = Text(partes?.resto ?? texto).font(fonte(medidas.numero)).tracking(-0.035 * medidas.numero)
+        Text("\(sinal)\(moeda)\(resto)")
+            .foregroundStyle(paleta.cor(.texto))
+            .lineLimit(1)
+            .minimumScaleFactor(medidas.fatorMinimo)
+            .accessibilityLabel(texto)
+    }
+}

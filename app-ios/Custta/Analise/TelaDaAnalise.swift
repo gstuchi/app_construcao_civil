@@ -40,7 +40,9 @@ struct DestinoDaAnalise: View {
     }
 }
 
-/// A tela provisória, só pela abertura de Debug: o título na barra e o nome da obra.
+/// A tela provisória, só pela abertura de Debug: o título na barra e o nome da obra; nos Gráficos de uma obra com gastos, o
+/// bloco "Gastos por tópico" com o anel parado (2a, tarefa 3), até a tela de verdade trocar esta no `DestinoDaAnalise`
+/// (tarefa 7). O anel é um elemento só, sem a lista de itens do VoiceOver, que também chega na tarefa 7.
 struct TelaProvisoriaDaAnalise: View {
     let tela: TelaDaAnalise
     @Environment(ModeloApp.self) private var modelo
@@ -49,12 +51,25 @@ struct TelaProvisoriaDaAnalise: View {
     var body: some View {
         let obra = modelo.sincronizador.estado.obras.first { $0.id == tela.obraId }
         ScrollView {
-            Text(obra?.nome ?? "")
-                .font(.title3.weight(.semibold))
-                .foregroundStyle(paleta.cor(.texto))
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .padding(.horizontal, 16)
-                .accessibilityIdentifier("obraDaAnalise")
+            VStack(alignment: .leading, spacing: 16) {
+                Text(obra?.nome ?? "")
+                    .font(.title3.weight(.semibold))
+                    .foregroundStyle(paleta.cor(.texto))
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(.horizontal, 16)
+                    .accessibilityIdentifier("obraDaAnalise")
+                if case .graficos = tela, let obra, !obra.gastos.isEmpty {
+                    BlocoDeVidro {
+                        Text("Gastos por tópico").font(.body.weight(.semibold)).foregroundStyle(paleta.cor(.texto))
+                            .padding(.bottom, 8)
+                        AnelParado(pedacos: pedacosDoAnel(gastoPorTopico(obra)))
+                            .accessibilityElement(children: .ignore)
+                            .accessibilityLabel("Gastos por tópico")
+                            .accessibilityIdentifier("anelDosGraficos")
+                    }
+                    .padding(.horizontal, 16)
+                }
+            }
         }
         .containerBackground(.clear, for: .navigation)
         .navigationTitle(tela.titulo)

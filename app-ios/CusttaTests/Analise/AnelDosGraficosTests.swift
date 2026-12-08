@@ -127,4 +127,78 @@ struct AnelDosGraficosTests {
         #expect(perto(p(0.6 + 14 / c, 100), aroSozinho), "\(p(0.6 + 14 / c, 100))")
         #expect(perto(p(0, 112), trilho), "\(p(0, 112))")
     }
+
+    // MARK: O anel parado (tarefa 3)
+
+    /// Os pixels RGBA (pré-multiplicados) de uma vista, no escuro, a 1x: a largura, a altura e o pixel em (x, y).
+    private func pixels(_ conteudo: some View) throws -> (w: Int, h: Int, em: (Int, Int) -> [Int]) {
+        let r = ImageRenderer(content: conteudo.environment(\.paleta, Paleta()).environment(\.colorScheme, .dark))
+        r.scale = 1
+        let imagem = try #require(r.cgImage)
+        let (w, h) = (imagem.width, imagem.height)
+        var rgba = [UInt8](repeating: 0, count: w * h * 4)
+        rgba.withUnsafeMutableBytes { bytes in
+            CGContext(data: bytes.baseAddress, width: w, height: h, bitsPerComponent: 8, bytesPerRow: w * 4,
+                      space: CGColorSpace(name: CGColorSpace.sRGB)!, bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)?
+                .draw(imagem, in: CGRect(x: 0, y: 0, width: w, height: h))
+        }
+        let copia = rgba
+        return (w, h, { x, y in (0..<4).map { Int(copia[(y * w + x) * 4 + $0]) } })
+    }
+
+    /// A placa do escuro (#04100C a 58%) sobre o vazio, pré-multiplicada.
+    private let placa = [2, 9, 7, 148]
+
+    /// O anel parado [600, 300, 100] no miolo de um bloco de `largura` pt, alinhado à esquerda como no `BlocoDeVidro`.
+    private func anelParado(_ letra: DynamicTypeSize, largura: Int) throws -> (w: Int, h: Int, em: (Int, Int) -> [Int]) {
+        try pixels(AnelParado(pedacos: pedacos([600, 300, 100])).frame(width: CGFloat(largura), alignment: .leading)
+            .dynamicTypeSize(letra))
+    }
+
+    /// O anel parado tem 240 pt e a placa, 8 pt a mais de cada lado; na letra de acessibilidade, 300. Onde não cabe com 6 pt
+    /// de folga de cada lado da placa (375 pt de tela na letra máxima, 307 de miolo no bloco), o maior que cabe: 279, perto
+    /// dos 280 do mockup. Fica centrado no bloco (334 pt de miolo no 18 Pro).
+    @Test(arguments: [(DynamicTypeSize.large, 334, 256), (.accessibility1, 334, 316), (.accessibility5, 334, 316),
+                      (.accessibility5, 307, 295)])
+    func anelParadoNoTamanhoDoMockup(_ letra: DynamicTypeSize, _ largura: Int, _ lado: Int) throws {
+        let p = try anelParado(letra, largura: largura)
+        #expect(p.w == largura && p.h == lado, "\(p.w)×\(p.h)")
+        let (cx, cy) = (largura / 2, lado / 2)
+        // A placa, um disco centrado no bloco: 2 pt para dentro da borda de cima, ela; no canto da caixa dela, o vazio.
+        #expect(perto(p.em(cx, 2), placa), "\(p.em(cx, 2))")
+        #expect(p.em(cx - lado / 2 + 3, 3)[3] == 0, "\(p.em(cx - lado / 2 + 3, 3))")
+        // O anel na escala da caixa (o lado sem a placa, de 240): o g1 no meio do traço, à direita (raio 100), e a placa
+        // 4 pt além da borda de fora do traço (raio 114), na folga de 8 pt entre o anel e a borda dela.
+        let escala = Double(lado - 16) / 240
+        let traco = Int((100 * escala).rounded()), fora = Int((114 * escala + 4).rounded())
+        #expect(perto(p.em(cx + traco, cy), g1), "\(p.em(cx + traco, cy))")
+        #expect(perto(p.em(cx + fora, cy), placa), "\(p.em(cx + fora, cy))")
+    }
+
+    /// O meio só na letra fora da de acessibilidade: no furo do anel, o texto muda pixels da placa; na de acessibilidade, o
+    /// furo é só placa (a leitura vem embaixo, na tarefa 5).
+    @Test(arguments: [(DynamicTypeSize.large, true), (.xxxLarge, true), (.accessibility1, false), (.accessibility5, false)])
+    func meioSoForaDaLetraDeAcessibilidade(_ letra: DynamicTypeSize, _ comMeio: Bool) throws {
+        let p = try anelParado(letra, largura: 334)
+        let (cx, cy) = (p.w / 2, p.h / 2), furo = (p.h - 16) * 80 / 240
+        var tinta = 0
+        for y in (cy - furo)...(cy + furo) {
+            for x in (cx - furo)...(cx + furo) where (x - cx) * (x - cx) + (y - cy) * (y - cy) <= furo * furo {
+                if !perto(p.em(x, y), placa) { tinta += 1 }
+            }
+        }
+        #expect(comMeio ? tinta > 200 : tinta == 0, "\(tinta) pixels fora da placa no furo")
+    }
+
+    /// O total curto do meio não parte na vírgula: no "R$ 1,38 mi", ela é a decimal do "mi", e não a dos centavos; abaixo de
+    /// mil, os centavos ficam no tamanho do número, como no mockup (parte1.js:386).
+    @Test func totalCurtoNaoTomaAVirgulaPorCentavos() throws {
+        for (texto, sinal, resto) in [("R$ 842 mil", "", "842 mil"), ("R$ 1,38 mi", "", "1,38 mi"), ("R$\u{00A0}500,00", "", "500,00"),
+                                      ("-R$ 2 mi", "-", "2 mi")] {
+            let partes = try #require(partesDoTotalCurto(texto))
+            #expect(partes.sinal == sinal && partes.resto == resto, "\(texto): \(partes)")
+        }
+        #expect(partesDoTotalCurto(meioDoAnel(total: 1_380_000, topicos: 2).valor)?.resto == "1,38 mi")
+        #expect(partesDoTotalCurto("—") == nil)
+    }
 }

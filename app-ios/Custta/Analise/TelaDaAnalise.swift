@@ -37,16 +37,38 @@ struct DestinoDaAnalise: View {
 
     var body: some View {
         TelaProvisoriaDaAnalise(tela: tela)
+            // Saiu do caminho (voltou, ou a obra sumiu): o próximo empurrão roda a entrada de novo.
+            .onDisappear { if !caminho.contains(.analise(tela)) { EntradasDaAnalise.rodadas.remove(tela) } }
     }
+}
+
+/// As telas da análise que já rodaram a entrada do anel e continuam no caminho. Só a aba escolhida fica montada
+/// (PrincipalView): voltar de outra aba recria a tela, sem empurrão, e o `@State` dela não lembra a entrada. Vive enquanto o
+/// app está aberto; a tela sai daqui quando sai do caminho.
+@MainActor enum EntradasDaAnalise {
+    static var rodadas: Set<TelaDaAnalise> = []
 }
 
 /// A tela provisória, só pela abertura de Debug: o título na barra e o nome da obra; nos Gráficos de uma obra com gastos, o
 /// bloco "Gastos por tópico" com o anel parado (2a, tarefa 3), até a tela de verdade trocar esta no `DestinoDaAnalise`
 /// (tarefa 7). O anel é um elemento só, sem a lista de itens do VoiceOver, que também chega na tarefa 7.
+///
+/// A entrada do anel (tarefa 4) começa quando a tela é empurrada, na 1ª vez que ela aparece, se o anel já está nela; não
+/// roda ao voltar da folha, de outra aba (`EntradasDaAnalise`) nem com dado novo (spec :382). Por isso a tela guarda o
+/// instante, e não o anel.
 struct TelaProvisoriaDaAnalise: View {
     let tela: TelaDaAnalise
     @Environment(ModeloApp.self) private var modelo
     @Environment(\.paleta) private var paleta
+    @Environment(\.opcoes) private var opcoes
+    @State private var entradaDoAnel: Date?
+
+    /// Os pedaços do anel, nos Gráficos de uma obra com gastos; nil sem anel.
+    private var pedacosDoAnelDaTela: [PedacoDoAnel]? {
+        guard case .graficos = tela, let obra = modelo.sincronizador.estado.obras.first(where: { $0.id == tela.obraId }),
+              !obra.gastos.isEmpty else { return nil }
+        return pedacosDoAnel(gastoPorTopico(obra))
+    }
 
     var body: some View {
         let obra = modelo.sincronizador.estado.obras.first { $0.id == tela.obraId }
@@ -58,11 +80,11 @@ struct TelaProvisoriaDaAnalise: View {
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .padding(.horizontal, 16)
                     .accessibilityIdentifier("obraDaAnalise")
-                if case .graficos = tela, let obra, !obra.gastos.isEmpty {
+                if let pedacos = pedacosDoAnelDaTela {
                     BlocoDeVidro {
                         Text("Gastos por tópico").font(.body.weight(.semibold)).foregroundStyle(paleta.cor(.texto))
                             .padding(.bottom, 8)
-                        AnelParado(pedacos: pedacosDoAnel(gastoPorTopico(obra)))
+                        AnelParado(pedacos: pedacos, entrada: $entradaDoAnel)
                             .accessibilityElement(children: .ignore)
                             .accessibilityLabel("Gastos por tópico")
                             .accessibilityIdentifier("anelDosGraficos")
@@ -74,6 +96,10 @@ struct TelaProvisoriaDaAnalise: View {
         .containerBackground(.clear, for: .navigation)
         .navigationTitle(tela.titulo)
         .navigationBarTitleDisplayMode(.inline)
+        .onAppear {
+            guard EntradasDaAnalise.rodadas.insert(tela).inserted else { return }
+            if opcoes.animaFundo, pedacosDoAnelDaTela != nil { entradaDoAnel = .now }
+        }
     }
 }
 

@@ -371,8 +371,10 @@ test('aurora desenhada como o #aurora do site: brilhos, base de 100°, camada, a
 test('animação própria respeita Reduzir movimento', () => {
   for(const f of arquivosSwift('app-ios/Custta')){
     const t = ler(f);
+    // O animaFundo (OpcoesDoAparelho) junta o Reduzir movimento, a Pouca Energia e o calor: a entrada do anel dos Gráficos
+    // o segue, como o logo, num TimelineView(.animation).
     if(/withAnimation|\.animation\(|\.transition\(/.test(t))
-      assert.match(t, /accessibilityReduceMotion|reduzirMovimento/, `${f}: anima sem olhar o Reduzir movimento`);
+      assert.match(t, /accessibilityReduceMotion|reduzirMovimento|animaFundo/, `${f}: anima sem olhar o Reduzir movimento`);
     for(const m of t.matchAll(/LogoEscrito\(animado: ([^,)]+)/g))
       assert.match(m[1], /animaFundo/, `${f}: o logo se escreve sem olhar Reduzir movimento e Pouca Energia`);
   }

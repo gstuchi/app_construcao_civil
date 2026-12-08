@@ -125,11 +125,49 @@ struct TrilhoDoAnel: Shape {
     }
 }
 
+/// A entrada do anel (spec da etapa 4, "Entrada"; mockup, parte1.js:89-95): cada pedaço sai do topo e gira no sentido do
+/// relógio até o lugar dele, em 1,2 s, na curva (0, 0, .58, 1), 0,1 s depois do anterior. A opacidade sobe só no 1º quarto,
+/// na mesma curva (a do CSS vale entre dois quadros-chave). Antes da vez dele, o pedaço fica no topo, apagado.
+enum EntradaDoAnel {
+    static let duracao = 1.2
+    static let passo = 0.1
+    static let curva = CurvaBezier(x1: 0, y1: 0, x2: 0.58, y2: 1)
+
+    /// O giro do pedaço de `ordem` (na ordem do desenho) no instante `t` da entrada, em segundos: 0 no topo, 1 no lugar.
+    static func giro(_ ordem: Int, em t: Double) -> Double { curva.y((t - passo * Double(ordem)) / duracao) }
+
+    /// A opacidade dele no instante `t`: de 0 a 1 no 1º quarto do giro.
+    static func opacidade(_ ordem: Int, em t: Double) -> Double { curva.y((t - passo * Double(ordem)) / (duracao / 4)) }
+
+    /// Quando acaba a entrada de `pedacos` pedaços: no fim do giro do último.
+    static func fim(_ pedacos: Int) -> Double { passo * Double(max(0, pedacos - 1)) + duracao }
+}
+
+/// Um pedaço (o aro e a forma) na entrada: girado de volta para o topo pelo que falta do giro, em torno do centro do anel,
+/// e com a opacidade no conjunto, como no grupo do mockup (o aro fica escondido atrás da ponta). Parado, nada muda.
+private struct GiroDaEntrada: ViewModifier {
+    /// Onde a ponta de trás assenta, em fração da volta a partir do topo.
+    let inicio: Double
+    let giro: Double
+    let opacidade: Double
+
+    func body(content: Content) -> some View {
+        let girado = content.rotationEffect(.degrees(-360 * inicio * (1 - giro)))
+        if opacidade < 1 {
+            girado.compositingGroup().opacity(opacidade)
+        } else {
+            girado
+        }
+    }
+}
+
 /// O anel desenhado: o trilho e, por cima, o aro e o pedaço de cada traço, na ordem do núcleo, nas cores do anel. Ocupa a
 /// caixa quadrada que recebe (a tarefa 3 põe a placa, o meio e o tamanho). No modo de marcas apagadas, a tinta dos pedaços
-/// some e o trilho fura; o aro fica nos dois prints.
+/// some e o trilho fura; o aro fica nos dois prints. Com `instante`, o anel no instante da entrada, em segundos; o anel
+/// inteiro (um pedaço só) não tem entrada, como no mockup, que não gira o círculo.
 struct AnelDePedacos: View {
     let pedacos: [PedacoDoAnel]
+    var instante: Double? = nil
     @Environment(\.paleta) private var paleta
     #if DEBUG
     @Environment(\.marcasApagadas) private var apagadas
@@ -139,14 +177,19 @@ struct AnelDePedacos: View {
 
     var body: some View {
         let tracos = tracosDoAnel(arcosDoAnel(pedacos, circunferencia: circunferenciaDoAnel))
+        let t = tracos.count > 1 ? instante : nil
         ZStack {
             // O texto a 14%, como o trilho da barra do orçamento e o da faixa do "Vale a pena?".
             TrilhoDoAnel(furos: apagadas ? tracos : []).fill(paleta.cor(.texto).opacity(0.14))
-            ForEach(tracos, id: \.pedaco) { traco in
-                if !traco.inteiro {
-                    AroDaPonta(inicio: traco.inicio).fill(paleta.cor(.anelSeparador))
+            ForEach(Array(tracos.enumerated()), id: \.element.pedaco) { ordem, traco in
+                ZStack {
+                    if !traco.inteiro {
+                        AroDaPonta(inicio: traco.inicio).fill(paleta.cor(.anelSeparador))
+                    }
+                    FormaDoPedaco(traco).fill(paleta.cor(corDoPedaco(pedacos[traco.pedaco])).opacity(apagadas ? 0 : 1))
                 }
-                FormaDoPedaco(traco).fill(paleta.cor(corDoPedaco(pedacos[traco.pedaco])).opacity(apagadas ? 0 : 1))
+                .modifier(GiroDaEntrada(inicio: traco.inicio, giro: t.map { EntradaDoAnel.giro(ordem, em: $0) } ?? 1,
+                                        opacidade: t.map { EntradaDoAnel.opacidade(ordem, em: $0) } ?? 1))
             }
         }
         .aspectRatio(1, contentMode: .fit)
@@ -159,21 +202,47 @@ struct AnelDePedacos: View {
 /// Onde não cabe com 6 pt de folga de cada lado da placa (375 pt de tela na letra máxima), o maior que cabe: 279, perto dos
 /// 280 do mockup, que também deixa a placa longe da grade. Centrado na largura. A caixa inclui a placa: na tela, o anel do
 /// mockup fica 4 pt abaixo do título e 14 acima da lista, medidos sem ela (parte1.css:244).
+///
+/// A entrada (tarefa 4) roda desde o instante em `entrada`, que a tela guarda (ela começa quando a tela é empurrada, e o
+/// anel que nasce com dado novo não gira); a entrada põe nil quando acaba, e um toque no anel a encerra. Segue o fundo
+/// (`animaFundo`): com Reduzir movimento, Pouca Energia ou calor, o anel aparece pronto. O meio não entra girando.
 struct AnelParado: View {
     let pedacos: [PedacoDoAnel]
+    @Binding var entrada: Date?
     @Environment(\.paleta) private var paleta
+    @Environment(\.opcoes) private var opcoes
     @Environment(\.dynamicTypeSize) private var letra
+    #if DEBUG
+    /// `-custta.entradaLenta <n>`: a entrada n vezes mais lenta, para o teste de tela fotografar e tocar no meio dela.
+    @AppStorage("custta.entradaLenta") private var lenta = 1.0
+    #else
+    private let lenta = 1.0
+    #endif
+
+    init(pedacos: [PedacoDoAnel], entrada: Binding<Date?> = .constant(nil)) {
+        self.pedacos = pedacos
+        _entrada = entrada
+    }
 
     var body: some View {
         let grande = letra.isAccessibilitySize
         let total = pedacos.reduce(0) { $0 + $1.bruto }, topicos = pedacos.reduce(0) { $0 + $1.topicos.count }
-        ZStack {
-            AnelDePedacos(pedacos: pedacos)
-            if !grande { MeioDoAnelParado(meio: meioDoAnel(total: total, topicos: topicos)) }
+        let tracos = tracosDoAnel(arcosDoAnel(pedacos, circunferencia: circunferenciaDoAnel)).count
+        let inicio = opcoes.animaFundo && tracos > 1 ? entrada : nil, fim = EntradaDoAnel.fim(tracos)
+        TimelineView(.animation(minimumInterval: nil, paused: inicio == nil)) { contexto in
+            let t = inicio.map { contexto.date.timeIntervalSince($0) / (lenta > 0 ? lenta : 1) }
+            ZStack {
+                AnelDePedacos(pedacos: pedacos, instante: t)
+                if !grande { MeioDoAnelParado(meio: meioDoAnel(total: total, topicos: topicos)) }
+            }
+            // Também quando o anel nasce depois do fim (a entrada que ficou sem dono): o relógio para no 1º quadro.
+            .onChange(of: t.map { $0 >= fim } ?? false, initial: true) { _, acabou in if acabou { entrada = nil } }
         }
         .padding(8)
         // A placa (o tom chapado do `placa()`, sem desfoque), em disco.
         .background(paleta.cor(.placa), in: Circle())
+        .contentShape(Circle())
+        .onTapGesture { entrada = nil }
         .aspectRatio(1, contentMode: .fit)
         .frame(maxWidth: (grande ? 300 : 240) + 16)
         .padding(.horizontal, 6)

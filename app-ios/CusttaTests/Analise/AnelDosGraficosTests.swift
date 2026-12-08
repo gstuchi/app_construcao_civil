@@ -21,10 +21,10 @@ struct AnelDosGraficosTests {
         return pedacosDoAnel(gastoPorTopico(estado.obras[0]))
     }
 
-    /// Os pixels RGBA (pré-multiplicados) do anel numa caixa de 240 pt, no escuro, a 3x, pelo ponto do anel: a fração da
-    /// volta (a partir do topo, no sentido do relógio) e o raio, em pontos.
-    private func anel(_ brutos: [Double], apagadas: Bool = false) throws -> (Double, Double) -> [Int] {
-        let conteudo = AnelDePedacos(pedacos: pedacos(brutos)).frame(width: 240, height: 240)
+    /// Os pixels RGBA (pré-multiplicados) do anel numa caixa de 240 pt, no escuro, a 3x; no instante `instante` da entrada,
+    /// ou parado.
+    private func rgbaDoAnel(_ brutos: [Double], apagadas: Bool = false, instante: Double? = nil) throws -> [UInt8] {
+        let conteudo = AnelDePedacos(pedacos: pedacos(brutos), instante: instante).frame(width: 240, height: 240)
             .environment(\.marcasApagadas, apagadas)
         let r = ImageRenderer(content: conteudo.environment(\.paleta, Paleta()).environment(\.colorScheme, .dark))
         r.scale = 3
@@ -37,7 +37,13 @@ struct AnelDosGraficosTests {
                       space: CGColorSpace(name: CGColorSpace.sRGB)!, bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)?
                 .draw(imagem, in: CGRect(x: 0, y: 0, width: w, height: h))
         }
-        let copia = rgba
+        return rgba
+    }
+
+    /// Os pixels do anel (como o `rgbaDoAnel`) pelo ponto do anel: a fração da volta (a partir do topo, no sentido do
+    /// relógio) e o raio, em pontos.
+    private func anel(_ brutos: [Double], apagadas: Bool = false, instante: Double? = nil) throws -> (Double, Double) -> [Int] {
+        let copia = try rgbaDoAnel(brutos, apagadas: apagadas, instante: instante), w = 720
         return { fracao, raio in
             let angulo = -Double.pi / 2 + 2 * Double.pi * fracao
             let x = Int(((120 + raio * cos(angulo)) * 3).rounded(.down)), y = Int(((120 + raio * sin(angulo)) * 3).rounded(.down))
@@ -200,5 +206,95 @@ struct AnelDosGraficosTests {
         }
         #expect(partesDoTotalCurto(meioDoAnel(total: 1_380_000, topicos: 2).valor)?.resto == "1,38 mi")
         #expect(partesDoTotalCurto("—") == nil)
+    }
+
+    // MARK: A entrada (tarefa 4)
+
+    /// A tira da entrada no mockup (parte1.html, quadro "graf-tira"), lida no Chromium com a animação parada em cada
+    /// instante (em segundos): o giro de cada um dos 7 pedaços (0 no topo, 1 no lugar, pelo ângulo do grupo entre -90° e o
+    /// `--rot` dele) e a opacidade.
+    private let tiraDoMockup: [(t: Double, giro: [Double], opacidade: [Double])] = [
+        (0.00, [0.0000, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000],
+               [0.0000, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000]),
+        (0.25, [0.3202, 0.1986, 0.0689, 0.0000, 0.0000, 0.0000, 0.0000],
+               [0.9555, 0.6846, 0.2603, 0.0000, 0.0000, 0.0000, 0.0000]),
+        (0.50, [0.5907, 0.4883, 0.3781, 0.2603, 0.1348, 0.0000, 0.0000],
+               [1.0000, 1.0000, 1.0000, 0.8438, 0.4883, 0.0000, 0.0000]),
+        (0.75, [0.8080, 0.7282, 0.6388, 0.5405, 0.4342, 0.3202, 0.1986],
+               [1.0000, 1.0000, 1.0000, 1.0000, 1.0000, 0.9555, 0.6846]),
+        (1.00, [0.9555, 0.9065, 0.8438, 0.7694, 0.6846, 0.5907, 0.4883],
+               [1.0000, 1.0000, 1.0000, 1.0000, 1.0000, 1.0000, 1.0000]),
+        (1.30, [1.0000, 1.0000, 0.9880, 0.9555, 0.9065, 0.8438, 0.7694],
+               [1.0000, 1.0000, 1.0000, 1.0000, 1.0000, 1.0000, 1.0000]),
+        (1.60, [1.0000, 1.0000, 1.0000, 1.0000, 1.0000, 0.9880, 0.9555],
+               [1.0000, 1.0000, 1.0000, 1.0000, 1.0000, 1.0000, 1.0000]),
+        (2.00, [1.0000, 1.0000, 1.0000, 1.0000, 1.0000, 1.0000, 1.0000],
+               [1.0000, 1.0000, 1.0000, 1.0000, 1.0000, 1.0000, 1.0000]),
+        (2.60, [1.0000, 1.0000, 1.0000, 1.0000, 1.0000, 1.0000, 1.0000],
+               [1.0000, 1.0000, 1.0000, 1.0000, 1.0000, 1.0000, 1.0000]),
+    ]
+
+    /// Cada pedaço gira e aparece como na tira do mockup, nos 9 instantes: 1,2 s na curva (0, 0, .58, 1), 0,1 s depois do
+    /// anterior, com a opacidade só no 1º quarto; antes da vez dele, no topo e apagado. Com 7 pedaços, acaba em 1,8 s.
+    @Test func entradaGiraComoATiraDoMockup() {
+        for quadro in tiraDoMockup {
+            for i in 0..<7 {
+                #expect(abs(EntradaDoAnel.giro(i, em: quadro.t) - quadro.giro[i]) < 1e-3, "giro do pedaço \(i) em \(quadro.t) s")
+                #expect(abs(EntradaDoAnel.opacidade(i, em: quadro.t) - quadro.opacidade[i]) < 1e-3,
+                        "opacidade do pedaço \(i) em \(quadro.t) s")
+            }
+        }
+        #expect(abs(EntradaDoAnel.fim(7) - 1.8) < 1e-9)
+    }
+
+    /// Quantos bytes diferem entre dois desenhos.
+    private func diferentes(_ a: [UInt8], _ b: [UInt8]) -> Int { zip(a, b).filter { $0 != $1 }.count + abs(a.count - b.count) }
+
+    /// A entrada começa só com o trilho (todo pedaço apagado no topo) e acaba no anel parado, pixel a pixel. O anel inteiro
+    /// (um pedaço só) aparece pronto, como no mockup, que não gira o círculo.
+    @Test func entradaComecaNoTrilhoEAcabaNoAnelParado() throws {
+        let brutos = [600.0, 300, 100]
+        #expect(try diferentes(rgbaDoAnel(brutos, instante: EntradaDoAnel.fim(3)), rgbaDoAnel(brutos)) == 0)
+        #expect(try diferentes(rgbaDoAnel(brutos, instante: 0), rgbaDoAnel([])) == 0)
+        #expect(try diferentes(rgbaDoAnel([1000], instante: 0), rgbaDoAnel([1000])) == 0)
+    }
+
+    /// O pedaço sai do topo e gira no sentido do relógio até o lugar dele, por cima do anterior. Com [500, 500], em 0,7 s
+    /// o 2º pedaço (que começou 0,1 s depois) fez 68,5% do giro: o meio dele está a 68,5% do começo dele no anel parado,
+    /// mais meio comprimento; em 90% da volta, onde ele assenta, ainda só há trilho.
+    @Test func pedacoGiraDoTopoNoSentidoDoRelogio() throws {
+        let ponta = 14 / c, comprimento = 0.5 - 2 * ponta
+        let giro = EntradaDoAnel.giro(1, em: 0.7)
+        #expect(abs(giro - 0.6846) < 1e-3)
+        let emEntrada = try anel([500, 500], instante: 0.7), parado = try anel([500, 500])
+        #expect(perto(emEntrada((0.5 + ponta) * giro + comprimento / 2, 100), g2))
+        #expect(perto(emEntrada(0.9, 100), trilho))
+        #expect(perto(parado(0.9, 100), g2))
+    }
+
+    /// Na subida da opacidade, o pedaço aparece inteiro, com o aro escondido atrás da ponta como no anel parado (o grupo do
+    /// mockup, com a opacidade no conjunto): em 0,09 s, o 1º pedaço está a ~45% e o 2º ainda não apareceu, e o pixel no
+    /// centro da ponta de trás, em cima do aro, é o do meio do pedaço.
+    @Test func pedacoSobeAOpacidadeInteiro() throws {
+        let t = 0.09, inicio = 14 / c * EntradaDoAnel.giro(0, em: t)
+        let emEntrada = try anel([500, 500], instante: t)
+        let meio = emEntrada(inicio + 0.25, 100), ponta = emEntrada(inicio, 100)
+        #expect(!perto(meio, trilho) && !perto(meio, g1), "o pedaço a meia opacidade: \(meio)")
+        #expect(perto(ponta, meio), "a ponta \(ponta) e o meio \(meio)")
+    }
+
+    /// O anel parado roda a entrada pelo instante em que ela começou: logo no começo, no meio do 1º pedaço, só o trilho na
+    /// placa. Sem a entrada, ou com Reduzir movimento, Pouca Energia ou calor, o anel aparece pronto (o `animaFundo`).
+    @Test(arguments: [(OpcoesDoAparelho(), true), (OpcoesDoAparelho(reduzirMovimento: true), false),
+                      (OpcoesDoAparelho(poucaEnergia: true), false), (OpcoesDoAparelho(calor: true), false)])
+    func anelParadoRodaAEntradaComOFundoAndando(_ opcoes: OpcoesDoAparelho, _ roda: Bool) throws {
+        func g1Em30PorCento(_ entrada: Date?) throws -> Bool {
+            let quadro = try pixels(AnelParado(pedacos: pedacos([600, 300, 100]), entrada: .constant(entrada))
+                .frame(width: 334, alignment: .leading).environment(\.opcoes, opcoes))
+            let angulo = 2 * Double.pi * 0.3
+            return perto(quadro.em(Int(167 + 100 * sin(angulo)), Int(128 - 100 * cos(angulo))), g1)
+        }
+        #expect(try g1Em30PorCento(.now) == !roda)
+        #expect(try g1Em30PorCento(nil))
     }
 }

@@ -30,13 +30,14 @@ test('a análise e os testes dela ficam no nível telas, que inclui o núcleo', 
     'app-ios/CusttaUITests/Analise/GraficosUITests.swift'), 'telas', 'o 2a: núcleo e análise juntos');
 });
 
-test('qualquer outro arquivo do app, o catálogo, os testes compartilhados e o workflow rodam tudo', () => {
+test('qualquer outro arquivo do app, o catálogo, os testes compartilhados, o workflow e os scripts que ele roda rodam tudo', () => {
   for (const arquivo of ['app-ios/Custta/Telas/ObraView.swift', 'app-ios/Custta/Identidade/Blocos.swift',
     'app-ios/Custta/Assets.xcassets/Esmeralda/Placa.colorset/Contents.json', 'app-ios/Custta/Falsos/VitrineDaAnalise.swift',
     'app-ios/CusttaUITests/LeituraNoVidroUITests.swift', 'app-ios/CusttaUITests/AuditoriaUITests.swift',
     'app-ios/CusttaUITests/Abrir.swift', 'app-ios/CusttaTests/BlocosTests.swift', 'app-ios/Custta.xcodeproj/project.pbxproj',
     'app-ios/Custta/AnaliseNova/X.swift', 'app-ios/CusttaUITests/AnaliseUITests.swift', 'app-ios/ExportOptions.plist',
-    'scripts/simulador-ios.mjs', '.github/workflows/app-ios.yml'])
+    'scripts/simulador-ios.mjs', 'scripts/portoes-app-ios.mjs', 'scripts/testes-repetidos.mjs', 'scripts/testes-refeitos.mjs',
+    '.github/workflows/app-ios.yml'])
     assert.equal(superficie(arquivo), 'tudo', arquivo);
   // Um arquivo só já sobe o PR inteiro.
   assert.equal(nivel('app-ios/Custta/Analise/ValeAPenaView.swift', 'app-ios/Custta/Telas/PrincipalView.swift'), 'tudo');
@@ -45,7 +46,7 @@ test('qualquer outro arquivo do app, o catálogo, os testes compartilhados e o w
 
 test('o que não dispara o workflow não muda o nível', () => {
   for (const arquivo of ['docs/plans/2026-11-24-app-nativo-etapa4-marco2.md', 'styles.css', 'app.js', 'package.json',
-    'tests/workflow.test.cjs', 'scripts/portoes-app-ios.mjs', 'scripts/icones-app-ios.mjs', 'ios/App/App/Info.plist',
+    'tests/workflow.test.cjs', 'tests/testes-repetidos.test.mjs', 'scripts/icones-app-ios.mjs', 'ios/App/App/Info.plist',
     '.github/workflows/test.yml', 'app-ios.md', 'tests/vetores.test.mjs'])
     assert.equal(superficie(arquivo), 'fora', arquivo);
   assert.equal(nivel('docs/plans/checklist.md', 'app-ios/Custta/Analise/Anel.swift'), 'telas');

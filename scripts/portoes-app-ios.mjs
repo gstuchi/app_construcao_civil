@@ -17,9 +17,11 @@ import { fileURLToPath } from 'node:url';
 
 export const NIVEIS = ['nucleo', 'telas', 'tudo'];
 
-/** Os caminhos que disparam o app-ios.yml (`on.pull_request.paths`); o tests/workflow.test.cjs confere que são os mesmos. */
+/** Os caminhos que disparam o app-ios.yml (`on.pull_request.paths`); o tests/portoes-app-ios.test.mjs confere que são os
+    mesmos. Os scripts que o workflow roda estão aqui e caem no nível tudo. */
 export const DISPARAM = ['app-ios/**', 'calc.js', 'dados.js', 'push.js', 'cadastro.js', 'teclado.js',
-  'scripts/vetores-calc.mjs', 'scripts/simulador-ios.mjs', 'tests/vetores/**', '.github/workflows/app-ios.yml'];
+  'scripts/vetores-calc.mjs', 'scripts/simulador-ios.mjs', 'scripts/portoes-app-ios.mjs', 'scripts/testes-repetidos.mjs',
+  'scripts/testes-refeitos.mjs', 'tests/vetores/**', '.github/workflows/app-ios.yml'];
 
 const dispara = arquivo => DISPARAM.some(c => c.endsWith('/**') ? arquivo.startsWith(c.slice(0, -2)) : arquivo === c);
 

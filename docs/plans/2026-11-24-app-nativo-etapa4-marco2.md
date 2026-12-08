@@ -11,6 +11,8 @@
 
 Este documento traz o **4a inteiro**, tarefa por tarefa, com o código provado. O 2a e o 2b vêm em tabela (seção "Depois do 4a"); as tarefas deles com código entram neste plano quando as fatias de cada um estiverem provadas.
 
+**Revisão de 08/12.** O 4a está na `main` desde 27/11 (#126); a parte dele fica como registro, com as linhas `arquivo:linha` da `acedc24`. O que mudou para o 2a e o 2b, conferido na `main` `e1e7436`, está no começo de "Depois do 4a": os portões do 2a, os tempos da CI e as restrições novas. As pendências abaixo dizem quais fecharam.
+
 **Architecture:** O que a tela mostra sai do `CusttaNucleo` (`simulacaoNaTela`), com teste próprio. Os campos moram no `PrincipalView`, para durarem enquanto o app está aberto (**desvio do spec**, que os põe na aba: só a aba escolhida fica montada, e na aba eles se perderiam a cada troca; tarefa 4. Daqui em diante, mexer nos campos toca um arquivo compartilhado e leva o PR ao nível `tudo`); a tela da aba e as peças dela moram em `Custta/Analise/`. As teclas do preço entram na área segura de baixo da tela da aba, e o `PrincipalView` só tira a cápsula enquanto elas estão abertas. Os testes da análise moram nas pastas `Analise` de `CusttaTests` e de `CusttaUITests`: é por elas que o filtro de portões da CI sabe o que é "tela nova".
 
 **Tech Stack:** SwiftUI no iOS 26 (Swift 6 estrito; Xcode 26.6 na CI), Swift Testing, XCTest e XCUITest, e o pacote `CusttaNucleo`. Na CI, Node (`node:test`) para o filtro de portões.
@@ -42,7 +44,7 @@ O PR #126 aplica estas tarefas, com quatro diferenças:
 | 6, depois da sonda | As marcas da faixa reprovaram (1,90:1 no escuro e 2,96:1 no claro). Das saídas do Croqui, a (c): a zona recortada em volta das marcas, sem cor nem token novo ("vai de c nas marcas"). |
 | 7, o apagar | Com o valor à vista, o apagar como primeira tecla limpa o campo ("apagar limpa o campo"). O 0 e o 00 como primeira tecla ficam como estão: ele não decidiu. |
 
-O 2c fica como o spec escreve: só se as fatias do 2b passarem de ~1.000 linhas.
+O 2c fica como o spec escreve: só se as fatias do 2b passarem de ~1.000 linhas. A pergunta de contar com ele desde já foi retirada pelo Prumo em 24/11.
 
 **Do Prumo, pequenas** (o Giovani pode mudar):
 
@@ -62,16 +64,18 @@ Nenhuma decisão deste plano passou pelo conselho: nenhuma muda a cara do app, a
 
 ## Pendências
 
+Revistas em 08/12, na `main` `e1e7436`.
+
 1. **0 e 00 como primeira tecla não fazem nada** quando há valor à vista (a digitação parte do zero). O Giovani decidiu só o apagar; o 0 e o 00 ficam como estão, sem regra nova, até ele decidir.
-2. **O toque no OK das teclas se perdeu uma vez no iOS 26.5 do Mac** (`testContrasteDoValeAPenaNosDoisTemas`, a cápsula não voltou em 5 s; 1 queda em 1 rodada). Parece o toque perdido da VM lenta; se repetir, a auditoria toca de novo enquanto as teclas estiverem à vista, como o `escolherObraDepoisDasTeclas`.
-3. **Obras e Ajustes usam 24 pt de folga embaixo**, a mesma que escondia a última linha do "Vale a pena?" (tarefa 13). O Verniz confirmou na `main` (`f6f0fef`): a última linha fica 26 pt atrás da cápsula, porque a rolagem só desconta a área do aparelho; a cápsula entra por `safeAreaBar` com `ignoresSafeArea(.bottom)` por fora (`PrincipalView`). Recomendação do Prumo: o conserto na raiz, num PR de fix próprio depois do 4a (ou em paralelo), que tira também o 98 da tarefa 13; não se conserta no 4a.
-4. **As diferenças para o mockup**, medidas pelo Verniz: o tracejado do empate (5 e 4 pt, 7 traços; no mockup, ~5,5 e 5, com 6: lá é um `border-left: 2px dashed`, sem medida escrita); o título na letra máxima quebra depois de "vale"; o − e o + usam a `Placa`; a seta da obra na letra máxima; o sair no canto da aba. E as das teclas: "00" no lugar da vírgula, letra do sistema, sem a sombra, o valor à vista com o cursor.
-5. **O que este plano não prova:** o laudo inteiro comparado palavra por palavra com o da `main` (a cápsula mudou em toda tela); o Pro Max (as rolagens das cenas novas foram medidas só no 18 Pro; o Forja mediu as da maior letra passando do ponto lá, de 25 a 83 pt, e as acerta num commit próprio no #126); o filtro de portões rodando na CI (os níveis `telas` e `nucleo` só rodam no botão ou no primeiro PR que não mexa em arquivo compartilhado).
-6. **As sondas S1, S2 e S4** (o arrasto nos meses, os toques no anel e o contraste das marcas dos gráficos na CI) dependem de código do 2a e do 2b, que ainda não existe. A S3 (as teclas e a lista "Obra" na VM do iOS 26) foi disparada num ramo `proto/` e não chegou a pegar máquina; o `ValeAPenaUITests` roda no iOS 26 pelo próprio #126.
+2. **Fechada pelo #132 (`078ab69` e `ef51dd0`).** O toque no OK das teclas que se perdia (`testContrasteDoValeAPenaNosDoisTemas`): o `tocar` de `AuditoriaDaAnaliseUITests.swift:57-84` espera o toque atrasado e repete o perdido, até 4 vezes.
+3. **Fechada pelo #131 e pelo #139.** A folga de baixo virou `.fimAcimaDaCapsula(ar:)` (`PrincipalView.swift:433-497`), e o 98 do "Vale a pena?" saiu: hoje ele usa `ar: 40` (`ValeAPenaView.swift:46`). Os Gráficos usam `ar: 48`, como as telas empurradas da obra (`ObraView.swift:198`).
+4. **As diferenças para o mockup**, medidas pelo Verniz: o tracejado do empate (5 e 4 pt, 7 traços; no mockup, ~5,5 e 5, com 6: lá é um `border-left: 2px dashed`, sem medida escrita); o título na letra máxima quebra depois de "vale"; o − e o + usam a `Placa`; a seta da obra na letra máxima; o sair no canto da aba. E as das teclas: "00" no lugar da vírgula, letra do sistema, sem a sombra, o valor à vista com o cursor. Registro do 4a; não reconferido em 08/12.
+5. **O que este plano não prova:** o laudo inteiro comparado palavra por palavra com o da `main` (a cápsula mudou em toda tela); o Pro Max (as rolagens das cenas novas foram medidas só no 18 Pro; o Forja mediu as da maior letra passando do ponto lá, de 25 a 83 pt, e as acerta num commit próprio no #126); o filtro de portões rodando na CI (os níveis `telas` e `nucleo` só rodam no botão ou no primeiro PR que não mexa em arquivo compartilhado). **Em 08/12:** o laudo inteiro comparado e o Pro Max fecharam no #126, com 24 de 24 nos dois iPhones (corpo do PR). Segue aberto o filtro de portões rodando na CI: desde 24/11, nenhum run de PR pulou o job `app`. O 2a é o primeiro candidato ao `telas`.
+6. **As sondas S1, S2 e S4** (o arrasto nos meses, os toques no anel e o contraste das marcas dos gráficos na CI) dependem de código do 2a e do 2b, que ainda não existe; em 08/12, nenhuma rodou. A S3 fechou em parte: a troca da cápsula pelas teclas roda no iOS 26 da CI desde o #126; o `Menu` "Obra" na letra máxima segue sem prova na CI (seção das sondas).
 
 7. **Os menores da revisão das tarefas 18 a 20** estão fechados: a fala do campo limpo (tarefa 21), a cena com a venda abaixo do banco (tarefa 22) e as mutações do custo e do empate no laudo pela forma (Prova da tarefa 20).
 
-8. **A auditoria da maior letra passa mesmo sem achar o teclado** (ponto cego, visto na prova do Forja, `6254c52` no #126); o contraste pega. Fica anotado; não se conserta no 4a.
+8. **A auditoria da maior letra passa mesmo sem achar o teclado** (ponto cego, visto na prova do Forja, `6254c52` no #126); o contraste pega. Fica anotado; não se conserta no 4a. Registro do 4a; não reconferido em 08/12.
 
 ## PR 4a: "Vale a pena?"
 
@@ -5117,11 +5121,73 @@ index be00419..9a9c489 100644
 
 ## Depois do 4a
 
-As tabelas abaixo são o esqueleto de 23/11, revisto por um revisor independente. As linhas de produção são estimativa, sem medida. Cada tarefa vira commit provado, no iOS 27 e no 26.5 do Mac, antes de entrar neste plano com o código.
+**Estado em 08/12.** O 4a está na `main` desde 27/11 (#126). Em volta dele vieram a estabilização da CI (o #128, que entrou um dia antes, e do #129 ao #160, fora os 6 do dependabot) e o Tarefas (#141), e nenhuma fatia do 2a ou do 2b foi feita. As tabelas abaixo são o esqueleto de 23/11, revisto em 08/12 contra a `main` `e1e7436`. As linhas de produção seguem como estimativa. Cada tarefa vira commit provado, no iOS 27 e no 26.5 do Mac, antes de entrar neste plano com o código. As fatias saem da `main` do dia; o clone das fatias do 4a fica como registro.
+
+### O que mudou na `main` e vale para o 2a e o 2b
+
+**Portões do 2a.** O 2a pode rodar no nível `telas`: 5 jobs de macOS (`nucleo`, `unidade`, `app-etapa4`, `laudo-etapa4` e `auditoria-etapa4`), mais o `portoes` no Ubuntu. Para isso valem três condições. Se uma falhar, o PR roda `tudo`, com 14 jobs de macOS.
+
+1. **Os testes de tela novos entram como `extension` das 4 classes que já existem em `CusttaUITests/Analise`** (`AnaliseUITests`, `ValeAPenaUITests`, `LeituraDaAnaliseUITests` e `AuditoriaDaAnaliseUITests`), em arquivos novos da pasta.
+   - **Por que não uma classe nova.** Ela teria de entrar no `-only-testing` de um job da etapa 4 e no `-skip-testing` do `app` (`tests/workflow.test.cjs:314-321`). Isso é mexer no `app-ios.yml`, que dá `tudo` (`scripts/portoes-app-ios.mjs:21-22` e `:38`). O teste do filtro usa um `GraficosUITests` como exemplo de `telas` (`tests/portoes-app-ios.test.mjs:29-30`), mas confere só o caminho, não a edição do yml que vem junto.
+   - **A `extension` tem precedente que roda na CI.** `CusttaUITests/FolhaDoOrcamentoUITests.swift:10` é `extension OrcamentoUITests`, com 20 testes. O `testDefinirPorTotal` (`:104`) passou no `app-etapa3` do run 47935517682. Os métodos são da classe: rodam no job dela e são pulados com ela no `app` (o `OrcamentoUITests` em `app-ios.yml:200`; as 4 classes da análise em `:207-210`).
+   - **A guarda só vê `final class X: XCTestCase` em arquivo direto na pasta** (`tests/workflow.test.cjs:316-318`).
+     - Escapam dela, sem aviso: a classe sem `final`, com `@available` na frente, com espaço antes dos dois-pontos, herdando de uma base intermediária ou numa subpasta (o filtro aceita subpasta, `scripts/portoes-app-ios.mjs:29`).
+     - Num PR `telas`, uma classe dessas não roda em job nenhum.
+     - Por isso, sempre `extension` de uma das 4 classes, em arquivo direto na pasta.
+   - **O `tocar` é método `private` da `AuditoriaDaAnaliseUITests`** (`:67`), com o rótulo do log fixo em "teclas do preço" (`:71`).
+     - Tirar o `private` só o abre para as extensions dessa classe.
+     - Para os toques do anel, ele vai para uma `extension XCTestCase` num arquivo novo da pasta, com o rótulo como parâmetro e a conferência depois do toque (ver "Toque na VM lenta").
+2. **Nenhum arquivo compartilhado.** Fora das pastas `Analise` e do núcleo, tudo dá `tudo` (`scripts/portoes-app-ios.mjs:29` e `:37-38`; exemplos em `tests/portoes-app-ios.test.mjs:33-40`). Isso inclui:
+   - os dados falsos;
+   - os tokens (o `Paleta.swift` e o catálogo);
+   - as peças de `Identidade/`, o `Abrir.swift` e o `LaudoDeContraste.swift`;
+   - as exceções do laudo (`LeituraNoVidroUITests.swift:77`) e da auditoria (o `switch` de `AuditoriaUITests.swift:84-119`);
+   - uma folha nova no `PrincipalView`;
+   - o `app-ios.yml`.
+
+   O que as 9 tarefas do 2a pedem cabe na pasta (notas abaixo). O único candidato a arquivo compartilhado é a cor do trilho do anel, que foi ao conselho de 08/12.
+3. **O `laudo-etapa4` cabe no teto de 60 min** (`app-ios.yml:949`).
+   - Hoje são os 4 testes do laudo do 4a. No run 47935517682, o job levou 35 min: 21,1 min de testes (8,6 + 4,3 + 4,1 + 4,1) e ~14 de preparo.
+   - Desde 01/12, ele levou de 20 a 37 min. O mais lento, 37,2 min, teve 21,6 min de testes (job 144934315372).
+   - Um laudo do anel do tamanho do do 4a (~21 min) leva o job a ~55-59 min, rente ao teto.
+   - Os jobs da etapa 4 só rodam suítes inteiras (`tests/workflow.test.cjs:291-294`), então não dá para repartir o laudo por método. Subir o teto ou criar job é mexer no yml.
+
+**Tempos da CI** (os 26 runs de PR com a última tentativa iniciada desde 01/12; 3 deles criados em 30/11):
+- **`tudo`:** de 118 a 135 min nos 6 runs verdes na 1ª tentativa com os 14 jobs de hoje. Os 2 de antes do `app-etapa3-d`, com 13 jobs, levaram 101 e 122.
+  - Dos 22 verdes, 14 precisaram de nova tentativa. Nos 12 desses criados desde 01/12, do push ao verde foram de 2,9 a 18,5 h, com mediana de 3,5 h. Nos 22 verdes, a mediana foi de 3,1 h; os 8 que passaram na 1ª tentativa levaram de 1,7 a 2,25 h.
+  - Em 8 dos 26 runs, algum job não pegou máquina macOS ("not acquired by Runner").
+- **Jobs da etapa 4, nas execuções verdes:** `app-etapa4` de 14 a 29 min, `auditoria-etapa4` de 19 a 30 e `laudo-etapa4` de 20 a 37. O teto é 60 em cada.
+- **`telas`:** nunca rodou num PR. A estimativa é de ~45 a 60 min por push, com os 5 jobs juntos.
+- **Sem rede de segurança:** os jobs da etapa 4 não têm a 2ª rodada do fim (só o `auditoria` tem) nem a repetição do teste que cai (só o `app-etapa3-b`, por decisão do Giovani de 02/12). Um teste novo instável derruba o run.
+
+**Restrições novas** (conferidas na `e1e7436`):
+- **Folga de baixo** (era a pendência 3).
+  - Usar `.fimAcimaDaCapsula(ar: 48)`, como as telas empurradas da obra (`ObraView.swift:198`). A variante de `LazyVStack` (`fimDaPilhaAcimaDaCapsula` com `espacoDoFimDaPilha`, `PrincipalView.swift:456-497`) é a do Orçamento (`OrcamentoView.swift:79` e `:83`) e fica fora do 2a (ver a regra seguinte).
+  - O teste de folga da raiz (`FolgaDaCapsulaUITests`, com o `conferir` privado em `:65`) só roda no nível `tudo`. No 2a, a folga dos Gráficos se confere num teste da pasta `Analise`.
+- **Nada de `LazyVStack`.** A guarda das pilhas preguiçosas (`RolagemNaMaiorLetraUITests`) é escrita tela a tela e só roda no `app-etapa3-d` (`tests/workflow.test.cjs:311-312`), do nível `tudo`. A lista de 14 tópicos fica numa pilha comum (S2).
+- **Rolagem fixa do laudo** pelo `rolagemFixaSoComOArgumento()` (`Componentes.swift:428`), como no "Vale a pena?". Se uma cena abrir a folha do tópico sobre os Gráficos com `-custta.rolagem`, a tela de baixo usa a `rolagemFixaSemFolha()` (`:439`), como o Orçamento (`OrcamentoView.swift:86`): com o gancho também embaixo da folha, a VM do iOS 26 já travou a thread principal de 14 a 21 s (`Componentes.swift:432-438`).
+- **Auditoria pelo `auditar`** (`AuditoriaUITests.swift:37`, com `soEm:`). Ele traz as duas leituras do iOS 26 e a nova tentativa no -56 (`SegundaLeituraDaAuditoria.swift`).
+- **Laudo.**
+  - A `Cena` virou `CenaDoLaudo` (`LeituraNoVidroUITests.swift:21-46`), sem `aba`.
+  - As marcas se conferem pela forma, e não pela contagem. O modelo é `LeituraDaAnaliseUITests.swift:97-152` (tarefa 20 do 4a).
+  - O portão das marcas é 3,0:1 (`LeituraNoVidroUITests.swift:58`).
+- **Toque na VM lenta.**
+  - O `tocar` da análise (#132: `078ab69` e `ef51dd0`; `AuditoriaDaAnaliseUITests.swift:57-84`) toca até 4 vezes e confere, antes de cada repetição, se o efeito já veio.
+  - No anel, o 2º toque solta o pedaço, e um toque já chegou 17 s atrasado (`:58-59`). Se o atraso passar da espera, ele cai depois da repetição e solta o pedaço.
+  - Por isso, a repetição confere também depois (tarefa 5 e S2).
+- **Abrir pelo `abrirApp`** (`Abrir.swift:7`), que espera a 1ª abertura atrasada (#137).
+- **Datas.** A CI roda em UTC, e a vitrine conta os dias a partir de hoje (`ObraUITests.swift:97-108`, #159).
+- **Peças para reusar sem tocar arquivo compartilhado:**
+  - `LeitorDaLetra`, `BarraDaObra` e `TituloDaBarraDaObra`, agora internos (`ObraView.swift:434-468`);
+  - `abasDaCapsula` (`Abrir.swift:149`);
+  - `BlocoDeVidro(recuoVertical:)`;
+  - `marcasApagadas`.
+- **Tempo dos jobs.** No 2a, ele vai no corpo do PR. Anotar no `app-ios.yml`, como pedem os comentários (`:898`, `:948` e `:1000`), dá `tudo`; quem anota é o PR que fecha o marco. O `unidade` só roda em `nucleo` e `telas` (`:829-831`): o tempo dele só o 2a mede, e o PR que fecha o marco o copia para o `:831`.
+- **Linhas `arquivo:linha`.** As do levantamento de 23/11 andaram, e as do 4a, neste plano, são da `acedc24`. O texto do 2a e do 2b sai das fatias, com as linhas do dia.
 
 ### PR 2a: Gráficos, a tela e o anel
 
-**Risco único:** o anel desenhado pelo app (entrada, toque, acessibilidade feita à mão). **Portões:** telas novas (5 jobs de macOS, mais o `portoes` no Ubuntu; tempo ainda não medido), desde que o PR só mexa no núcleo, em `Custta/Analise/` e nas pastas `Analise` dos testes (tarefas 11 e 16 do 4a); um arquivo compartilhado a mais, e roda tudo. **Escondido:** a tela só abre pelo Debug. **Spec:** ~700 a 900 linhas.
+**Risco único:** o anel desenhado pelo app (entrada, toque, acessibilidade feita à mão). **Portões:** `telas`, com as três condições acima (~45 a 60 min por push, sem medida). **Escondido:** a tela só abre pelo Debug. **Spec:** ~700 a 900 linhas.
 
 | # | Tarefa | Produção (est.) |
 |---|---|---|
@@ -5137,9 +5203,18 @@ As tabelas abaixo são o esqueleto de 23/11, revisto por um revisor independente
 
 Soma: ~840. Perto do teto. Se as fatias passarem de ~1.000, a lista (tarefa 6) vira um PR seguinte, com a decisão dele.
 
-### PR 2b: evolução e gasto por mês (fecha o marco)
+**Notas de 08/12 para as tarefas:**
+- **2 e 3:** a cor do trilho do anel ficou em aberto e foi ao conselho de 08/12.
+- **3:** medir as marcas do anel no Mac já aqui, antes da S4. A barra de tópicos, com as mesmas cores, tira pior nota 3,60:1 na CI (claro, vidro transparente), sobre a placa forte. O anel fica sobre a placa comum e o trilho, um fundo menos favorável.
+- **5:** o `tocar` não serve como está (ver "Toque na VM lenta").
+- **6:** a linha abre a folha do tópico por `folhas.aberta = .topico(obraId:topicoId:)`, como `OrcamentoView.swift:105`. Nada fora da pasta.
+- **7:** o `DestinoDaAnalise` (`Analise/TelaDaAnalise.swift:34-41`) troca a tela provisória pela de verdade, e a rota sai pelo `caminho` que ele já recebe. O título pequeno usa o `LeitorDaLetra` sem mexer no `ObraView`. Os dados `analise` cobrem os estados (`v1`, `a2`, `a3`, `a5` e `a6`). O `a6` tem uma diferença conhecida para o mockup: o "Outros" vai no fim, e não como 4ª cor. O lado a lado a registra.
+- **8:** os testes entram como `extension` (condição 1), e o laudo do anel tem de caber no `laudo-etapa4` (condição 3). No fim do PR, o laudo inteiro no Pro Max, no Mac (spec `:292`), e, no corpo do PR, o tempo de cada job, o `unidade` inclusive.
+- **9:** o checklist (`docs/plans/2026-10-29-app-nativo-etapa4-checklist-aparelho.md`, seção "Marco 2", `:91`) não dispara o workflow.
 
-**Risco único:** o gesto de arrastar nos meses, numa tela que rola. **Portões:** tudo. **Escondido:** sem o "Exportar PDF"; nenhuma porta. **Spec:** ~850 a 1.000 linhas; acima disso, a evolução vira um 2c.
+### PR 2b: evolução e gasto por mês (fecha o marco, se não houver 2c)
+
+**Risco único:** o gesto de arrastar nos meses, numa tela que rola. **Portões:** `tudo`, sempre, porque é o PR que fecha o marco (spec `:288`). São ~2 h por push, mais a nova tentativa. **Escondido:** sem o "Exportar PDF"; nenhuma porta. **Spec:** ~850 a 1.000 linhas; acima disso, a evolução vira um 2c.
 
 | # | Tarefa | Produção (est.) |
 |---|---|---|
@@ -5153,7 +5228,12 @@ Soma: ~840. Perto do teto. Se as fatias passarem de ~1.000, a lista (tarefa 6) v
 | 8 | A barra empilhada da obra abre os Gráficos, com "Gráficos ›" (junta num lugar só a acessibilidade do bloco: untangle 11) | ~40 |
 | 9 | Testes, laudo com as marcas, auditoria, laudo inteiro comparado, checklist do marco 2, tag `etapa4-marco-2` | teste |
 
-Soma: ~840 a 1.000. **No limite do 2c.** O spec diz que, se o 2b passar de ~1.000, a evolução vira um 2c, que fecha o marco (`:280`); quem decide é a medida das fatias. A minha estimativa aponta para o limite, e por isso levo a ele a pergunta desde já. Nesse corte, o 2b fica com a base, o gasto por mês, o gesto e o VoiceOver (tarefas 1, 2, 3, 5, 6 e 7), e o 2c traz a evolução. **Leitura minha, que o spec não escreve:** a porta da obra (tarefa 8) iria com o 2c, pela regra do "escondido por ausência" (a porta entra no PR que completa o destino). Custa uma rodada inteira da CI a mais.
+Soma: ~840 a 1.000. **No limite do 2c.** O spec diz que, se o 2b passar de ~1.000, a evolução vira um 2c, que fecha o marco (`:280`); quem decide é a medida das fatias. Em 24/11, a pergunta de contar com o 2c desde já foi retirada pelo Prumo, e vale o spec (cabeçalho, "Decisões"). Nesse corte, o 2b fica com a base, o gasto por mês, o gesto e o VoiceOver (tarefas 1, 2, 3, 5, 6 e 7), e o 2c traz a evolução. **Leitura minha, que o spec não escreve:** a porta da obra (tarefa 8) iria com o 2c, pela regra do "escondido por ausência" (a porta entra no PR que completa o destino). Custa uma rodada inteira da CI a mais.
+
+**Notas de 08/12 para as tarefas:**
+- **2:** a guarda Node barra o `draw(Text`, e não o `Canvas`. O app já usa `Canvas` em 5 lugares: `Aurora.swift:153`, `Globo.swift:116` e `:145`, `LogoEscrito.swift:90` e `PecasDoOrcamento.swift:75`. A guarda ainda não existe.
+- **5:** o ajudante de arrasto horizontal é novo. Hoje só há o `arrastarParaApagar` (`Abrir.swift:113-144`), que repete o arrasto perdido.
+- **8:** inverte três linhas: `ObraUITests.swift:197-198` ("sem toque (a porta para os Gráficos chega com eles)"), `:218` ("o bloco não é botão") e a `:25` do checklist ("A barra não abre nada neste build").
 
 ### Sondas na CI do iOS 26, antes das tarefas que dependem da VM lenta
 
@@ -5162,11 +5242,12 @@ Cada uma num ramo `proto/`, num run só com o job dela (`gh workflow run app-ios
 | Sonda | Para qual tarefa | O que prova |
 |---|---|---|
 | S1 | 2b, tarefa 5 | O arrasto horizontal num gráfico dentro de uma tela que rola: a tela rola quando o dedo começa no gráfico, e o voltar pela borda segue funcionando |
-| S2 | 2a, tarefas 5 e 6 | Dois toques espaçados no anel (escolher e soltar) na VM lenta; a lista de 14 tópicos na letra máxima sem `LazyVStack` (o laço de layout do iOS 26) |
-| S3 | 4a, tarefas 4 e 9 | A troca da cápsula pelas teclas na aba e o `Menu` dentro do vidro, na letra máxima |
-| S4 | 2a e 2b, laudo | As marcas sobre a placa fraca no laudo da CI: o mockup mediu 3,04:1 no pior caso (o verde-água no claro), com folga de 0,04. No marco 1, a CI mediu 0,4 abaixo do Pro Max num texto (o nome da obra no claro: 4,40 contra 4,80); para marca de gráfico não há medida. Se ficar abaixo de 3:1, é cor ou placa, e aí é decisão dele com o Croqui |
+| S2 | 2a, tarefas 5 e 6 | Dois toques espaçados no anel (escolher e soltar) na VM lenta, também com o toque atrasado; a lista de 14 tópicos na letra máxima sem `LazyVStack` (o laço de layout do iOS 26) |
+| S3 | 4a, tarefas 4 e 9 | Em parte: a troca da cápsula pelas teclas roda no iOS 26 da CI desde o #126 (`ValeAPenaUITests`). Falta o `Menu` "Obra" dentro do vidro na letra máxima, que nenhum teste da CI abre; pode ir no 2a como `extension ValeAPenaUITests` |
+| S4 | 2a e 2b, laudo | As marcas sobre a placa fraca no laudo da CI: o mockup mediu 3,04:1 no pior caso (o verde-água no claro), com folga de 0,04. No marco 1, a CI mediu 0,4 abaixo do Pro Max num texto (o nome da obra no claro: 4,40 contra 4,80). O 1º dado de marca de gráfico: a barra de tópicos, sobre a placa forte, tira 3,60:1 no claro transparente, 3,68 no claro fosco, 4,55 e 4,78 no escuro (run 47935517682). Se ficar abaixo de 3:1, é cor ou placa, e aí é decisão dele com o Croqui |
 
 ### Para o PR que fecha o marco
 
 - Rodar o workflow inteiro pelo botão (`nivel: tudo`) se o filtro não der `tudo` sozinho, o laudo inteiro comparado com o do commit anterior e o laudo no Pro Max.
+- Anotar no `app-ios.yml` o tempo dos jobs da etapa 4, como pedem os comentários de `:898`, `:948` e `:1000`, e o do `unidade` medido no 2a (`:831`).
 - A tag `etapa4-marco-2` no merge, e o TestFlight com o OK do Giovani.

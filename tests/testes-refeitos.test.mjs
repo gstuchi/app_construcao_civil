@@ -284,9 +284,13 @@ test('conferir falha fechado: o desfecho, o log ou o xcresult de uma rodada que 
 });
 
 // A 2ª rodada do job auditoria do #157 (run 47896395540, t1, 07/12, Xcode 26.6 da CI): o runner não inicializou, e nenhum
-// teste rodou. O log é o fim do da rodada, sem o build, sem uma linha do objc e sem o carimbo de hora do GitHub; a árvore é a
-// do `xcresulttool get test-results tests` do artefato, sem os aparelhos. O Xcode põe a falha num caso da suíte "System
-// Failures", que não é teste e que o log não tem; o texto dela é o do banco do xcresult, sem lugar no código.
+// teste rodou. O Xcode põe a falha num caso da suíte "System Failures", que não é teste e que o log não tem.
+// - O log é o fim do log da rodada, sem o build, sem uma linha do objc e sem o carimbo de hora do GitHub.
+// - A árvore é a do `xcresulttool get test-results tests` do Mac (Xcode 27.2) sobre o artefato, sem os aparelhos e sem o
+//   testPlanConfigurations, que a guarda não lê. Neste nó, ela vale para a CI: o erro da CI já trazia o caso como
+//   "System Failures/CusttaUITests-Runner (254) encountered an error", e o texto da falha é o `compactDescription` do banco
+//   do xcresult, que o 26.6 só prefixa com "Arquivo.swift:N: " quando a falha tem lugar no código (como a queda da 1ª
+//   rodada), e esta não tem.
 const LOG_RUNNER = [
   '2026-12-07 20:43:27.345121+0000 CusttaUITests-Runner[254:266588] [Default] Running tests...',
   '2026-12-07 20:44:32.682886+0000 CusttaUITests-Runner[254:266588] [Default] Failed to initialize for UI testing: Error Domain=XCTDaemonErrorDomain ' +

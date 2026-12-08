@@ -111,6 +111,10 @@ test('o resumo final do XCTest: o número de testes executados na suíte de cima
   assert.equal(executadosNoResumo(LOG_T2), 4);
   assert.equal(executadosNoResumo(logDe('SUCCEEDED', VERDES[0])), 1);
   assert.equal(executadosNoResumo(logDe('SUCCEEDED')), 0);
+  // Com um teste pulado, o resumo traz "with 1 test skipped" antes das quedas, e o pulado conta nos executados (job app do
+  // #156, run 47567613812, 05/12, com o CruzadoUITests pulado).
+  assert.equal(executadosNoResumo("Test Suite 'Selected tests' passed at 2026-12-05 22:19:56.287.\n" +
+    '\t Executed 103 tests, with 1 test skipped and 0 failures (0 unexpected) in 3175.983 (3176.174) seconds\n'), 103);
   // As suítes de dentro (a classe, o pacote) não contam; sem o resumo da de cima, a rodada não terminou.
   assert.equal(executadosNoResumo(LOG_T2.replace(/^Test Suite 'Selected tests' (?:passed|failed) at .*\n.*\n/m, '')), null);
   assert.equal(executadosNoResumo(''), null);

@@ -94,9 +94,18 @@ final class ObraUITests: XCTestCase {
         aVencer.tap()
         XCTAssertTrue(app.elemento("gasto-g039").waitForExistence(timeout: 5), "aberto, mostra o próximo vencimento")
         XCTAssertEqual(aVencer.value as? String, "aberto")
-        // Aberto, as linhas ficam juntas como no cartão do mês: entre dois gastos do mesmo mês, só a linha fina.
-        let porcelanato = app.elemento("gasto-g032"), tinta = app.elemento("gasto-g045")
-        XCTAssertLessThan(abs(tinta.frame.minY - porcelanato.frame.maxY), 1, "o vão entre os gastos é o do cartão do mês")
+        // Aberto, as linhas ficam juntas como no cartão do mês: entre dois gastos do mesmo mês, só a linha fina. A vitrine
+        // conta os dias a partir de hoje, no fuso do aparelho: o Porcelanato (g032) vence em hoje+24, e a Tinta (g045), em
+        // hoje+25. No dia em que hoje+24 é o último do mês (07/12/2026 na CI, que roda em UTC), a Tinta abre o mês seguinte,
+        // com o cabeçalho dele entre os dois. Nesse dia, o par é o das Janelas (g039, hoje+3) com o Porcelanato, que ficam
+        // no mesmo mês e sem gasto a vencer entre eles.
+        let calendario = Calendar(identifier: .gregorian)
+        let mes = { (dias: Int) in
+            calendario.dateComponents([.year, .month], from: calendario.date(byAdding: .day, value: dias, to: .now) ?? .now)
+        }
+        let (acima, abaixo) = mes(24) == mes(25) ? ("gasto-g032", "gasto-g045") : ("gasto-g039", "gasto-g032")
+        XCTAssertLessThan(abs(app.elemento(abaixo).frame.minY - app.elemento(acima).frame.maxY), 1,
+                          "o vão entre \(acima) e \(abaixo) é o do cartão do mês")
         app.rolarAte(aVencer)
         aVencer.tap()
         XCTAssertTrue(app.elemento("gasto-g039").waitForNonExistence(timeout: 5), "fechado de novo, as parcelas somem")

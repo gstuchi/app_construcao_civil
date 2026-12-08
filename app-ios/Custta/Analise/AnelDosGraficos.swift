@@ -371,8 +371,9 @@ func partesDoTotalCurto(_ texto: String) -> (sinal: String, resto: String)? {
 }
 
 /// O dinheiro do meio do anel no número mono do bloco (22 pt; 40 na letra máxima): o total curto, ou o valor do pedaço
-/// escolhido; na leitura da letra de acessibilidade, no número grande (o `num grande` do mockup, parte1.js:384). O R$ menor, na linha do número, como o `textoMono` do `ValorEmDinheiro`, e o resto inteiro no tamanho
-/// do número. Numa linha, encolhe até o R$ chegar a 11 pt, como o dinheiro do app (a guarda de texto cortado o aceita).
+/// escolhido; na leitura da letra de acessibilidade, no número grande (o `num grande` do mockup, parte1.js:384). O R$
+/// menor, na linha do número, como o `textoMono` do `ValorEmDinheiro`, e o resto inteiro no tamanho do número. Numa linha,
+/// encolhe até o R$ chegar a 11 pt, como o dinheiro do app (a guarda de texto cortado o aceita).
 private struct ValorDoMeioDoAnel: View {
     let texto: String
     var tamanho = TamanhoDoNumero.bloco

@@ -197,12 +197,14 @@ extension XCUIApplication {
 
     /// O iOS 27 do simulador oferece uma senha forte ao focar um campo de senha nova (.newPassword), mesmo com o
     /// app sem domínio associado: a folha "Use Strong Password?" toma o lugar do teclado e engole a digitação.
-    /// Quando ela aparece (até 2 s), é fechada; no iOS 26 da CI ela pode não aparecer. A folha é de outro processo,
-    /// que o XCUITest não espera assentar: tocado na animação de entrada, o xmark perde o toque e a folha fica
-    /// (cada tecla troca então o caractere do campo). Por isso o toque se repete até a folha sair.
+    /// Quando ela aparece (até 5 s), é fechada; no iOS 26 da CI ela pode não aparecer. Na 1ª rodada depois de ligar
+    /// o simulador, ela vem 2,7 a 3,7 s depois do toque no campo, e a espera de 2 s deixou passar a mais lenta (o
+    /// campo ficou com um "•" só, na revisão dos opcionais, 05/12): 5 s, como no `recusarGuardarSenha`. A folha é de
+    /// outro processo, que o XCUITest não espera assentar: tocado na animação de entrada, o xmark perde o toque e a
+    /// folha fica (cada tecla troca então o caractere do campo). Por isso o toque se repete até a folha sair.
     func recusarSenhaForte() {
         let oferta = buttons["GenerateStrongPasswordButton"]
-        guard oferta.waitForExistence(timeout: 2) else { return }
+        guard oferta.waitForExistence(timeout: 5) else { return }
         for _ in 1...3 where oferta.exists {
             buttons["xmark"].tap()
             _ = oferta.waitForNonExistence(timeout: 1.5)

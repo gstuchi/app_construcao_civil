@@ -21,12 +21,13 @@ struct AnelDosGraficosTests {
         return pedacosDoAnel(gastoPorTopico(estado.obras[0]))
     }
 
-    /// Os pixels RGBA (pré-multiplicados) do anel numa caixa de 240 pt, no escuro, a 3x; no instante `instante` da entrada,
-    /// ou parado.
-    private func rgbaDoAnel(_ brutos: [Double], apagadas: Bool = false, instante: Double? = nil) throws -> [UInt8] {
-        let conteudo = AnelDePedacos(pedacos: pedacos(brutos), instante: instante).frame(width: 240, height: 240)
-            .environment(\.marcasApagadas, apagadas)
-        let r = ImageRenderer(content: conteudo.environment(\.paleta, Paleta()).environment(\.colorScheme, .dark))
+    /// Os pixels RGBA (pré-multiplicados) do anel numa caixa de 240 pt, no escuro (ou no `tema`), a 3x; no instante
+    /// `instante` da entrada, ou parado; com o pedaço `escolhido` pelo toque, ou sem.
+    private func rgbaDoAnel(_ brutos: [Double], apagadas: Bool = false, instante: Double? = nil, escolhido: Int? = nil,
+                            tema: ColorScheme = .dark) throws -> [UInt8] {
+        let conteudo = AnelDePedacos(pedacos: pedacos(brutos), instante: instante, escolhido: escolhido)
+            .frame(width: 240, height: 240).environment(\.marcasApagadas, apagadas)
+        let r = ImageRenderer(content: conteudo.environment(\.paleta, Paleta()).environment(\.colorScheme, tema))
         r.scale = 3
         let imagem = try #require(r.cgImage)
         let (w, h) = (imagem.width, imagem.height)
@@ -42,8 +43,9 @@ struct AnelDosGraficosTests {
 
     /// Os pixels do anel (como o `rgbaDoAnel`) pelo ponto do anel: a fração da volta (a partir do topo, no sentido do
     /// relógio) e o raio, em pontos.
-    private func anel(_ brutos: [Double], apagadas: Bool = false, instante: Double? = nil) throws -> (Double, Double) -> [Int] {
-        let copia = try rgbaDoAnel(brutos, apagadas: apagadas, instante: instante), w = 720
+    private func anel(_ brutos: [Double], apagadas: Bool = false, instante: Double? = nil, escolhido: Int? = nil,
+                      tema: ColorScheme = .dark) throws -> (Double, Double) -> [Int] {
+        let copia = try rgbaDoAnel(brutos, apagadas: apagadas, instante: instante, escolhido: escolhido, tema: tema), w = 720
         return { fracao, raio in
             let angulo = -Double.pi / 2 + 2 * Double.pi * fracao
             let x = Int(((120 + raio * cos(angulo)) * 3).rounded(.down)), y = Int(((120 + raio * sin(angulo)) * 3).rounded(.down))
@@ -296,5 +298,135 @@ struct AnelDosGraficosTests {
         }
         #expect(try g1Em30PorCento(.now) == !roda)
         #expect(try g1Em30PorCento(nil))
+    }
+
+    // MARK: O toque C (tarefa 5)
+
+    /// Uma obra de 8 tópicos: 6 pedaços com cor e o "Outros" com os 2 menores, como a Casa Alphaville (14 tópicos).
+    private let oito: [Double] = [400, 200, 100, 90, 80, 70, 30, 30]
+
+    /// O meio do arco de cada pedaço, em fração da volta.
+    private func meios(_ brutos: [Double]) -> [Double] {
+        arcosDoAnel(pedacos(brutos), circunferencia: c).map { ($0.inicio + $0.fim) / 2 }
+    }
+
+    /// As cores dos 7 pedaços no catálogo (os `--cor` do mockup), no escuro e no claro.
+    private let cheios: [ColorScheme: [[Int]]] = [
+        .dark: [[0x19, 0x9E, 0x70], [0x39, 0x87, 0xE5], [0xD5, 0x51, 0x81], [0x90, 0x85, 0xE9], [0xD9, 0x59, 0x26], [0x14, 0xA3, 0xC7],
+                [0x8F, 0xA8, 0x9C]],
+        .light: [[0x10, 0x97, 0x6A], [0x2A, 0x78, 0xD6], [0xD1, 0x4F, 0x86], [0x62, 0x50, 0xD6], [0xDC, 0x5A, 0x1E], [0x0C, 0x86, 0xA4],
+                 [0x5E, 0x7A, 0x6E]],
+    ]
+
+    /// Os pedaços com o 2º escolhido no mockup (parte1.html, quadro "graf-anel-toque", a Estrutura escolhida), lidos no
+    /// Chromium: o `stroke` computado de cada `.seg`, no escuro e, depois da transição de 0,2 s, no claro. Os outros apagam
+    /// pela cor: 26% da cor deles e 74% do `AnelApagado` (`color-mix(in srgb, …)`, parte1.css:268). Nil no escolhido.
+    private let apagadosDoMockup: [ColorScheme: [[Int]?]] = [
+        .dark: [[20, 77, 59], nil, [69, 57, 63], [51, 71, 90], [70, 59, 39], [19, 79, 81], [50, 80, 70]],
+        .light: [[167, 212, 196], nil, [217, 194, 203], [188, 194, 224], [220, 197, 176], [166, 208, 211], [187, 205, 197]],
+    ]
+
+    /// Com um pedaço escolhido, ele fica na cor dele e os outros apagam pela cor, como no mockup; sem escolha, todos na cor.
+    @Test(arguments: [ColorScheme.dark, .light])
+    func escolhidoNaCorEOsOutrosApagadosPelaCor(_ tema: ColorScheme) throws {
+        let meio = meios(oito), escolhido = try anel(oito, escolhido: 1, tema: tema), solto = try anel(oito, tema: tema)
+        for (i, apagado) in try #require(apagadosDoMockup[tema]).enumerated() {
+            let cheio = try #require(cheios[tema])[i]
+            #expect(perto(escolhido(meio[i], 100), (apagado ?? cheio) + [255]), "pedaço \(i): \(escolhido(meio[i], 100))")
+            #expect(perto(solto(meio[i], 100), cheio + [255]), "pedaço \(i), solto: \(solto(meio[i], 100))")
+        }
+    }
+
+    /// O escolhido engrossa 3 pt de cada lado (34 pt, parte1.js:82), com o aro (19,5 pt, parte1.css:269), e vem à frente
+    /// dos outros com o aro: a ponta da frente dele cobre a de trás do seguinte.
+    @Test func escolhidoEngrossaComOAroEVemAFrente() throws {
+        let arcos = arcosDoAnel(pedacos(oito), circunferencia: c), meio = meios(oito)
+        let escolhido = try anel(oito, escolhido: 1), solto = try anel(oito)
+        // A 1,5 pt além das bordas do traço de 28 (de 86 a 114 do centro): o escolhido; fora dele, o vazio.
+        for raio in [115.5, 84.5] {
+            #expect(perto(escolhido(meio[1], raio), g2), "escolhido a \(raio): \(escolhido(meio[1], raio))")
+            #expect(solto(meio[1], raio)[3] == 0, "solto a \(raio): \(solto(meio[1], raio))")
+            #expect(escolhido(meio[0], raio)[3] == 0, "o apagado segue com 28, a \(raio): \(escolhido(meio[0], raio))")
+        }
+        // A 10 pt do fim do arco dele, a ponta da frente: sem vir à frente, a ponta de trás do seguinte a cobriria.
+        let frente = arcos[1].fim + 10 / c
+        #expect(perto(escolhido(frente, 100), g2), "à frente do seguinte: \(escolhido(frente, 100))")
+        #expect(!perto(solto(frente, 100), g2), "solto, o seguinte por cima: \(solto(frente, 100))")
+        // A 4 pt antes do começo do arco dele, o aro maior: o crescente sobre o g1 apagado. Solto, o aro de 16,5 não chega.
+        let tras = arcos[1].inicio - 4 / c, aroSobreG1Apagado = [11, 44, 33, 255]
+        #expect(perto(escolhido(tras, 100), aroSobreG1Apagado), "o aro de 19,5: \(escolhido(tras, 100))")
+        #expect(perto(solto(tras, 100), g1), "solto: \(solto(tras, 100))")
+    }
+
+    /// A faixa de toque tem 44 pt no raio em volta do meio do traço (spec, "Anel"; de 78 a 122 do centro na caixa de 240, com
+    /// o traço de 86 a 114), na escala da caixa, e não só a espessura do traço; o pedaço é o do ângulo (o núcleo). Fora da
+    /// faixa (o furo, onde fica o "Ver gastos", e a borda da placa), nenhum.
+    @Test(arguments: [(256.0, 1.0), (316.0, 1.25)])
+    func faixaDeToqueDe44PtNoRaio(_ lado: Double, _ escala: Double) {
+        let arcos = arcosDoAnel(pedacos(oito), circunferencia: c), meio = meios(oito)
+        func toque(_ fracao: Double, _ raio: Double) -> Int? {
+            let angulo = 2 * Double.pi * fracao
+            return pedacoSobODedo(CGPoint(x: lado / 2 + raio * escala * sin(angulo), y: lado / 2 - raio * escala * cos(angulo)),
+                                  lado: lado, arcos: arcos)
+        }
+        for raio in [78.5, 86, 100, 114, 121.5] {
+            #expect(toque(meio[1], raio) == 1, "a \(raio)")
+            #expect(toque(meio[6], raio) == 6, "o Outros a \(raio)")
+        }
+        for raio in [0.0, 60, 77, 123] { #expect(toque(meio[1], raio) == nil, "a \(raio)") }
+    }
+
+    /// Na placa menor que a do mockup (o anel abaixo dos 240 pt), a faixa não encolhe com ele: continua com 44 pt no raio, 22
+    /// de cada lado do meio do traço.
+    @Test func faixaDeToqueNaoEncolheNaPlacaMenor() {
+        let lado = 216.0, escala = (lado - 16) / 240, arcos = arcosDoAnel(pedacos(oito), circunferencia: c)
+        let angulo = 2 * Double.pi * meios(oito)[1]
+        func toque(_ distancia: Double) -> Int? {
+            let raio = 100 * escala + distancia
+            return pedacoSobODedo(CGPoint(x: lado / 2 + raio * sin(angulo), y: lado / 2 - raio * cos(angulo)), lado: lado,
+                                  arcos: arcos)
+        }
+        for d in [-21.5, 21.5] { #expect(toque(d) == 1, "a \(d) pt do meio do traço") }
+        for d in [-22.5, 22.5] { #expect(toque(d) == nil, "a \(d) pt do meio do traço") }
+    }
+
+    /// O toque anima como o mockup (0,2 s, ease-out, parte1.css:262); com Reduzir movimento, só engrossa e apaga, sem animar
+    /// (spec, "Reduzir movimento"). A Pouca Energia e o calor não param o toque: são 0,2 s de cor e espessura, não o fundo.
+    @Test func toqueAnimaComoOMockupSalvoComReduzirMovimento() {
+        #expect(animacaoDoToque(OpcoesDoAparelho()) == .easeOut(duration: 0.2))
+        #expect(animacaoDoToque(OpcoesDoAparelho(poucaEnergia: true)) == .easeOut(duration: 0.2))
+        #expect(animacaoDoToque(OpcoesDoAparelho(calor: true)) == .easeOut(duration: 0.2))
+        #expect(animacaoDoToque(OpcoesDoAparelho(reduzirMovimento: true)) == nil)
+    }
+
+    /// O meio do anel na tela: sem escolha, o total; com um pedaço escolhido, o dele (nome, valor sem centavos, "% da obra" e
+    /// "Ver gastos"), o "Outros" sem o "Ver gastos"; um escolhido que não existe mais (dado novo), o total.
+    @Test func meioDoAnelComEsemEscolha() {
+        let p = pedacos(oito), total = meioDoAnel(total: 1000, topicos: 8)
+        #expect(meioDoAnelNaTela(p, topicos: [:], escolhido: nil) == total)
+        #expect(meioDoAnelNaTela(p, topicos: [:], escolhido: 1) == meioDoAnel(pedaco: p[1], nome: "t1", total: 1000))
+        #expect(meioDoAnelNaTela(p, topicos: [:], escolhido: 1).verGastos)
+        let outros = meioDoAnelNaTela(p, topicos: [:], escolhido: 6)
+        #expect(outros.rotulo == "Outros · 2 tópicos" && !outros.verGastos, "\(outros)")
+        #expect(meioDoAnelNaTela(p, topicos: [:], escolhido: 7) == total)
+        // O tópico de R$ 0 fica sem pedaço no anel (núcleo, `temPedaco`): escolhido, conta como nenhum.
+        let comZero = pedacos([500, 0])
+        #expect(meioDoAnelNaTela(comZero, topicos: [:], escolhido: 1) == meioDoAnel(total: 500, topicos: 2))
+    }
+
+    /// No modo de marcas apagadas, o trilho fura na forma de cada pedaço como ele está, também a do escolhido, mais grossa.
+    /// Com o último escolhido, a ponta da frente dele entra no entalhe das 12 h: a 15,5 pt do centro dela (entre os 14 da
+    /// ponta e os 17 do escolhido) e a 19,6 do centro da ponta do primeiro (fora do aro dele, de 16,5), sem marcas, o vazio;
+    /// solto, o trilho.
+    @Test func marcasApagadasFuramNaEspessuraDoEscolhido() throws {
+        let (fracao, raio) = (0.996218, 109.61)
+        #expect(try anel(oito, apagadas: true, escolhido: 6)(fracao, raio)[3] == 0)
+        #expect(perto(try anel(oito, apagadas: true)(fracao, raio), trilho))
+    }
+
+    /// O escolhido sem traço (o tópico de R$ 0, ou o que sumiu com dado novo) não apaga os outros: o anel fica como solto.
+    @Test func escolhidoSemTracoNaoApagaOsOutros() throws {
+        #expect(diferentes(try rgbaDoAnel([500, 0], escolhido: 1), try rgbaDoAnel([500, 0])) == 0)
+        #expect(diferentes(try rgbaDoAnel(oito, escolhido: 7), try rgbaDoAnel(oito)) == 0)
     }
 }

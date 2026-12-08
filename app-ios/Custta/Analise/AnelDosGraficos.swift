@@ -47,8 +47,10 @@ private struct MedidaDoAnel {
     }
 
     var raio: Double { 100 * escala }
-    var meiaEspessura: Double { espessuraDoAnel / 2 * escala }
-    var raioDoAro: Double { (espessuraDoAnel / 2 + 2.5) * escala }
+    /// Meia espessura de um traço de `espessura` pt na caixa de 240 (28; o escolhido pelo toque, 34), na escala.
+    func meia(_ espessura: Double) -> Double { espessura / 2 * escala }
+    /// O raio do aro atrás da ponta de um traço de `espessura` pt: 2,5 pt além da ponta.
+    func raioDoAro(_ espessura: Double) -> Double { (espessura / 2 + 2.5) * escala }
 
     /// O ângulo de uma fração da volta, a partir do topo: na tela, com y para baixo, o ângulo cresce no sentido do relógio.
     static func angulo(_ fracao: Double) -> Double { -Double.pi / 2 + 2 * Double.pi * fracao }
@@ -66,18 +68,26 @@ struct FormaDoPedaco: Shape {
     let inicio: Double
     let comprimento: Double
     let inteiro: Bool
+    /// A espessura do traço na caixa de 240 pt: 28; o escolhido pelo toque, 34. Anima com o toque.
+    var espessura: Double
 
-    init(_ traco: TracoDoPedaco) {
+    init(_ traco: TracoDoPedaco, espessura: Double = espessuraDoAnel) {
         inicio = traco.inicio
         comprimento = traco.comprimento
         inteiro = traco.inteiro
+        self.espessura = espessura
+    }
+
+    var animatableData: Double {
+        get { espessura }
+        set { espessura = newValue }
     }
 
     /// O anel inteiro: o trilho e o pedaço sozinho.
     static let anel = FormaDoPedaco(TracoDoPedaco(pedaco: 0, inicio: 0, comprimento: 1, inteiro: true))
 
     func path(in rect: CGRect) -> Path {
-        let m = MedidaDoAnel(rect), meia = m.meiaEspessura
+        let m = MedidaDoAnel(rect), meia = m.meia(espessura)
         var p = Path()
         if inteiro {
             // A borda de fora no sentido do relógio e a de dentro ao contrário: o miolo fica vazio na regra do não zero.
@@ -108,9 +118,16 @@ struct FormaDoPedaco: Shape {
 /// desenhado antes do pedaço; à vista, sobra um crescente sobre o pedaço anterior.
 struct AroDaPonta: Shape {
     let inicio: Double
+    /// A espessura do traço do pedaço: o aro passa 2,5 pt da ponta dele (19,5 no escolhido, parte1.css:269). Anima com ele.
+    var espessura = espessuraDoAnel
+
+    var animatableData: Double {
+        get { espessura }
+        set { espessura = newValue }
+    }
 
     func path(in rect: CGRect) -> Path {
-        let m = MedidaDoAnel(rect), centro = m.ponto(inicio, raio: m.raio), r = m.raioDoAro
+        let m = MedidaDoAnel(rect), centro = m.ponto(inicio, raio: m.raio), r = m.raioDoAro(espessura)
         return Path(ellipseIn: CGRect(x: centro.x - r, y: centro.y - r, width: 2 * r, height: 2 * r))
     }
 }
@@ -118,10 +135,10 @@ struct AroDaPonta: Shape {
 /// O trilho: o anel inteiro, embaixo dos pedaços. No modo de marcas apagadas (laudo, só Debug), furado pela forma deles: no
 /// print sem marcas, o fundo de cada pedaço é a placa, e não o trilho (conselho de 08/12). Sem furo, o círculo inteiro.
 struct TrilhoDoAnel: Shape {
-    let furos: [TracoDoPedaco]
+    let furos: [FormaDoPedaco]
 
     func path(in rect: CGRect) -> Path {
-        furos.reduce(FormaDoPedaco.anel.path(in: rect)) { $0.subtracting(FormaDoPedaco($1).path(in: rect)) }
+        furos.reduce(FormaDoPedaco.anel.path(in: rect)) { $0.subtracting($1.path(in: rect)) }
     }
 }
 
@@ -164,10 +181,12 @@ private struct GiroDaEntrada: ViewModifier {
 /// O anel desenhado: o trilho e, por cima, o aro e o pedaço de cada traço, na ordem do núcleo, nas cores do anel. Ocupa a
 /// caixa quadrada que recebe (a tarefa 3 põe a placa, o meio e o tamanho). No modo de marcas apagadas, a tinta dos pedaços
 /// some e o trilho fura; o aro fica nos dois prints. Com `instante`, o anel no instante da entrada, em segundos; o anel
-/// inteiro (um pedaço só) não tem entrada, como no mockup, que não gira o círculo.
+/// inteiro (um pedaço só) não tem entrada, como no mockup, que não gira o círculo. Com `escolhido` (o toque C, tarefa 5), o
+/// pedaço escolhido engrossa (34 pt, com o aro de 19,5) e vem à frente com o aro, por `zIndex`; os outros apagam pela cor.
 struct AnelDePedacos: View {
     let pedacos: [PedacoDoAnel]
     var instante: Double? = nil
+    var escolhido: Int? = nil
     @Environment(\.paleta) private var paleta
     #if DEBUG
     @Environment(\.marcasApagadas) private var apagadas
@@ -178,22 +197,64 @@ struct AnelDePedacos: View {
     var body: some View {
         let tracos = tracosDoAnel(arcosDoAnel(pedacos, circunferencia: circunferenciaDoAnel))
         let t = tracos.count > 1 ? instante : nil
+        // Só vale o escolhido que tem traço (o de bruto zero, ou o que sumiu com dado novo, conta como nenhum).
+        let escolhido = tracos.contains { $0.pedaco == self.escolhido } ? self.escolhido : nil
+        // O escolhido engrossa 3 pt de cada lado: 34 pt (parte1.js:82).
+        let espessura = { (traco: TracoDoPedaco) in traco.pedaco == escolhido ? espessuraDoAnel + 6 : espessuraDoAnel }
         ZStack {
             // O texto a 14%, como o trilho da barra do orçamento e o da faixa do "Vale a pena?".
-            TrilhoDoAnel(furos: apagadas ? tracos : []).fill(paleta.cor(.texto).opacity(0.14))
+            TrilhoDoAnel(furos: apagadas ? tracos.map { FormaDoPedaco($0, espessura: espessura($0)) } : [])
+                .fill(paleta.cor(.texto).opacity(0.14))
             ForEach(Array(tracos.enumerated()), id: \.element.pedaco) { ordem, traco in
                 ZStack {
                     if !traco.inteiro {
-                        AroDaPonta(inicio: traco.inicio).fill(paleta.cor(.anelSeparador))
+                        AroDaPonta(inicio: traco.inicio, espessura: espessura(traco)).fill(paleta.cor(.anelSeparador))
                     }
-                    FormaDoPedaco(traco).fill(paleta.cor(corDoPedaco(pedacos[traco.pedaco])).opacity(apagadas ? 0 : 1))
+                    FormaDoPedaco(traco, espessura: espessura(traco))
+                        .fill(cor(traco, escolhido: escolhido).opacity(apagadas ? 0 : 1))
                 }
                 .modifier(GiroDaEntrada(inicio: traco.inicio, giro: t.map { EntradaDoAnel.giro(ordem, em: $0) } ?? 1,
                                         opacidade: t.map { EntradaDoAnel.opacidade(ordem, em: $0) } ?? 1))
+                // O escolhido vem à frente com o aro (parte1.js:381, spec "Anel"): a ponta da frente dele cobre o seguinte.
+                .zIndex(traco.pedaco == escolhido ? 1 : 0)
             }
         }
         .aspectRatio(1, contentMode: .fit)
     }
+
+    /// A cor de um pedaço: a dele; com outro escolhido, apagada pela cor, 26% dela e 74% do `AnelApagado`, opaca, como o
+    /// `color-mix(in srgb, …)` do mockup (parte1.css:268; spec "Anel": `Color.mix`, sem `opacity` nem filtro no grupo).
+    private func cor(_ traco: TracoDoPedaco, escolhido: Int?) -> Color {
+        let cor = paleta.cor(corDoPedaco(pedacos[traco.pedaco]))
+        guard let escolhido, escolhido != traco.pedaco else { return cor }
+        return cor.mix(with: paleta.cor(.anelApagado), by: 0.74, in: .device)
+    }
+}
+
+/// A folga da placa em volta da caixa do anel, de cada lado (parte1.css:353).
+let folgaDaPlaca = 8.0
+
+/// O pedaço sob o dedo, num toque na placa de `lado` pt (a caixa do anel e a folga dela): na faixa de toque, 44 pt no raio
+/// em volta do meio do traço (spec, "Anel"; na caixa de 240, de 78 a 122 do centro, com o traço de 86 a 114), na escala da
+/// caixa, o pedaço do ângulo (o `pedacoNoAnel` do núcleo). Fora da faixa, nenhum: no furo fica o "Ver gastos".
+func pedacoSobODedo(_ ponto: CGPoint, lado: Double, arcos: [ArcoDoPedaco]) -> Int? {
+    let escala = (lado - 2 * folgaDaPlaca) / 240, x = ponto.x - lado / 2, y = ponto.y - lado / 2
+    guard abs((x * x + y * y).squareRoot() - 100 * escala) <= 22 * max(1, escala) else { return nil }
+    return pedacoNoAnel(x: x, y: y, arcos: arcos)
+}
+
+/// A animação do toque: a do mockup, na cor e na espessura (`transition: stroke-width .2s ease-out, stroke .2s ease-out`,
+/// parte1.css:262); com Reduzir movimento, nenhuma: o pedaço só engrossa e os outros só apagam (spec, "Reduzir movimento").
+func animacaoDoToque(_ opcoes: OpcoesDoAparelho) -> Animation? { opcoes.reduzirMovimento ? nil : .easeOut(duration: 0.2) }
+
+/// O meio do anel na tela: o do pedaço escolhido (o nome dele, o do tópico ou "Outros · N tópicos", com o "Ver gastos" fora
+/// do "Outros"), ou o total. O escolhido que não existe mais, ou ficou sem gasto (dado novo), conta como nenhum.
+func meioDoAnelNaTela(_ pedacos: [PedacoDoAnel], topicos: [String: Topico], escolhido: Int?) -> MeioDoAnel {
+    let total = pedacos.reduce(0) { $0 + $1.bruto }
+    guard let i = escolhido, pedacos.indices.contains(i), pedacos[i].bruto > 0 else {
+        return meioDoAnel(total: total, topicos: pedacos.reduce(0) { $0 + $1.topicos.count })
+    }
+    return meioDoAnel(pedaco: pedacos[i], nome: nomeDoPedaco(pedacos[i], topicos: topicos), total: total)
 }
 
 /// O anel parado dos Gráficos (tarefa 3): a placa atrás, um disco 8 pt maior que a caixa (parte1.css:353), para as cores
@@ -206,9 +267,20 @@ struct AnelDePedacos: View {
 /// A entrada (tarefa 4) roda desde o instante em `entrada`, que a tela guarda (ela começa quando a tela é empurrada, e o
 /// anel que nasce com dado novo não gira); a entrada põe nil quando acaba, e um toque no anel a encerra. Segue o fundo
 /// (`animaFundo`): com Reduzir movimento, Pouca Energia ou calor, o anel aparece pronto. O meio não entra girando.
+///
+/// O toque C (tarefa 5): um toque na faixa do traço escolhe o pedaço (`escolhido`, que a tela guarda: a lista acende a linha
+/// dele), e o meio mostra o dele, com o "Ver gastos ›"; o 2º toque no mesmo pedaço solta, e num outro troca. Um toque
+/// durante a entrada só a encerra: o pedaço sob o dedo ainda não chegou ao lugar dele.
 struct AnelParado: View {
     let pedacos: [PedacoDoAnel]
+    /// Os tópicos da pessoa, para o nome do pedaço escolhido.
+    let topicos: [String: Topico]
     @Binding var entrada: Date?
+    @Binding var escolhido: Int?
+    /// O "Ver gastos ›" do escolhido: abre a folha do tópico.
+    let verGastos: (PedacoDoAnel) -> Void
+    /// O lado da placa, para achar o pedaço sob o dedo.
+    @State private var lado = 0.0
     @Environment(\.paleta) private var paleta
     @Environment(\.opcoes) private var opcoes
     @Environment(\.dynamicTypeSize) private var letra
@@ -219,30 +291,47 @@ struct AnelParado: View {
     private let lenta = 1.0
     #endif
 
-    init(pedacos: [PedacoDoAnel], entrada: Binding<Date?> = .constant(nil)) {
+    init(pedacos: [PedacoDoAnel], topicos: [String: Topico] = [:], entrada: Binding<Date?> = .constant(nil),
+         escolhido: Binding<Int?> = .constant(nil), verGastos: @escaping (PedacoDoAnel) -> Void = { _ in }) {
         self.pedacos = pedacos
+        self.topicos = topicos
         _entrada = entrada
+        _escolhido = escolhido
+        self.verGastos = verGastos
     }
 
     var body: some View {
-        let grande = letra.isAccessibilitySize
-        let total = pedacos.reduce(0) { $0 + $1.bruto }, topicos = pedacos.reduce(0) { $0 + $1.topicos.count }
-        let tracos = tracosDoAnel(arcosDoAnel(pedacos, circunferencia: circunferenciaDoAnel)).count
+        let grande = letra.isAccessibilitySize, lentidao = lenta > 0 ? lenta : 1
+        let arcos = arcosDoAnel(pedacos, circunferencia: circunferenciaDoAnel), tracos = tracosDoAnel(arcos).count
         let inicio = opcoes.animaFundo && tracos > 1 ? entrada : nil, fim = EntradaDoAnel.fim(tracos)
         TimelineView(.animation(minimumInterval: nil, paused: inicio == nil)) { contexto in
-            let t = inicio.map { contexto.date.timeIntervalSince($0) / (lenta > 0 ? lenta : 1) }
+            let t = inicio.map { contexto.date.timeIntervalSince($0) / lentidao }
             ZStack {
-                AnelDePedacos(pedacos: pedacos, instante: t)
-                if !grande { MeioDoAnelParado(meio: meioDoAnel(total: total, topicos: topicos)) }
+                AnelDePedacos(pedacos: pedacos, instante: t, escolhido: escolhido)
+                if !grande {
+                    MeioDoAnelParado(meio: meioDoAnelNaTela(pedacos, topicos: topicos, escolhido: escolhido)) {
+                        if let i = escolhido, pedacos.indices.contains(i) { verGastos(pedacos[i]) }
+                    }
+                }
             }
             // Também quando o anel nasce depois do fim (a entrada que ficou sem dono): o relógio para no 1º quadro.
             .onChange(of: t.map { $0 >= fim } ?? false, initial: true) { _, acabou in if acabou { entrada = nil } }
         }
-        .padding(8)
+        .padding(folgaDaPlaca)
         // A placa (o tom chapado do `placa()`, sem desfoque), em disco.
         .background(paleta.cor(.placa), in: Circle())
         .contentShape(Circle())
-        .onTapGesture { entrada = nil }
+        .onTapGesture(coordinateSpace: .local) { ponto in
+            // Durante a entrada, o toque só a encerra (pelo relógio: a entrada que ficou sem dono não come o toque).
+            if let inicio, Date.now.timeIntervalSince(inicio) / lentidao < fim {
+                entrada = nil
+                return
+            }
+            guard let i = pedacoSobODedo(ponto, lado: lado, arcos: arcos) else { return }
+            // O 2º toque no mesmo pedaço solta; num outro, troca (parte1.js:391).
+            withAnimation(animacaoDoToque(opcoes)) { escolhido = escolhido == i ? nil : i }
+        }
+        .onGeometryChange(for: Double.self) { $0.size.width } action: { lado = $0 }
         .aspectRatio(1, contentMode: .fit)
         .frame(maxWidth: (grande ? 300 : 240) + 16)
         .padding(.horizontal, 6)
@@ -251,10 +340,12 @@ struct AnelParado: View {
 }
 
 /// O meio do anel parado: "total gasto", o total curto e quantos tópicos, centrados, com 38 pt de recuo dos lados
-/// (parte1.css:246-249). O rótulo e a contagem crescem com a letra, sem limite de linhas (cabem numa até a maior letra fora
-/// da de acessibilidade, em que o meio some); o total encolhe para caber, como o `cabe` do mockup.
+/// (parte1.css:246-249); com um pedaço escolhido, o nome dele, o valor sem centavos, o "% da obra" e, fora do "Outros", o
+/// "Ver gastos ›" (parte1.js:388-389). O rótulo e a contagem crescem com a letra, sem limite de linhas (cabem numa até a
+/// maior letra fora da de acessibilidade, em que o meio some); o total encolhe para caber, como o `cabe` do mockup.
 private struct MeioDoAnelParado: View {
     let meio: MeioDoAnel
+    let verGastos: () -> Void
     @Environment(\.paleta) private var paleta
     @Environment(\.vidro) private var vidro
 
@@ -263,6 +354,8 @@ private struct MeioDoAnelParado: View {
             Text(meio.rotulo).font(.footnote.weight(.medium)).foregroundStyle(paleta.cor(vidro.secundario))
             ValorDoMeioDoAnel(texto: meio.valor)
             Text(meio.detalhe).font(.footnote).foregroundStyle(paleta.cor(vidro.secundario))
+            // 4 pt abaixo do "% da obra" (parte1.css:250).
+            if meio.verGastos { BotaoVerGastos(grande: false, acao: verGastos).padding(.top, 4) }
         }
         .multilineTextAlignment(.center)
         .padding(.horizontal, 38)
@@ -277,16 +370,17 @@ func partesDoTotalCurto(_ texto: String) -> (sinal: String, resto: String)? {
     return (String(texto[..<rs.lowerBound]), texto[rs.upperBound...].trimmingCharacters(in: .whitespaces))
 }
 
-/// O dinheiro do meio do anel no número mono do bloco (22 pt; 40 na letra máxima): o total curto, e na tarefa 5 o valor do
-/// pedaço escolhido. O R$ menor, na linha do número, como o `textoMono` do `ValorEmDinheiro`, e o resto inteiro no tamanho
+/// O dinheiro do meio do anel no número mono do bloco (22 pt; 40 na letra máxima): o total curto, ou o valor do pedaço
+/// escolhido; na leitura da letra de acessibilidade, no número grande (o `num grande` do mockup, parte1.js:384). O R$ menor, na linha do número, como o `textoMono` do `ValorEmDinheiro`, e o resto inteiro no tamanho
 /// do número. Numa linha, encolhe até o R$ chegar a 11 pt, como o dinheiro do app (a guarda de texto cortado o aceita).
 private struct ValorDoMeioDoAnel: View {
     let texto: String
+    var tamanho = TamanhoDoNumero.bloco
     @Environment(\.paleta) private var paleta
     @Environment(\.dynamicTypeSize) private var letra
 
     var body: some View {
-        let medidas = TamanhoDoNumero.bloco.medidas(corpo: corpoDoTexto(letra))
+        let medidas = tamanho.medidas(corpo: corpoDoTexto(letra))
         let fonte = { (tamanho: CGFloat) in Font.system(size: tamanho, weight: .semibold, design: .monospaced) }
         let partes = partesDoTotalCurto(texto)
         let sinal = Text(partes?.sinal ?? "").font(fonte(medidas.numero))
@@ -297,5 +391,72 @@ private struct ValorDoMeioDoAnel: View {
             .lineLimit(1)
             .minimumScaleFactor(medidas.fatorMinimo)
             .accessibilityLabel(texto)
+    }
+}
+
+/// O "Ver gastos ›" do pedaço escolhido, que abre a folha do tópico (parte1.css:250-253; na letra de acessibilidade,
+/// :336-337): o texto do destaque sobre o fundo verde (o `--destaque-texto` e o `--destaque-suave` do mockup, nos valores do
+/// `DestaqueTexto` e do `PositivoFundo`). No meio do anel, a pílula do mockup (3 × 10 pt de folga, na letra da nota), com
+/// 44 pt de toque na altura: a área passa da pílula em cima e embaixo, sem mudar o desenho. Na leitura da letra de
+/// acessibilidade, o botão de 72 pt, com o raio de uma linha (em duas, a cápsula comeria o canto).
+struct BotaoVerGastos: View {
+    let grande: Bool
+    let acao: () -> Void
+    @Environment(\.paleta) private var paleta
+    @Environment(\.dynamicTypeSize) private var letra
+
+    var body: some View {
+        // A folga que leva a pílula aos 44 pt de toque: a altura dela é a linha da nota e 3 pt em cima e embaixo.
+        let folga = grande ? 0 : max(0, ((44 - fonteDoTexto(.footnote, letra).lineHeight - 6) / 2).rounded(.up))
+        let forma = RoundedRectangle(cornerRadius: grande ? 36 : 999)
+        Button(action: acao) {
+            HStack(spacing: grande ? 4 : 2) {
+                Text("Ver gastos")
+                Image(systemName: "chevron.right")
+                    .font((grande ? Font.body : .caption).weight(.semibold))
+                    .dynamicTypeSize(...DynamicTypeSize.accessibility2)
+                    .accessibilityHidden(true)
+                    .foraDoLaudo()
+            }
+            .font((grande ? Font.subheadline : .footnote).weight(.semibold))
+            .foregroundStyle(paleta.cor(.destaqueTexto))
+            .padding(.horizontal, grande ? 26 : 10)
+            .padding(.vertical, 3)
+            .frame(minHeight: grande ? 72 : nil)
+            .background(paleta.cor(.positivoFundo), in: forma)
+            .padding(.vertical, folga)
+            .contentShape(forma)
+        }
+        .buttonStyle(.plain)
+        .padding(.vertical, -folga)
+        .accessibilityIdentifier("verGastos")
+    }
+}
+
+/// A leitura do pedaço escolhido embaixo do anel, só na letra de acessibilidade, em que o meio some (parte1.css:332-337,
+/// quadro "graf-ax-402-toque"): o nome, o valor sem centavos no número grande, o "% da obra" e, fora do "Outros", o "Ver
+/// gastos ›" de 72 pt. Sem escolha, nada. Fica 12 pt abaixo da caixa do anel, 4 abaixo da placa (parte1.css:244 e :333).
+struct LeituraDoAnel: View {
+    let pedacos: [PedacoDoAnel]
+    let topicos: [String: Topico]
+    let escolhido: Int?
+    let verGastos: (PedacoDoAnel) -> Void
+    @Environment(\.paleta) private var paleta
+    @Environment(\.vidro) private var vidro
+    @Environment(\.dynamicTypeSize) private var letra
+
+    var body: some View {
+        if letra.isAccessibilitySize, let i = escolhido, pedacos.indices.contains(i), pedacos[i].bruto > 0 {
+            let meio = meioDoAnelNaTela(pedacos, topicos: topicos, escolhido: i)
+            VStack(spacing: 0) {
+                Text(meio.rotulo).font(.subheadline.weight(.semibold)).foregroundStyle(paleta.cor(.texto))
+                ValorDoMeioDoAnel(texto: meio.valor, tamanho: .grande)
+                Text(meio.detalhe).font(.subheadline).foregroundStyle(paleta.cor(vidro.secundario))
+                if meio.verGastos { BotaoVerGastos(grande: true) { verGastos(pedacos[i]) }.padding(.top, 6) }
+            }
+            .multilineTextAlignment(.center)
+            .frame(maxWidth: .infinity)
+            .padding(.top, 4)
+        }
     }
 }

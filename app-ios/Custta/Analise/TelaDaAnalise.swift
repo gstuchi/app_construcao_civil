@@ -51,7 +51,8 @@ struct DestinoDaAnalise: View {
 
 /// A tela provisória, só pela abertura de Debug: o título na barra e o nome da obra; nos Gráficos de uma obra com gastos, o
 /// bloco "Gastos por tópico" com o anel parado (2a, tarefa 3), até a tela de verdade trocar esta no `DestinoDaAnalise`
-/// (tarefa 7). O anel é um elemento só, sem a lista de itens do VoiceOver, que também chega na tarefa 7.
+/// (tarefa 7). O anel é um contêiner, com o meio e o "Ver gastos" ao alcance do VoiceOver; a lista de itens dele chega na
+/// tarefa 7.
 ///
 /// A entrada do anel (tarefa 4) começa quando a tela é empurrada, na 1ª vez que ela aparece, se o anel já está nela; não
 /// roda ao voltar da folha, de outra aba (`EntradasDaAnalise`) nem com dado novo (spec :382). Por isso a tela guarda o
@@ -61,7 +62,10 @@ struct TelaProvisoriaDaAnalise: View {
     @Environment(ModeloApp.self) private var modelo
     @Environment(\.paleta) private var paleta
     @Environment(\.opcoes) private var opcoes
+    @Environment(Folhas.self) private var folhas
     @State private var entradaDoAnel: Date?
+    /// O pedaço do anel escolhido pelo toque (tarefa 5): mora na tela, como o mês escolhido (spec `:235`), e zera ao sair.
+    @State private var pedacoEscolhido: Int?
 
     /// Os pedaços do anel, nos Gráficos de uma obra com gastos; nil sem anel.
     private var pedacosDoAnelDaTela: [PedacoDoAnel]? {
@@ -81,13 +85,22 @@ struct TelaProvisoriaDaAnalise: View {
                     .padding(.horizontal, 16)
                     .accessibilityIdentifier("obraDaAnalise")
                 if let pedacos = pedacosDoAnelDaTela {
+                    let topicos = mapaDeTopicos(modelo.sincronizador.estado.config.topicosProprios)
+                    // O "Ver gastos ›" abre a folha do tópico do pedaço, como a linha do Orçamento (OrcamentoView.swift:105).
+                    let verGastos = { (pedaco: PedacoDoAnel) in
+                        if let topico = pedaco.topicos.first { folhas.aberta = .topico(obraId: tela.obraId, topicoId: topico.id) }
+                    }
                     BlocoDeVidro {
                         Text("Gastos por tópico").font(.body.weight(.semibold)).foregroundStyle(paleta.cor(.texto))
                             .padding(.bottom, 8)
-                        AnelParado(pedacos: pedacos, entrada: $entradaDoAnel)
-                            .accessibilityElement(children: .ignore)
+                        // O contêiner deixa o "Ver gastos" ao alcance do VoiceOver e do Controle por Voz (spec `:394`); a
+                        // lista de itens do anel vem na tarefa 7.
+                        AnelParado(pedacos: pedacos, topicos: topicos, entrada: $entradaDoAnel, escolhido: $pedacoEscolhido,
+                                   verGastos: verGastos)
+                            .accessibilityElement(children: .contain)
                             .accessibilityLabel("Gastos por tópico")
                             .accessibilityIdentifier("anelDosGraficos")
+                        LeituraDoAnel(pedacos: pedacos, topicos: topicos, escolhido: pedacoEscolhido, verGastos: verGastos)
                     }
                     .padding(.horizontal, 16)
                 }

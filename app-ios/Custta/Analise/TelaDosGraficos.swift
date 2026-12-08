@@ -1,0 +1,211 @@
+import SwiftUI
+import CusttaNucleo
+
+/* A tela dos Gráficos (etapa 4, PR 2a, tarefa 7; mockup aprovado, parte 1, `telaGraficos`, parte1.js:343-354): o título
+   "Gráficos" solto em mono, a cápsula com o nome da obra e o bloco "Gastos por tópico", com quantos tópicos no cabeçalho, o
+   anel, a leitura do pedaço escolhido (só na letra de acessibilidade), a lista e as parcelas a vencer. Sem gastos, o bloco
+   traz o trilho vazio e a frase do site (`vazioGraficos`, parte1.js:338-342), que só se alcança apagando o último gasto pela
+   folha do tópico. A evolução e o gasto por mês chegam no 2b; o "Exportar PDF", no marco 3. Ainda sem porta: só a abertura
+   de Debug chega aqui, até a barra empilhada da obra abrir os Gráficos (2b). */
+
+/// A tela dos Gráficos de uma obra, empurrada sobre ela no caminho de Obras (pelo `DestinoDaAnalise`, que a tira do caminho
+/// quando a obra some).
+///
+/// A entrada do anel (tarefa 4) começa quando a tela é empurrada, na 1ª vez que ela aparece, se a obra tem gastos; não roda
+/// ao voltar da folha, de outra aba (`EntradasDaAnalise`) nem com dado novo (spec :382). Por isso a tela guarda o instante,
+/// e não o anel. O pedaço escolhido pelo toque (tarefa 5) também mora aqui, como o mês escolhido (spec `:235`), e zera ao
+/// sair.
+struct TelaDosGraficos: View {
+    let obraId: String
+    @Environment(ModeloApp.self) private var modelo
+    @Environment(\.opcoes) private var opcoes
+    @Environment(Folhas.self) private var folhas
+    @State private var barra = BarraDaObra()
+    @State private var entradaDoAnel: Date?
+    @State private var pedacoEscolhido: Int?
+
+    var body: some View {
+        let estado = modelo.sincronizador.estado
+        let obra = estado.obras.first { $0.id == obraId }
+        let gastos = obra.map(gastoPorTopico) ?? []
+        ScrollView {
+            VStack(alignment: .leading, spacing: 0) {
+                // O título solto 4 pt abaixo da barra, e a cápsula com o nome da obra 4 pt abaixo dele e 16 acima do bloco
+                // (.tit-grande e .subtit-w, parte1.css:143-144).
+                TituloMono(texto: "Gráficos", identificador: "tituloDosGraficos")
+                    .padding(.top, 4)
+                CapsulaDaObra(nome: obra?.nome ?? "")
+                    .padding(.top, 4)
+                Group {
+                    if let obra, !gastos.isEmpty {
+                        BlocoDoAnel(obra: obra, gastos: gastos, topicos: mapaDeTopicos(estado.config.topicosProprios),
+                                    entrada: $entradaDoAnel, escolhido: $pedacoEscolhido) {
+                            folhas.aberta = .topico(obraId: obraId, topicoId: $0)
+                        }
+                    } else {
+                        VazioDosGraficos()
+                    }
+                }
+                .padding(.top, 16)
+            }
+            .padding(.horizontal, Grade.externa)
+            .espacoDoFimDaPilha()
+        }
+        .scrollIndicators(.hidden)
+        // O fim do bloco à vista acima da cápsula de abas, como na tela Orçamento: espaço dentro da pilha, e não margem da
+        // rolagem, que no iOS 26.5 devolvia a lista longa ao topo na maior letra (#139).
+        .fimDaPilhaAcimaDaCapsula(ar: 48)
+        .tituloPequenoAoRolar(barra)
+        .background { LeitorDaLetra(barra: barra) }
+        .pausaOFundoAoRolar()
+        .bordaDeRolagem(abas: true)
+        .containerBackground(.clear, for: .navigation)
+        .navigationTitle("Gráficos")
+        .navigationBarTitleDisplayMode(.inline)
+        .toolbar {
+            ToolbarItem(placement: .principal) { TituloDaBarraDaObra(barra: barra, nome: "Gráficos", mono: true) }
+            ToolbarItem(placement: .topBarTrailing) { IndicadorDeSincronizacao() }
+                .sharedBackgroundVisibility(.hidden)
+        }
+        .onAppear {
+            guard EntradasDaAnalise.rodadas.insert(.graficos(obraId)).inserted else { return }
+            if opcoes.animaFundo, !gastos.isEmpty { entradaDoAnel = .now }
+        }
+    }
+}
+
+/// O bloco "Gastos por tópico" de uma obra com gastos: o cabeçalho com quantos tópicos, o anel, a leitura do pedaço
+/// escolhido (só na letra de acessibilidade), a lista, que abre a folha do tópico, e as parcelas a vencer em âmbar.
+private struct BlocoDoAnel: View {
+    let obra: Obra
+    /// Os tópicos da obra, do maior para o menor (o `gastoPorTopico`).
+    let gastos: [GastoDoTopico]
+    let topicos: [String: Topico]
+    @Binding var entrada: Date?
+    @Binding var escolhido: Int?
+    /// Abre a folha do tópico (o id), como a linha do Orçamento (`OrcamentoView.swift:105`).
+    let abrir: (String) -> Void
+    @Environment(\.paleta) private var paleta
+
+    var body: some View {
+        let pedacos = pedacosDoAnel(gastos)
+        // O "Ver gastos ›" abre a folha do tópico do pedaço, como a linha da lista.
+        let verGastos = { (pedaco: PedacoDoAnel) in if let topico = pedaco.topicos.first { abrir(topico.id) } }
+        BlocoDeVidro {
+            CabecalhoDoAnel(contagem: contagemDeTopicos(gastos.count))
+            // O contêiner deixa o "Ver gastos" ao alcance do VoiceOver e do Controle por Voz (spec `:394`).
+            AnelParado(pedacos: pedacos, topicos: topicos, entrada: $entrada, escolhido: $escolhido, verGastos: verGastos)
+                .accessibilityElement(children: .contain)
+                .accessibilityLabel("Gastos por tópico")
+                .accessibilityIdentifier("anelDosGraficos")
+                // A caixa do anel 12 pt abaixo do cabeçalho (os 8 dele e os 4 do `.donut-caixa`, parte1.css:244): a placa,
+                // 8 pt maior que a caixa, sobe 4 sobre o recuo de baixo do cabeçalho.
+                .padding(.top, -4)
+            LeituraDoAnel(pedacos: pedacos, topicos: topicos, escolhido: escolhido, verGastos: verGastos)
+            // A lista, 6 pt abaixo da placa: a margem de 14 da caixa do anel do mockup (parte1.css:244), que passa 8 da caixa.
+            ListaDoAnel(linhas: linhasDaListaDoAnel(gastos, pedacos: pedacos, topicos: topicos), escolhido: escolhido,
+                        abrir: abrir)
+                .padding(.top, 6)
+            // As parcelas a vencer que o anel inclui, em âmbar, 12 pt abaixo da lista (parte1.js:349).
+            if let frase = fraseAVencerDoAnel(obra, hoje: dataLocalISO(.now, fuso: .current)) {
+                Text(frase)
+                    .font(.footnote)
+                    .foregroundStyle(paleta.cor(.alertaNoVidro))
+                    .fixedSize(horizontal: false, vertical: true)
+                    .padding(.top, 12)
+            }
+        }
+    }
+}
+
+/// A cápsula com o nome da obra embaixo do título (o `.subtit` do mockup, parte1.css:145-146): o vidro do conteúdo, que
+/// abraça o nome, em subheadline no secundário do vidro, com o texto a 34 pt da borda; 28 pt de altura numa linha e o raio
+/// dela (a pílula), e recuo de 10 e raio de 32 na letra de acessibilidade. O nome que quebra não perde o canto. Não é a
+/// `CapsulaDeMetadados` da obra (o `.ob-meta`, com 10 e 12 de recuo em cima e embaixo): esta é mais baixa.
+private struct CapsulaDaObra: View {
+    let nome: String
+    @Environment(\.paleta) private var paleta
+    @Environment(\.vidro) private var vidro
+    @Environment(\.dynamicTypeSize) private var letra
+
+    var body: some View {
+        let grande = letra.isAccessibilitySize
+        Text(nome)
+            .font(.subheadline)
+            .foregroundStyle(paleta.cor(vidro.secundario))
+            .fixedSize(horizontal: false, vertical: true)
+            // 5, e não os 4 do CSS: a linha de 20 do `--sh` tem 1 pt de entrelinha em cima e embaixo, que o Text não tem (na
+            // letra de acessibilidade, a linha de 58 é a da letra).
+            .padding(.vertical, grande ? 10 : 5)
+            .padding(.horizontal, Grade.recuo)
+            .superficie(.conteudo, em: .rect(cornerRadius: grande ? 32 : 14))
+            // Um elemento com o quadro da cápsula, e não só o do texto.
+            .accessibilityElement(children: .combine)
+            .accessibilityIdentifier("obraDaAnalise")
+    }
+}
+
+/// O alto do bloco: "Gastos por tópico" e, à direita, quantos tópicos (o `.cab-bloco` do mockup, parte1.css:170-171); na
+/// letra de acessibilidade, a contagem embaixo do título (:331). Sem gastos, só o título. Um cabeçalho só para o VoiceOver.
+private struct CabecalhoDoAnel: View {
+    var contagem: String? = nil
+    @Environment(\.paleta) private var paleta
+    @Environment(\.vidro) private var vidro
+    @Environment(\.dynamicTypeSize) private var letra
+
+    var body: some View {
+        let grande = letra.isAccessibilitySize
+        let layout = grande ? AnyLayout(VStackLayout(alignment: .leading, spacing: 8)) : AnyLayout(HStackLayout(spacing: 10))
+        layout {
+            Text("Gastos por tópico")
+                .font(.body.weight(.semibold))
+                .foregroundStyle(paleta.cor(.texto))
+                .frame(maxWidth: grande ? nil : .infinity, alignment: .leading)
+            if let contagem {
+                Text(contagem)
+                    .font(.subheadline)
+                    .foregroundStyle(paleta.cor(vidro.secundario))
+            }
+        }
+        .fixedSize(horizontal: false, vertical: true)
+        .accessibilityElement(children: .combine)
+        .accessibilityAddTraits(.isHeader)
+        .accessibilityIdentifier("cabecalhoDoAnel")
+        .padding(.bottom, 8)
+    }
+}
+
+/// Sem gastos (parte1.js:338-342; parte1.css:238-240 e :307): o bloco com o trilho vazio, de 200 pt, e embaixo a frase do
+/// site e o convite do app, centrados. O trilho é o do anel (o texto a 14%), sem a placa, como no mockup: não há marca a ler.
+private struct VazioDosGraficos: View {
+    @Environment(\.paleta) private var paleta
+    @Environment(\.vidro) private var vidro
+
+    var body: some View {
+        BlocoDeVidro {
+            CabecalhoDoAnel()
+            TrilhoDoAnel(furos: [])
+                .fill(paleta.cor(.texto).opacity(0.14))
+                .frame(width: 200, height: 200)
+                .frame(maxWidth: .infinity)
+                .padding(.top, 6)
+                .padding(.bottom, 10)
+                .accessibilityHidden(true)
+            VStack(spacing: 2) {
+                Text(gastoVazioDosGraficos)
+                    .font(.body.weight(.semibold))
+                    .foregroundStyle(paleta.cor(.texto))
+                Text(dicaDoVazioDosGraficos)
+                    .font(.subheadline)
+                    .foregroundStyle(paleta.cor(vidro.secundario))
+            }
+            .multilineTextAlignment(.center)
+            .fixedSize(horizontal: false, vertical: true)
+            .frame(maxWidth: .infinity)
+            .padding(EdgeInsets(top: 14, leading: 4, bottom: 6, trailing: 4))
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel(gastoVazioDosGraficos + " " + dicaDoVazioDosGraficos)
+            .accessibilityIdentifier("vazioDosGraficos")
+        }
+    }
+}

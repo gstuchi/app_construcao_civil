@@ -1177,7 +1177,7 @@ test('anel dos Gráficos: contêiner, com o meio e o "Ver gastos" ao alcance do 
   // O "Ver gastos" do meio do anel (2a, tarefa 5) só chega ao VoiceOver e ao Controle por Voz com o anel em .contain.
   // Nenhum teste de tela vê a troca: no iOS 27, o XCUITest acha o texto e o botão do meio também com .ignore (a mutação
   // sobreviveu à fatia 5). A lista de itens do anel, na tarefa 7, continua num contêiner (spec :392).
-  const t = ler('app-ios/Custta/Analise/TelaDaAnalise.swift');
+  const t = ler('app-ios/Custta/Analise/TelaDosGraficos.swift');
   assert.match(t, /AnelParado\([^)]*\)\n\s*\.accessibilityElement\(children: \.contain\)\n/, 'o anel é um contêiner');
 });
 

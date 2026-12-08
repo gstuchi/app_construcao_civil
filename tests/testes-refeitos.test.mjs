@@ -279,6 +279,63 @@ test('conferir falha fechado: o desfecho, o log ou o xcresult de uma rodada que 
   assert.equal(semConferir.conferirTrava, true, 'o verde só sai depois de o stdout do app da 2ª rodada ser lido');
 });
 
+// A 2ª rodada do job auditoria do #157 (run 47896395540, t1, 07/12, Xcode 26.6 da CI): o runner não inicializou, e nenhum
+// teste rodou. O log é o fim do da rodada, sem o build, sem uma linha do objc e sem o carimbo de hora do GitHub; a árvore é a
+// do `xcresulttool get test-results tests` do artefato, sem os aparelhos. O Xcode põe a falha num caso da suíte "System
+// Failures", que não é teste e que o log não tem; o texto dela é o do banco do xcresult, sem lugar no código.
+const LOG_RUNNER = [
+  '2026-12-07 20:43:27.345121+0000 CusttaUITests-Runner[254:266588] [Default] Running tests...',
+  '2026-12-07 20:44:32.682886+0000 CusttaUITests-Runner[254:266588] [Default] Failed to initialize for UI testing: Error Domain=XCTDaemonErrorDomain ' +
+    'Code=18 "Timed out waiting for AX loaded notification" UserInfo={NSLocalizedDescription=Timed out waiting for AX loaded notification}',
+  '',
+  '',
+  '*** If you believe this error represents a bug, please attach the result bundle at /Users/runner/work/_temp/auditoria-refeita.xcresult',
+  '',
+  '2026-12-07 20:45:47.308 xcodebuild[96087:257225] [MT] IDETestOperationsObserverDebug: 168.599 elapsed -- Testing started completed.',
+  '2026-12-07 20:45:47.308 xcodebuild[96087:257225] [MT] IDETestOperationsObserverDebug: 0.000 sec, +0.000 sec -- start',
+  '2026-12-07 20:45:47.308 xcodebuild[96087:257225] [MT] IDETestOperationsObserverDebug: 168.599 sec, +168.599 sec -- end',
+  '',
+  'Test session results, code coverage, and logs:',
+  '\t/Users/runner/work/_temp/auditoria-refeita.xcresult',
+  '',
+  'Testing failed:',
+  '\tCusttaUITests-Runner (254) encountered an error (The test runner failed to initialize for UI testing. (Underlying Error: Timed out waiting for AX loaded notification))',
+  '',
+  '** TEST FAILED **',
+  '',
+  'Testing started',
+].join('\n') + '\n';
+const ARVORE_RUNNER = String.raw`{"testNodes":[{"children":[{"children":[{"children":[{"children":[{"name":"The test runner failed to initialize for UI testing. (Underlying Error: Timed out waiting for AX loaded notification)","nodeType":"Failure Message"}],"name":"CusttaUITests-Runner (254) encountered an error","nodeIdentifier":"CusttaUITests-Runner (254) encountered an error","nodeType":"Test Case","result":"Failed"}],"name":"System Failures","nodeType":"Test Suite","result":"Failed"}],"name":"CusttaUITests","nodeIdentifierURL":"test://com.apple.xcode/Custta/CusttaUITests","nodeType":"UI test bundle","result":"Failed"}],"name":"Custta","nodeType":"Test Plan","result":"Failed"}]}`;
+const FALHA_DO_RUNNER = 'CusttaUITests-Runner (254) encountered an error (The test runner failed to initialize for UI testing. ' +
+  '(Underlying Error: Timed out waiting for AX loaded notification))';
+// A 1ª rodada é a do #152 t2, como nos outros casos do conferir.
+const COM_O_RUNNER = { segunda: 'caiu', log1: LOG_T2, arvore1: JSON.parse(ARVORE_T2), log2: LOG_RUNNER, job: 'auditoria' };
+
+test('conferir falha fechado e nomeia o runner que não inicializou na 2ª rodada (#157 t1), em vez de culpar os leitores', () => {
+  const v = conferir({ ...COM_O_RUNNER, arvore2: JSON.parse(ARVORE_RUNNER) });
+  assert.equal(v.codigo, 1);
+  assert.equal(v.conferirTrava, false, 'no vermelho, o stdout do app nem é lido');
+  assert.equal(erros(v), `::error title=Testes refeitos::o runner dos testes não inicializou no 2º xcodebuild: ${FALHA_DO_RUNNER}`);
+  assert.match(v.resumo, /\n\*\*Vermelho:\*\* o runner dos testes não inicializou no 2º xcodebuild: CusttaUITests-Runner \(254\) encountered an error \(/);
+});
+
+test('a falha de sistema de outra forma segue no vermelho dos leitores, e o runner que não inicializa na 1ª rodada cai antes do 1º teste', () => {
+  // Só a do runner que não inicializou foi vista na CI: outro texto na suíte "System Failures" fica como era.
+  const outra = conferir({ ...COM_O_RUNNER, arvore2: JSON.parse(ARVORE_RUNNER.replace('The test runner failed to initialize for UI testing.',
+    'Early unexpected exit, operation never finished bootstrapping.')) });
+  assert.equal(outra.codigo, 1);
+  assert.match(erros(outra), /o log e o xcresult do 2º xcodebuild discordam nos testes que rodaram \(0 no log, 1 no xcresult; só no log: \[\]; só no xcresult: \[System Failures\/CusttaUITests-Runner \(254\) encountered an error\]\): um dos leitores/);
+  // O mesmo texto num caso de fora da suíte "System Failures", como um teste comum, também fica como era.
+  const foraDaSuite = conferir({ ...COM_O_RUNNER, arvore2: JSON.parse(ARVORE_RUNNER.replace('"name":"System Failures"', '"name":"AuditoriaUITests"')) });
+  assert.equal(foraDaSuite.codigo, 1);
+  assert.match(erros(foraDaSuite), /discordam nos testes que rodaram \(0 no log, 1 no xcresult; só no log: \[\]; só no xcresult: \[AuditoriaUITests\/CusttaUITests-Runner \(254\) encountered an error\]\): um dos leitores/);
+  // Na 1ª rodada, o log sem teste nenhum já deixa o job vermelho, antes de o xcresult ser lido, e nada é refeito.
+  const primeira = quemCaiu({ primeira: 'caiu', log: LOG_RUNNER, arvore: JSON.parse(ARVORE_RUNNER), trava: null });
+  assert.equal(primeira.codigo, 1);
+  assert.deepEqual(primeira.refazer, []);
+  assert.match(erros(primeira), /o 1º xcodebuild caiu antes do 1º teste \(build ou simulador\): não há teste para refazer/);
+});
+
 /* A linha de comando, com um xcrun falso no PATH: `xcresulttool get test-results tests --path X` devolve X.arvore.json (sem
    ele, falha), e `export diagnostics` grava X.stdout.txt como o stdout do app; cada chamada fica em XCRUN_CHAMADAS. */
 const XCRUN_FALSO = `#!/usr/bin/env node

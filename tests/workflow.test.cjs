@@ -1,7 +1,7 @@
 'use strict';
 const assert = require('assert');
 const { readFileSync, readdirSync, existsSync } = require('fs');
-const { join } = require('path');
+const { join, posix } = require('path');
 
 const dir = join(__dirname, '..', '.github', 'workflows');
 // O GitHub executa .yml e .yaml: ler só um dos dois deixaria o outro fora de todas as regras abaixo.
@@ -224,16 +224,19 @@ assert.match(appIos, /TZ:\s*America\/Sao_Paulo/, 'os testes do núcleo rodam no 
 assert.match(appIos, /DEVELOPER_DIR:\s*\/Applications\/Xcode_26\.6\.app\/Contents\/Developer/, 'o Xcode da CI é fixo: o padrão do runner muda sem aviso');
 for(const caminho of ['app-ios/**', 'calc.js', 'dados.js', 'push.js', 'cadastro.js', 'teclado.js', 'scripts/vetores-calc.mjs', 'scripts/simulador-ios.mjs', 'tests/vetores/**', '.github/workflows/app-ios.yml'])
   assert.ok(appIos.includes(`- '${caminho}'`), `app-ios.yml não dispara quando ${caminho} muda`);
-// Todo script que o app-ios.yml roda, e o que ele importa do repositório, dispara o workflow: sem isso, o PR que só mexe num
-// deles passa sem rodar o job que o usa (decisão do Giovani, 08/12/2026, quando as guardas dos testes repetidos e refeitos e
-// o script dos portões estavam de fora).
+// Todo script que o app-ios.yml cita fora de comentário, e o que ele importa do repositório, dispara o workflow: sem isso, o
+// PR que só mexe num deles passa sem rodar o job que o usa (decisão do Giovani, 08/12/2026, quando as guardas dos testes
+// repetidos e refeitos e o script dos portões estavam de fora). O script conta com flag no node, entre aspas ou chamado por
+// outro executor, e a importação, com qualquer aspa; o que um glob do paths cobre, como o tests/vetores/**, já dispara.
 const caminhosDoAppIos = [...(/\n  pull_request:\n    paths:\n((?:      - .*\n)+)/.exec(appIos)?.[1] ?? '').matchAll(/- '([^']+)'/g)].map(m => m[1]);
-const usadosPeloAppIos = new Set([...appIosSemComentario.matchAll(/\bnode (?:\.\/)?(scripts\/[\w.-]+)/g)].map(m => m[1]));
+const cobre = arquivo => caminhosDoAppIos.some(c => (c.endsWith('/**') ? arquivo.startsWith(c.slice(0, -2)) : c === arquivo));
+const usadosPeloAppIos = new Set([...appIosSemComentario.matchAll(/(?<![\w./-])(?:\.\/)?(scripts\/[\w.-]+\.(?:mjs|cjs|js|sh))/g)].map(m => m[1]));
 for (const script of usadosPeloAppIos) // o Set cresce durante o laço: o que as importações importam também entra
-  for (const [, relativo] of readFileSync(join(__dirname, '..', script), 'utf8').matchAll(/(?:\bfrom |\bimport |\brequire\(|\bimport\()'(\.{1,2}\/[^']+)'/g))
-    usadosPeloAppIos.add(require('path').posix.join(require('path').posix.dirname(script), relativo));
+  if (/\.[mc]?js$/.test(script)) // um .sh entra no conjunto, mas não é lido
+    for (const [, , relativo] of readFileSync(join(__dirname, '..', script), 'utf8').matchAll(/(?:\bfrom|\bimport|\brequire\(|\bimport\()\s*(['"`])(\.{1,2}\/[^'"`]+)\1/g))
+      usadosPeloAppIos.add(posix.join(posix.dirname(script), relativo));
 assert.ok(usadosPeloAppIos.has('scripts/simulador-ios.mjs'), 'o leitor dos scripts do app-ios.yml não acha nem o do simulador');
-assert.deepStrictEqual([...usadosPeloAppIos].filter(arquivo => !caminhosDoAppIos.includes(arquivo)), [],
+assert.deepStrictEqual([...usadosPeloAppIos].filter(arquivo => !cobre(arquivo)), [],
   'o app-ios.yml roda estes scripts e não dispara quando eles mudam');
 assert.ok(!/^on:\n(?:.*\n)*?\s{2}push:/m.test(appIos), 'o app nativo não roda em todo push');
 assert.match(appIos, /workflow_dispatch:/, 'o app nativo precisa do botão manual');

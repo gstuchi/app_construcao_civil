@@ -27,7 +27,7 @@ struct TelaDosGraficos: View {
     var body: some View {
         let estado = modelo.sincronizador.estado
         let obra = estado.obras.first { $0.id == obraId }
-        let gastos = obra.map(gastoPorTopico) ?? []
+        let gastos = obra.map(gastoPorTopico) ?? [], topicos = mapaDeTopicos(estado.config.topicosProprios)
         ScrollView {
             VStack(alignment: .leading, spacing: 0) {
                 // O título solto 4 pt abaixo da barra, e a cápsula com o nome da obra 4 pt abaixo dele e 16 acima do bloco
@@ -38,8 +38,8 @@ struct TelaDosGraficos: View {
                     .padding(.top, 4)
                 Group {
                     if let obra, !gastos.isEmpty {
-                        BlocoDoAnel(obra: obra, gastos: gastos, topicos: mapaDeTopicos(estado.config.topicosProprios),
-                                    entrada: $entradaDoAnel, escolhido: $pedacoEscolhido) {
+                        BlocoDoAnel(obra: obra, gastos: gastos, topicos: topicos, entrada: $entradaDoAnel,
+                                    escolhido: $pedacoEscolhido) {
                             folhas.aberta = .topico(obraId: obraId, topicoId: $0)
                         }
                     } else {
@@ -71,7 +71,28 @@ struct TelaDosGraficos: View {
             guard EntradasDaAnalise.rodadas.insert(.graficos(obraId)).inserted else { return }
             if opcoes.animaFundo, !gastos.isEmpty { entradaDoAnel = .now }
         }
+        // Dado novo (de outro aparelho, ou da folha do tópico): o anel troca sem girar, e o pedaço escolhido segue o tópico
+        // dele, que pode ter mudado de lugar. Com a tela à vista (sem folha por cima), o VoiceOver ouve o resumo novo, além
+        // da troca no anel, como pede a HIG (spec, "VoiceOver", "Dado novo").
+        .onChange(of: gastos) { antes, depois in
+            pedacoEscolhido = pedacoQueSegue(pedacoEscolhido, antes: pedacosDoAnel(antes), depois: pedacosDoAnel(depois))
+            if folhas.aberta == nil { AccessibilityNotification.Announcement(avisoDoDadoNovo(depois, topicos: topicos)).post() }
+        }
     }
+}
+
+/// O pedaço escolhido depois de um dado novo: o do mesmo tópico, se ele continua com pedaço próprio; o "Outros", se era o
+/// "Outros" e ele continua; senão, nenhum. O índice velho apontaria para outro tópico quando a ordem muda.
+func pedacoQueSegue(_ escolhido: Int?, antes: [PedacoDoAnel], depois: [PedacoDoAnel]) -> Int? {
+    guard let i = escolhido, antes.indices.contains(i) else { return nil }
+    if antes[i].outros { return depois.firstIndex { $0.outros } }
+    guard let id = antes[i].topicos.first?.id else { return nil }
+    return depois.firstIndex { !$0.outros && $0.topicos.first?.id == id }
+}
+
+/// O que o VoiceOver ouve com dado novo e a tela à vista: o resumo novo do anel; sem gastos, a frase do vazio.
+func avisoDoDadoNovo(_ gastos: [GastoDoTopico], topicos: [String: Topico]) -> String {
+    gastos.isEmpty ? gastoVazioDosGraficos : resumoDoAnelNaTela(gastos, topicos: topicos)
 }
 
 /// O bloco "Gastos por tópico" de uma obra com gastos: o cabeçalho com quantos tópicos, o anel, a leitura do pedaço

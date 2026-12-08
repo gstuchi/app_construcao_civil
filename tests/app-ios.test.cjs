@@ -1221,3 +1221,11 @@ test('itens do anel dos Gráficos: a ordem da lista no iOS 27, que os testes de 
   assert.match(itens, /\.accessibilityElement\(children: \.contain\)\n\s*\.accessibilityIdentifier\("itensDoAnel"\)/,
     'um contêiner só dos itens, para os grupos não se misturarem ao meio');
 });
+
+test('dado novo nos Gráficos: o escolhido segue o tópico, e o VoiceOver ouve o resumo novo só sem folha por cima', () => {
+  // O XCUITest não ouve anúncio do VoiceOver (2a, tarefa 7). Com uma folha aberta (a edição que muda o dado costuma vir
+  // dela), o anúncio do anel atrás cairia em cima de quem está na folha.
+  const t = ler('app-ios/Custta/Analise/TelaDosGraficos.swift');
+  assert.match(t, /\.onChange\(of: gastos\) \{ antes, depois in\n\s*pedacoEscolhido = pedacoQueSegue\(pedacoEscolhido, antes: pedacosDoAnel\(antes\), depois: pedacosDoAnel\(depois\)\)\n\s*if folhas\.aberta == nil \{ AccessibilityNotification\.Announcement\(avisoDoDadoNovo\(depois, topicos: topicos\)\)\.post\(\) \}\n/,
+    'o escolhido segue o tópico, e o anúncio sai só sem folha');
+});

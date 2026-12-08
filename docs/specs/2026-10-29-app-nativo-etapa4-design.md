@@ -368,7 +368,7 @@ O conselho rodou em 29/10, depois das sete confirmações e do adendo do Giovani
 ### 1. Gráficos: desenho próprio nos três
 
 - **Conta pura.** A geometria sai de funções puras que devolvem `Path`. As regras ficam no núcleo, com teste:
-  - os pedaços (6 + "Outros"), o piso de 10 pt e o "<1%";
+  - os pedaços (6 + "Outros"), o piso de 10 pt (28 no último) e o "<1%";
   - o pedaço sob um ângulo e o mês sob um x;
   - a escala redonda e os rótulos do eixo X;
   - o mês padrão, os meses a vencer e as frases;
@@ -470,7 +470,7 @@ Ficam de fora do conselho, porque o mockup ou o spec já fixam ou porque são pe
 ## Decisões tomadas por recomendação
 
 **Do Croqui, no mockup (rotina; o Giovani pode mudar).**
-- **Tópico pequeno:** piso de 10 pt de arco por pedaço, tirado do maior; o % verdadeiro na lista e no meio ("<1%", onde o site arredonda para 0%); o alvo do toque é o pedaço mais perto do dedo, e a lista é o caminho seguro.
+- **Tópico pequeno:** piso de 10 pt de arco por pedaço, tirado do maior; o último tem o piso da espessura do traço (28 pt) e fecha nas 12 h, rente ao primeiro (no mockup, mais curto que isso, ele vira um disco que passa das 12 h, `parte1.js:80`, e o toque daria o primeiro em parte dele); o % verdadeiro na lista e no meio ("<1%", onde o site arredonda para 0%); o alvo do toque é o pedaço mais perto do dedo, e a lista é o caminho seguro.
 - **Escala dos eixos em números redondos** (R$ 250 mil, 500 mil…); o site usa frações do máximo.
 - **Obra vendida nos Gráficos:** a evolução para na venda ("até a venda"), e o gasto por mês usa o mês da venda no lugar de "este mês".
 - **Contraste:** a cápsula de vidro nos metadados e no contador "Lançamentos"; os chips nos fundos sólidos da etapa 3; o texto verde do claro em `#0E7A41`, o do site; "Marcar como pronta" e o + na Tinta a 100%; a placa (tom chapado, sem desfoque, que não é vidro) atrás do anel e dos gráficos.

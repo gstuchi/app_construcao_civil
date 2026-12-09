@@ -18,35 +18,21 @@ extension AnaliseUITests {
         return e
     }
 
-    /// Lê as cores ao longo do anel até elas darem `trechos` (até 2 s): o redesenho do dado novo e o fim de uma animação de
-    /// 0,2 s cabem nisso; uma entrada de novo, com a entrada 20 vezes mais lenta, não.
-    @MainActor private func coresAte(_ trechosPedidos: [Int], _ anel: XCUIElement, app: XCUIApplication) -> [Int?] {
-        var cores = coresAoLongoDoAnel(anel, app: app)
-        for _ in 0..<10 {
-            guard trechos(cores) != trechosPedidos else { break }
-            usleep(200_000)
-            cores = coresAoLongoDoAnel(anel, app: app)
-        }
-        return cores
-    }
-
     /// A Mão de obra escolhida (4º pedaço); pela linha da Cerâmica, a folha dela; o Contrapiso (R$ 15.200, o mais antigo) passa
     /// a R$ 1,00 na edição, e "Salvar" volta à folha; o × fecha. A Cerâmica cai de 9% para 7%, abaixo da Mão de obra, que vira
-    /// o 3º pedaço e continua escolhida. Com a entrada 20 vezes mais lenta, uma entrada que voltasse depois da folha deixaria o
-    /// anel quase vazio por 24 s.
+    /// o 3º pedaço e continua escolhida. Com a entrada 30 vezes mais lenta, uma entrada que voltasse depois da folha deixaria o
+    /// anel quase vazio por 36 s.
     @MainActor func testEditarNaFolhaDoTopicoRedesenhaOAnelSemAEntrada() {
         continueAfterFailure = false
-        let app = abrirApp(conta: "senha", dados: "analise", abrir: "graficos:v1", argumentos: ["-custta.entradaLenta", "20"])
+        let app = abrirApp(conta: "senha", dados: "analise", abrir: "graficos:v1", argumentos: ["-custta.entradaLenta", "30"])
         defer { app.terminate() }
         let anel = app.elemento("anelDosGraficos")
         XCTAssertTrue(anel.waitForExistence(timeout: 30), "o anel")
-        // O 1º toque só encerra a entrada (tarefa 4): o anel fica pronto, com as 7 cores.
-        pontoDoAnel(anel, grau: 90, raio: 100).tap()
-        let cores = coresAte(Array(0...6), anel, app: app)
-        XCTAssertEqual(trechos(cores), Array(0...6), "o anel pronto, com as 7 cores")
+        // O 1º toque só encerra a entrada (tarefa 4), como no `testToqueNoAnelEncerraAEntradaQueNaoVoltaComAAba`.
+        let cores = encerrarAEntrada(anel, app: app, cena: "editar na folha")
         tocar(app, pontoDoAnel(anel, grau: meioDaCor(3, cores), raio: 100), ate: anel.staticTexts["Mão de obra"],
               "o toque escolhe a Mão de obra", cena: "editar na folha")
-        XCTAssertEqual(trechos(coresAoLongoDoAnel(anel, app: app)), [3], "só a Mão de obra acesa, no 4º pedaço")
+        XCTAssertEqual(trechos(coresAte([3], anel, app: app)), [3], "só a Mão de obra acesa, no 4º pedaço")
 
         // A linha da Cerâmica, a 3ª, fica à vista sem rolar (de 602 a 650 pt no iPhone de 874): o anel continua inteiro na tela.
         let ceramica = app.elemento("linhaDoAnel-revest")

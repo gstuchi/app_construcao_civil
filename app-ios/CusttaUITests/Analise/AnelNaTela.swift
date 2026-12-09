@@ -1,8 +1,9 @@
 import XCTest
 
-/* O anel dos Gráficos no print da tela e o toque nele (2a, tarefas 4 e 5): as cores ao longo do meio do traço, o meio do arco
-   de uma cor e o toque num ponto do anel, que confere o efeito também depois de repetir (a VM lenta do iOS 26). Numa
-   `extension XCTestCase`, para as classes da pasta (o plano, "Toque na VM lenta"). */
+/* O anel dos Gráficos no print da tela e o toque nele (2a, tarefas 4 e 5): as cores ao longo do meio do traço, numa leitura
+   ou até darem um trecho, o meio do arco de uma cor, o toque num ponto do anel, que confere o efeito também depois de
+   repetir, e o que encerra a entrada, que não repete (a VM lenta do iOS 26). Numa `extension XCTestCase`, para as classes
+   da pasta (o plano, "Toque na VM lenta"). */
 extension XCTestCase {
     /// As cores ao longo do meio do traço do anel, de grau em grau a partir do topo, no print da tela: a cor do catálogo
     /// (escuro) mais perto, a até 28 por canal, ou nil (trilho, aro, emenda, pedaço apagado pelo toque).
@@ -29,6 +30,18 @@ extension XCTestCase {
     /// A sequência das cores achadas, sem repetir as seguidas e sem os nil.
     func trechos(_ cores: [Int?]) -> [Int] {
         cores.compactMap { $0 }.reduce(into: []) { if $0.last != $1 { $0.append($1) } }
+    }
+
+    /// Lê as cores ao longo do anel até elas darem `trechos` (até 2 s): o redesenho do dado novo e o fim de uma animação de
+    /// 0,2 s cabem nisso; uma entrada de novo, com a entrada 30 vezes mais lenta, não.
+    @MainActor func coresAte(_ trechosPedidos: [Int], _ anel: XCUIElement, app: XCUIApplication) -> [Int?] {
+        var cores = coresAoLongoDoAnel(anel, app: app)
+        for _ in 0..<10 {
+            guard trechos(cores) != trechosPedidos else { break }
+            usleep(200_000)
+            cores = coresAoLongoDoAnel(anel, app: app)
+        }
+        return cores
     }
 
     /// O grau do meio do trecho da cor `cor` ao longo do anel (a mediana dos graus em que ela aparece).
@@ -77,5 +90,28 @@ extension XCTestCase {
         let veio = efeito.exists
         XCTAssertTrue(veio, oQue)
         return veio
+    }
+
+    /// Encerra a entrada do anel para o teste seguir com ele pronto (o da obra v1 dos dados `analise`: as 7 cores, inteiro
+    /// pintado): um toque na faixa do traço, a 90° (o Terreno), e as cores lidas de novo até o anel ficar pronto, por 20 s;
+    /// devolve a última leitura. O toque vai cru, sem o `tocar`: o efeito é de pixel, e um 2º toque, depois da entrada,
+    /// escolheria o Terreno. Na VM lenta do iOS 26, o toque sintético já chegou 17 s atrasado; com a entrada 30 vezes mais
+    /// lenta (54 s), os 20 s acabam antes de ela acabar sozinha. Com mais de uma leitura, o log diz quantas, com a `cena`.
+    @MainActor func encerrarAEntrada(_ anel: XCUIElement, app: XCUIApplication, cena: String) -> [Int?] {
+        pontoDoAnel(anel, grau: 90, raio: 100).tap()
+        let prazo = Date.now.addingTimeInterval(20)
+        func pronto(_ cores: [Int?]) -> Bool { trechos(cores) == Array(0...6) && cores.compactMap { $0 }.count > 340 }
+        var cores = coresAoLongoDoAnel(anel, app: app), leituras = 1
+        while !pronto(cores) && Date.now < prazo {
+            cores = coresAoLongoDoAnel(anel, app: app)
+            leituras += 1
+        }
+        if leituras > 1 {
+            let estado = pronto(cores) ? "com o anel pronto" : "sem o anel pronto"
+            Swift.print("\(cena) | \(leituras) leituras depois do toque, \(estado): \(trechos(cores))")
+        }
+        XCTAssertEqual(trechos(cores), Array(0...6), "o anel pronto, com as 7 cores (\(cena))")
+        XCTAssertGreaterThan(cores.compactMap { $0 }.count, 340, "o anel pronto, inteiro pintado (\(cena)): \(trechos(cores))")
+        return cores
     }
 }

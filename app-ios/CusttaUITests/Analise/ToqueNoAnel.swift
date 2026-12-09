@@ -5,7 +5,7 @@ import XCTest
    os outros apagados; o meio mostra o nome, o valor e o "% da obra", com o "Ver gastos ›" de 44 pt, que abre a folha do
    tópico; num outro pedaço, troca; o 2º toque no mesmo, solta; o "Outros" fica sem o botão. A faixa passa do traço: um
    toque 5 pt além da borda de fora ainda escolhe. Na letra de acessibilidade, o meio some e a leitura vem embaixo do anel,
-   com o "Ver gastos ›" de 72 pt, também sem ele no "Outros". */
+   com o "Ver gastos ›" de 72 pt, também sem ele no "Outros". Nos dois, a voz diz o valor inteiro, com centavos. */
 extension AnaliseUITests {
     @MainActor func testToqueEscolheTrocaESoltaOPedacoDoAnel() {
         // Cada passo parte do anterior: sem o efeito de um toque, o resto não tem o que conferir.
@@ -54,6 +54,12 @@ extension AnaliseUITests {
             tocar(app, pontoDoAnel(anel, grau: outros, raio: 100), ate: app.staticTexts["Outros · 8 tópicos"],
                   "o toque no Outros (\(letra))", cena: "Ver gastos")
             XCTAssertFalse(app.buttons["verGastos"].exists, "o Outros fica sem o Ver gastos (\(letra))")
+            // A voz do meio, e da leitura embaixo do anel, diz o valor inteiro, com centavos (spec `:496`): os 8 tópicos do
+            // Outros somam R$ 175.499,30 dos R$ 842.317,45 da obra.
+            let voz = "Outros · 8 tópicos, R$\u{00A0}175.499,30, 21% da obra"
+            let falado = app.descendants(matching: .any).matching(NSPredicate(format: "label == %@", voz)).firstMatch
+            XCTAssertTrue(falado.exists || falado.waitForExistence(timeout: 5),
+                          "o valor inteiro na voz (\(letra)): \(rotulosDoOutros(app))")
             let ver = app.buttons["verGastos"]
             tocar(app, pontoDoAnel(anel, grau: estrutura, raio: 100), ate: ver, "o toque escolhe a Estrutura (\(letra))",
                   cena: "Ver gastos")
@@ -64,4 +70,10 @@ extension AnaliseUITests {
             app.terminate()
         }
     }
+}
+
+/// Os rótulos que começam por "Outros", para a mensagem de quando a voz do meio não é a esperada.
+@MainActor private func rotulosDoOutros(_ app: XCUIApplication) -> [String] {
+    app.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH 'Outros'")).allElementsBoundByIndex
+        .map(\.label)
 }

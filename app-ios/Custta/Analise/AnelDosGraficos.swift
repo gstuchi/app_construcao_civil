@@ -428,13 +428,15 @@ private struct MeioDoAnelParado: View {
     var body: some View {
         VStack(spacing: 0) {
             // O rótulo, o valor e o detalhe num elemento só, como a leitura da letra máxima (LeituraDoAnel): o valor solto
-            // dava "Label not human-readable" na auditoria de descrição (AuditoriaDosGraficos.swift).
+            // dava "Label not human-readable" na auditoria de descrição (AuditoriaDosGraficos.swift). A voz diz o valor
+            // inteiro, com centavos, e o "<1%" por extenso (o `falado` do núcleo).
             VStack(spacing: 0) {
                 NomeDoMeioDoAnel(texto: meio.rotulo)
                 ValorDoMeioDoAnel(texto: meio.valor)
                 Text(meio.detalhe).font(.footnote).foregroundStyle(paleta.cor(vidro.secundario))
             }
             .accessibilityElement(children: .combine)
+            .accessibilityLabel(meio.falado)
             // 4 pt abaixo do "% da obra" (parte1.css:250).
             if meio.verGastos { BotaoVerGastos(grande: false, acao: verGastos).padding(.top, 4) }
         }
@@ -547,14 +549,15 @@ struct LeituraDoAnel: View {
             let meio = meioDoAnelNaTela(pedacos, topicos: topicos, escolhido: i)
             VStack(spacing: 0) {
                 // O nome, o valor e o "% da obra" num elemento só, como o rótulo e o número dos blocos da obra: o valor solto
-                // dava "Label not human-readable" na auditoria da letra máxima (AuditoriaDosGraficos.swift). O "Ver gastos ›"
-                // fica botão à parte.
+                // dava "Label not human-readable" na auditoria da letra máxima (AuditoriaDosGraficos.swift). A voz é a do
+                // meio do anel, com o valor inteiro. O "Ver gastos ›" fica botão à parte.
                 VStack(spacing: 0) {
                     Text(meio.rotulo).font(.subheadline.weight(.semibold)).foregroundStyle(paleta.cor(.texto))
                     ValorDoMeioDoAnel(texto: meio.valor, tamanho: .grande)
                     Text(meio.detalhe).font(.subheadline).foregroundStyle(paleta.cor(vidro.secundario))
                 }
                 .accessibilityElement(children: .combine)
+                .accessibilityLabel(meio.falado)
                 if meio.verGastos { BotaoVerGastos(grande: true) { verGastos(pedacos[i]) }.padding(.top, 6) }
             }
             .multilineTextAlignment(.center)

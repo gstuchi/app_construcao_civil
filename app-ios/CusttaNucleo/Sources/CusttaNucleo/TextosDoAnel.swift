@@ -2,8 +2,8 @@ import Foundation
 
 /* Os textos do anel dos Gráficos que faltavam no núcleo (spec da etapa 4, "VoiceOver"; mockup, parte1.js:384-389 e a
    tabela "Textos que não são do site", parte1.html:167-182): o valor sem centavos da lista e do meio, o meio do anel, o que
-   o VoiceOver diz do anel (o resumo do contêiner e cada item) e o vazio. O nome do tópico de cada pedaço vem da tela (o
-   `nomeDoPedaco`), que conhece os tópicos da pessoa; o "Outros · N tópicos" é daqui. */
+   o VoiceOver diz do anel (o resumo do contêiner, cada item e o meio) e o vazio. O nome do tópico de cada pedaço vem da
+   tela (o `nomeDoPedaco`), que conhece os tópicos da pessoa; o "Outros · N tópicos" é daqui. */
 
 /// O valor sem os centavos, da lista do anel e do meio com um pedaço escolhido: o `moeda` sem a vírgula e os centavos
 /// ("R$ 319.847,85" → "R$ 319.847"), como a lista do site (`dinheiroHtml` sem o `.cent`) e o mockup (`din` com
@@ -14,26 +14,32 @@ public func moedaSemCentavos(_ valor: Double?) -> String {
     return String(texto[..<virgula])
 }
 
-/// O que o meio do anel mostra, de cima para baixo, e se o "Ver gastos ›" aparece embaixo.
+/// O que o meio do anel mostra, de cima para baixo, se o "Ver gastos ›" aparece embaixo, e o que o VoiceOver diz dele: o
+/// rótulo, o valor inteiro, com centavos, que o da tela começa, e o detalhe, com o "<1%" falado "menos de 1%" (spec
+/// `:496`), como a linha da lista e o item do anel.
 public struct MeioDoAnel: Equatable, Sendable {
     public let rotulo: String
     public let valor: String
     public let detalhe: String
     public let verGastos: Bool
+    public let falado: String
 }
 
 /// O meio sem pedaço escolhido: "total gasto", o total curto do site ("R$ 842 mil", o `moneyCurto` do `anelCentro`) e
-/// quantos tópicos ("14 tópicos").
+/// quantos tópicos ("14 tópicos"); falado, o total inteiro ("total gasto, R$ 842.317,45, 14 tópicos").
 public func meioDoAnel(total: Double, topicos: Int) -> MeioDoAnel {
-    MeioDoAnel(rotulo: "total gasto", valor: moedaCurtaSemZero(total), detalhe: contagemDeTopicos(topicos), verGastos: false)
+    let detalhe = contagemDeTopicos(topicos)
+    return MeioDoAnel(rotulo: "total gasto", valor: moedaCurtaSemZero(total), detalhe: detalhe, verGastos: false,
+                      falado: "total gasto, \(moeda(total)), \(detalhe)")
 }
 
 /// O meio com um pedaço escolhido (o toque C): o nome dele (o do tópico, ou "Outros · N tópicos"), o valor sem centavos e a
-/// parte da obra ("38% da obra", "<1% da obra"). O "Ver gastos ›" aparece em todos menos no "Outros", que junta tópicos: o
-/// caminho para eles são as linhas da lista.
+/// parte da obra ("38% da obra", "<1% da obra"); falado, o valor inteiro ("Terreno, R$ 319.847,85, 38% da obra"). O "Ver
+/// gastos ›" aparece em todos menos no "Outros", que junta tópicos: o caminho para eles são as linhas da lista.
 public func meioDoAnel(pedaco: PedacoDoAnel, nome: String, total: Double) -> MeioDoAnel {
-    MeioDoAnel(rotulo: pedaco.outros ? rotuloDoOutros(pedaco) : nome, valor: moedaSemCentavos(pedaco.bruto),
-               detalhe: textoDaParteDaObra(pedaco.bruto, total: total), verGastos: !pedaco.outros)
+    let rotulo = pedaco.outros ? rotuloDoOutros(pedaco) : nome, detalhe = textoDaParteDaObra(pedaco.bruto, total: total)
+    return MeioDoAnel(rotulo: rotulo, valor: moedaSemCentavos(pedaco.bruto), detalhe: detalhe, verGastos: !pedaco.outros,
+                      falado: "\(rotulo), \(moeda(pedaco.bruto)), \(porcentoFalado(detalhe))")
 }
 
 /// O rótulo do contêiner do anel para o VoiceOver (spec da etapa 4, `:392`): "Gasto por tópico: R$ 842.317,45 em 14

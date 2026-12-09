@@ -2,7 +2,8 @@ import Testing
 @testable import CusttaNucleo
 
 /* Os textos do anel dos Gráficos (spec da etapa 4, "VoiceOver"; mockup, parte1.js:384-389 e parte1.html:167-182): o valor
-   sem centavos, o meio do anel com e sem pedaço escolhido, o resumo do contêiner e cada item para o VoiceOver, e o vazio. */
+   sem centavos, o meio do anel com e sem pedaço escolhido, o resumo do contêiner, cada item e o meio para o VoiceOver, e o
+   vazio. */
 struct TextosDoAnelTests {
     let total = 842_317.45
     let terreno = PedacoDoAnel(topicos: [GastoDoTopico(id: "terreno", bruto: 319_847.85, pct: 38)], bruto: 319_847.85,
@@ -24,25 +25,32 @@ struct TextosDoAnelTests {
         #expect(moedaSemCentavos(nil) == "R$\u{00A0}0")
     }
 
+    /// Falado, o meio diz o valor inteiro, com centavos, que o da tela começa (spec `:496`): o total, e não o curto.
     @Test func meioSemPedacoEscolhidoTemOTotalCurtoEOsTopicos() {
         #expect(meioDoAnel(total: total, topicos: 14)
-                == MeioDoAnel(rotulo: "total gasto", valor: "R$ 842 mil", detalhe: "14 tópicos", verGastos: false))
+                == MeioDoAnel(rotulo: "total gasto", valor: "R$ 842 mil", detalhe: "14 tópicos", verGastos: false,
+                              falado: "total gasto, R$\u{00A0}842.317,45, 14 tópicos"))
         #expect(meioDoAnel(total: 1_380_000, topicos: 2).valor == "R$ 1,38 mi")
         // O moneyCurto do site tira o ",00" de "R$ 2,00 mi".
         #expect(meioDoAnel(total: 2_000_000, topicos: 2).valor == "R$ 2 mi")
         #expect(meioDoAnel(total: 500, topicos: 1)
-                == MeioDoAnel(rotulo: "total gasto", valor: "R$\u{00A0}500,00", detalhe: "1 tópico", verGastos: false))
+                == MeioDoAnel(rotulo: "total gasto", valor: "R$\u{00A0}500,00", detalhe: "1 tópico", verGastos: false,
+                              falado: "total gasto, R$\u{00A0}500,00, 1 tópico"))
     }
 
+    /// Falado, o valor inteiro, com centavos, e o "<1%" por extenso, como a linha da lista e o item do anel (spec `:496`).
     @Test func meioComPedacoEscolhidoTemONomeOValorSemCentavosEAParteDaObra() {
         #expect(meioDoAnel(pedaco: terreno, nome: "Terreno", total: total)
-                == MeioDoAnel(rotulo: "Terreno", valor: "R$\u{00A0}319.847", detalhe: "38% da obra", verGastos: true))
+                == MeioDoAnel(rotulo: "Terreno", valor: "R$\u{00A0}319.847", detalhe: "38% da obra", verGastos: true,
+                              falado: "Terreno, R$\u{00A0}319.847,85, 38% da obra"))
         // O "Outros" se nomeia pelos tópicos que junta e não tem "Ver gastos ›".
         #expect(meioDoAnel(pedaco: outros, nome: "Outros", total: total)
-                == MeioDoAnel(rotulo: "Outros · 8 tópicos", valor: "R$\u{00A0}800", detalhe: "<1% da obra", verGastos: false))
+                == MeioDoAnel(rotulo: "Outros · 8 tópicos", valor: "R$\u{00A0}800", detalhe: "<1% da obra", verGastos: false,
+                              falado: "Outros · 8 tópicos, R$\u{00A0}800,00, menos de 1% da obra"))
         // O tópico sozinho no cinza é um tópico: o nome dele e o "Ver gastos ›".
         #expect(meioDoAnel(pedaco: sozinho, nome: "Outros", total: 100_000)
-                == MeioDoAnel(rotulo: "Outros", valor: "R$\u{00A0}50.000", detalhe: "50% da obra", verGastos: true))
+                == MeioDoAnel(rotulo: "Outros", valor: "R$\u{00A0}50.000", detalhe: "50% da obra", verGastos: true,
+                              falado: "Outros, R$\u{00A0}50.000,00, 50% da obra"))
     }
 
     @Test func resumoDoContainerDizOTotalInteiroOsTopicosEOMaior() {

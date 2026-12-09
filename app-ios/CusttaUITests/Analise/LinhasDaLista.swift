@@ -71,15 +71,20 @@ extension AnaliseUITests {
         XCTAssertEqual(terreno.frame.minY - ver.frame.maxY, 14, accuracy: 1, "a lista 14 pt abaixo da leitura")
     }
 
-    /// Com a entrada 20 vezes mais lenta, a linha abre a folha logo no começo dela: a entrada só põe toque no disco do anel.
+    /// Com a entrada 60 vezes mais lenta (108 s), a linha abre a folha logo no começo dela: a entrada só põe toque no disco do
+    /// anel. O toque vai pelo `tocar` (na VM lenta do iOS 26, o toque sintético já chegou 17 s atrasado ou se perdeu), e a
+    /// folha tem de abrir até 90 s depois de o anel aparecer, com a entrada ainda andando: um toque que a entrada comesse não
+    /// passaria na repetição.
     @MainActor func testListaDoAnelAceitaToqueDuranteAEntrada() {
-        let app = abrirApp(conta: "senha", dados: "analise", abrir: "graficos:v1", argumentos: ["-custta.entradaLenta", "20"])
+        let app = abrirApp(conta: "senha", dados: "analise", abrir: "graficos:v1", argumentos: ["-custta.entradaLenta", "60"])
         defer { app.terminate() }
         let anel = app.elemento("anelDosGraficos")
         XCTAssertTrue(anel.waitForExistence(timeout: 30), "o anel")
+        let aparece = Date.now
         let antes = coresAoLongoDoAnel(anel, app: app)
         XCTAssertFalse(antes.contains(6), "no começo da entrada, o último pedaço ainda não chegou: \(trechos(antes))")
-        app.buttons["linhaDoAnel-revest"].tap()
-        XCTAssertTrue(app.elemento("resumoDoTopico").waitForExistence(timeout: 10), "a linha abre a folha durante a entrada")
+        tocar(app, app.buttons["linhaDoAnel-revest"].coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)),
+              ate: app.elemento("resumoDoTopico"), "a linha abre a folha durante a entrada", cena: "linha durante a entrada")
+        XCTAssertLessThan(Date.now.timeIntervalSince(aparece), 90, "a folha abriu antes de a entrada de 108 s acabar")
     }
 }

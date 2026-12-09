@@ -4,7 +4,8 @@ import XCTest
    marca por vizinhança, mas os pedaços do anel se tocam e, no escuro, os crescentes do aro também viram marca: o anel
    inteiro dá um grupo só, com a cor do maior. Aqui a conta é por cor. Os pixels de marca da coroa que casam com uma das 7
    cores dos pedaços (as do catálogo, scripts/cores-app-ios.mjs:119-125), a até 28 por canal (a tolerância do miolo),
-   entram na conta; o resto (os crescentes do aro e o serrilhado) fica fora. O `medirMarcas` entra só pela guarda de cena. */
+   entram na conta; o resto (os crescentes do aro e o serrilhado) fica fora. O `medirMarcas` entra só pela guarda de cena.
+   O teste mora na classe do laudo dos Gráficos, no job dela, o `laudo-etapa4-b` (#163). */
 
 extension LaudoDeContraste {
     /// As 7 cores dos pedaços (Grafico1 a Grafico6 e GraficoOutros), no escuro e no claro, do catálogo.
@@ -157,7 +158,7 @@ extension LaudoDeContraste {
     }
 }
 
-extension LeituraDaAnaliseUITests {
+extension LeituraDosGraficosUITests {
     /// O laudo das marcas do anel dos Gráficos (spec da etapa 4, "Laudo das marcas"): os 7 pedaços da Casa Alphaville (os 6
     /// maiores e "Outros") a 3:1 com a placa atrás deles, nos dois temas e nos vidros Transparente e Fosco, com o anel
     /// parado a 240 pt. Cada cena sai em dois prints, um normal e um com as marcas apagadas (`-custta.marcasApagadas`, só

@@ -2,11 +2,10 @@ import XCTest
 
 /* O laudo de leitura dos Gráficos (2a, tarefa 8), na máquina do laudo (`LaudoDeLeitura`): cada cena em dois prints, um
    normal e um com o texto apagado, com o fundo parado no pior caso, e o portão de 4,5:1 no pior ponto de cada palavra. Na
-   classe dos testes de tela da análise, como manda a condição 3 do plano do marco 2 (o `app-etapa4`; as marcas do anel ficam
-   no `laudo-etapa4`), até o job novo do laudo dos Gráficos (o PR só de CI, relato do 2a, fatia 3): com a classe nova, muda só
-   o tipo da extension. As rolagens saem dos quadros medidos no iPhone de 402 × 874 pt (o 17 Pro do iOS 26.5 e o 18 Pro do
-   iOS 27): a faixa medida de uma cena rolada vai dos 140 pt de cima ao pé da tela menos 140. */
-extension AnaliseUITests: LaudoDeLeitura {
+   classe do laudo dos Gráficos, no job dela, o `laudo-etapa4-b` (#163), com as marcas do anel (MarcasDoAnel.swift). As
+   rolagens saem dos quadros medidos no iPhone de 402 × 874 pt (o 17 Pro do iOS 26.5 e o 18 Pro do iOS 27): a faixa medida
+   de uma cena rolada vai dos 140 pt de cima ao pé da tela menos 140. */
+extension LeituraDosGraficosUITests {
     /// O alto dos Gráficos: a cápsula com o nome da obra, o cabeçalho do bloco e o anel (o meio dele, na letra padrão).
     private static let altoDosGraficos = ["obraDaAnalise", "cabecalhoDoAnel", "anelDosGraficos"]
     /// Na letra padrão, as linhas da lista do 4º tópico ao fim e o "Inclui R$ … a vencer.": a 4ª linha começa nos 140 pt de

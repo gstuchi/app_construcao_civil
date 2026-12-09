@@ -371,10 +371,13 @@ test('aurora desenhada como o #aurora do site: brilhos, base de 100°, camada, a
 test('animação própria respeita Reduzir movimento', () => {
   for(const f of arquivosSwift('app-ios/Custta')){
     const t = ler(f);
-    // O animaFundo (OpcoesDoAparelho) junta o Reduzir movimento, a Pouca Energia e o calor: a entrada do anel dos Gráficos
-    // o segue, como o logo, num TimelineView(.animation).
-    if(/withAnimation|\.animation\(|\.transition\(/.test(t))
-      assert.match(t, /accessibilityReduceMotion|reduzirMovimento|animaFundo/, `${f}: anima sem olhar o Reduzir movimento`);
+    // O relógio de animação (TimelineView(.animation(…))) segue o animaFundo (OpcoesDoAparelho), que junta o Reduzir
+    // movimento, a Pouca Energia e o calor, como a entrada do anel dos Gráficos e o logo; o resto da animação olha o Reduzir
+    // movimento. A conferência é por texto, no arquivo inteiro: quem cobre cada animação são os testes de unidade.
+    if(/withAnimation|(?<!TimelineView\()\.animation\(|\.transition\(/.test(t))
+      assert.match(t, /accessibilityReduceMotion|reduzirMovimento/, `${f}: anima sem olhar o Reduzir movimento`);
+    if(/TimelineView\(\.animation\(/.test(t))
+      assert.match(t, /animaFundo/, `${f}: o relógio de animação não olha o animaFundo`);
     for(const m of t.matchAll(/LogoEscrito\(animado: ([^,)]+)/g))
       assert.match(m[1], /animaFundo/, `${f}: o logo se escreve sem olhar Reduzir movimento e Pouca Energia`);
   }

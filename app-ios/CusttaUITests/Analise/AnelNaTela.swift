@@ -93,22 +93,31 @@ extension XCTestCase {
     }
 
     /// Encerra a entrada do anel para o teste seguir com ele pronto (o da obra v1 dos dados `analise`: as 7 cores, inteiro
-    /// pintado): um toque na faixa do traço, a 90° (o Terreno), e as cores lidas de novo até o anel ficar pronto, por 20 s;
-    /// devolve a última leitura. O toque vai cru, sem o `tocar`: o efeito é de pixel, e um 2º toque, depois da entrada,
-    /// escolheria o Terreno. Na VM lenta do iOS 26, o toque sintético já chegou 17 s atrasado; com a entrada 30 vezes mais
-    /// lenta (54 s), os 20 s acabam antes de ela acabar sozinha. Com mais de uma leitura, o log diz quantas, com a `cena`.
+    /// pintado). Toca no furo do anel e lê as cores de novo até o anel ficar pronto, por 20 s. Se ele não ficar pronto, toca
+    /// outra vez no furo, até 3 toques; devolve a última leitura.
+    ///
+    /// No furo, o toque encerra a entrada e, depois dela, não escolhe nada: sem pedaço escolhido, o furo não tem o "Ver
+    /// gastos". Um toque a mais na faixa escolheria o Terreno. O toque vai cru, sem o `tocar`, porque o efeito é de pixel.
+    ///
+    /// Na VM lenta do iOS 26, o toque sintético já chegou 17 s atrasado e já se perdeu nos primeiros toques do job. Com mais
+    /// de uma leitura, o log diz os toques, as leituras e os segundos, com a `cena`.
     @MainActor func encerrarAEntrada(_ anel: XCUIElement, app: XCUIApplication, cena: String) -> [Int?] {
-        pontoDoAnel(anel, grau: 90, raio: 100).tap()
-        let prazo = Date.now.addingTimeInterval(20)
+        let furo = pontoDoAnel(anel, grau: 0, raio: 0), comeco = Date.now
         func pronto(_ cores: [Int?]) -> Bool { trechos(cores) == Array(0...6) && cores.compactMap { $0 }.count > 340 }
-        var cores = coresAoLongoDoAnel(anel, app: app), leituras = 1
-        while !pronto(cores) && Date.now < prazo {
-            cores = coresAoLongoDoAnel(anel, app: app)
-            leituras += 1
-        }
+        var cores = [Int?](), leituras = 0, toques = 0
+        repeat {
+            furo.tap()
+            toques += 1
+            let prazo = Date.now.addingTimeInterval(20)
+            repeat {
+                cores = coresAoLongoDoAnel(anel, app: app)
+                leituras += 1
+            } while !pronto(cores) && Date.now < prazo
+        } while !pronto(cores) && toques < 3
         if leituras > 1 {
             let estado = pronto(cores) ? "com o anel pronto" : "sem o anel pronto"
-            Swift.print("\(cena) | \(leituras) leituras depois do toque, \(estado): \(trechos(cores))")
+            let segundos = String(format: "%.1f", Date.now.timeIntervalSince(comeco))
+            Swift.print("\(cena) | furo | \(toques) toque(s), \(leituras) leituras, \(segundos) s, \(estado): \(trechos(cores))")
         }
         XCTAssertEqual(trechos(cores), Array(0...6), "o anel pronto, com as 7 cores (\(cena))")
         XCTAssertGreaterThan(cores.compactMap { $0 }.count, 340, "o anel pronto, inteiro pintado (\(cena)): \(trechos(cores))")

@@ -54,7 +54,8 @@ struct ListaDoAnel: View {
 /// Uma linha: 48 pt ou mais, com a bolinha de 12, o nome no corpo, o % no mono de 14 em secundário, o valor no mono da
 /// linha e a seta do Orçamento (para no AX2 e ocupa 18 pt na maior letra e 9 na padrão). Na letra de acessibilidade, a
 /// bolinha de 20 na altura da 1ª linha do nome, o % e o valor embaixo dele, no mono de 30, e a seta no meio. A linha acesa
-/// tem o fundo do ícone do mockup (`--icone-bg`: o texto a 8% no escuro e a 6% no claro), no raio de 12.
+/// tem o fundo do ícone da folha dos Gráficos do mockup (o `--icone-bg` da parte1.css:63 e :89, o texto a 10% no escuro e a
+/// 7% no claro; a identidade-base.css tem 8% e 6%, mas o parte1.html só carrega a parte1.css), no raio de 12.
 private struct LinhaDoAnel: View {
     let linha: LinhaDaListaDoAnel
     let acesa: Bool
@@ -92,7 +93,7 @@ private struct LinhaDoAnel: View {
             .padding(.horizontal, 8)
             .padding(.vertical, grande ? 14 : 2)
             .frame(minHeight: 48)
-            .background(acesa ? paleta.cor(.texto).opacity(tema == .dark ? 0.08 : 0.06) : .clear, in: forma)
+            .background(acesa ? paleta.cor(.texto).opacity(tema == .dark ? 0.10 : 0.07) : .clear, in: forma)
             .contentShape(forma)
         }
         .buttonStyle(.plain)

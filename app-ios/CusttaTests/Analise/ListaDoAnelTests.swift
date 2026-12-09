@@ -76,15 +76,15 @@ struct ListaDoAnelTests {
         l.rgba[((n * 48 + 24) * l.largura + 4) * 4 + 3]
     }
 
-    /// Sem escolha, nenhuma linha acesa; com a t1 escolhida, só a linha dela, no texto a 8% (`--icone-bg` do escuro; a 6% no
-    /// claro); com o cinza, as três linhas dele (o fixo "Outros", a t7 e a t8).
+    /// Sem escolha, nenhuma linha acesa; com a t1 escolhida, só a linha dela, no texto a 10% (o `--icone-bg` do escuro na
+    /// folha dos Gráficos, parte1.css:63; a 7% no claro, :89); com o cinza, as três linhas dele (o fixo "Outros", a t7 e a t8).
     @Test func aLinhaDoPedacoEscolhidoAcende() throws {
         let solta = lista(nil), t1 = lista(1), cinza = lista(6), claro = lista(1, tema: .light)
         for l in [solta, t1, cinza, claro] { try #require(l.altura >= 9 * 48, "as 9 linhas de 48 pt") }
-        #expect((0..<9).map { fundo(claro, linha: $0) } == [0, 15, 0, 0, 0, 0, 0, 0, 0])
+        #expect((0..<9).map { fundo(claro, linha: $0) } == [0, 18, 0, 0, 0, 0, 0, 0, 0])
         #expect((0..<9).map { fundo(solta, linha: $0) } == Array(repeating: 0, count: 9))
-        #expect((0..<9).map { fundo(t1, linha: $0) } == [0, 20, 0, 0, 0, 0, 0, 0, 0])
-        #expect((0..<9).map { fundo(cinza, linha: $0) } == [0, 0, 20, 0, 0, 0, 0, 20, 20])
+        #expect((0..<9).map { fundo(t1, linha: $0) } == [0, 25, 0, 0, 0, 0, 0, 0, 0])
+        #expect((0..<9).map { fundo(cinza, linha: $0) } == [0, 0, 25, 0, 0, 0, 0, 25, 25])
     }
 
     /// Na letra padrão, cada linha tem 48 pt (parte1.css:272); na de acessibilidade, o nome, o % e o valor em três linhas

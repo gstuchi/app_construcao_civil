@@ -41,4 +41,4 @@ extension AnaliseUITests {
 }
 
 /// Os nós de uma foto da árvore de acessibilidade, em pré-ordem: a ordem em que o VoiceOver passa por eles.
-private func preOrdem(_ no: XCUIElementSnapshot) -> [XCUIElementSnapshot] { [no] + no.children.flatMap(preOrdem) }
+@MainActor private func preOrdem(_ no: XCUIElementSnapshot) -> [XCUIElementSnapshot] { [no] + no.children.flatMap(preOrdem) }

@@ -332,6 +332,15 @@ struct AnelDosGraficosTests {
         #expect(perto(ponta, meio), "a ponta \(ponta) e o meio \(meio)")
     }
 
+    /// Na entrada, o aro gira com o pedaço, como o grupo do mockup: com [500, 500], em 0,7 s, a ponta de trás do 2º pedaço
+    /// está em 68,5% do lugar dela, e 15,25 pt atrás do centro dela (entre os 14 da ponta e os 16,5 do aro) fica o crescente
+    /// do aro sobre o g1. Com o aro parado no lugar final, ali fica o g1.
+    @Test func aroGiraComOPedacoNaEntrada() throws {
+        let ponta = 14 / c, emEntrada = try anel([500, 500], instante: 0.7)
+        let tras = (0.5 + ponta) * EntradaDoAnel.giro(1, em: 0.7) - 15.25 / c
+        #expect(perto(emEntrada(tras, 100), aroSobreG1), "o aro atrás da ponta do 2º pedaço: \(emEntrada(tras, 100))")
+    }
+
     /// O anel parado roda a entrada pelo instante em que ela começou: logo no começo, no meio do 1º pedaço, só o trilho na
     /// placa. Sem a entrada, ou com Reduzir movimento, Pouca Energia ou calor, o anel aparece pronto (o `animaFundo`).
     @Test(arguments: [(OpcoesDoAparelho(), true), (OpcoesDoAparelho(reduzirMovimento: true), false),

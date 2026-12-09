@@ -198,6 +198,53 @@ struct AnelDosGraficosTests {
         #expect(comMeio ? tinta > 200 : tinta == 0, "\(tinta) pixels fora da placa no furo")
     }
 
+    /// O anel parado de oito pedaços com o 2º escolhido, a 3x, no escuro, na letra dada: os bytes RGBA (pré-multiplicados),
+    /// a largura e a altura.
+    private func meioComEscolhido(_ nome: String, _ letra: DynamicTypeSize) throws -> (rgba: [UInt8], w: Int, h: Int) {
+        let p = pedacos([400_000, 200_000, 100_000, 90_000, 80_000, 70_000, 30_000, 30_000])
+        let conteudo = AnelParado(pedacos: p, topicos: ["t1": Topico(id: "t1", nome: nome, icone: "caixa")], escolhido: .constant(1))
+            .frame(width: 334, alignment: .leading).environment(\.dynamicTypeSize, letra)
+        let r = ImageRenderer(content: conteudo.environment(\.paleta, Paleta()).environment(\.colorScheme, .dark))
+        r.scale = 3
+        let imagem = try #require(r.cgImage)
+        let (w, h) = (imagem.width, imagem.height)
+        var rgba = [UInt8](repeating: 0, count: w * h * 4)
+        rgba.withUnsafeMutableBytes { bytes in
+            CGContext(data: bytes.baseAddress, width: w, height: h, bitsPerComponent: 8, bytesPerRow: w * 4,
+                      space: CGColorSpace(name: CGColorSpace.sRGB)!, bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)?
+                .draw(imagem, in: CGRect(x: 0, y: 0, width: w, height: h))
+        }
+        return (rgba, w, h)
+    }
+
+    /// O nome do pedaço escolhido fica no furo, de L a xxxL, até o de 80 letras (o limite do nome próprio) e o "Aluguel de
+    /// máquina" (tópico padrão): numa linha, com reticências, como o `.cr` do mockup (parte1.css:247). Contra o mesmo anel com
+    /// o nome "Ab", nenhum pixel muda (mais de 24 num canal) a 83 pt ou mais do centro, onde começa o traço do escolhido (34
+    /// pt). O que muda é o próprio nome e o que ele empurra; com o "Ver gastos", a pilha mais alta põe o nome mais longe do
+    /// centro.
+    @Test(arguments: [DynamicTypeSize.large, .xLarge, .xxLarge, .xxxLarge])
+    func nomeDoEscolhidoFicaNoFuro(_ letra: DynamicTypeSize) throws {
+        let longo = "Instalações elétricas e hidráulicas do térreo, do primeiro andar, da edícula e da área gourmet"
+        let base = try meioComEscolhido("Ab", letra)
+        for nome in ["Estrutura", "Aluguel de máquina", "Instalações elétricas e hidráulicas", String(longo.prefix(80))] {
+            let d = try meioComEscolhido(nome, letra)
+            try #require(d.w == base.w && d.h == base.h, "\(nome.count) letras: \(d.w)×\(d.h), com \"Ab\" \(base.w)×\(base.h)")
+            let (cx, cy) = (Double(d.w) / 2, Double(d.h) / 2)
+            var foraDoFuro = 0
+            for y in 0..<d.h {
+                for x in 0..<d.w {
+                    let k = (y * d.w + x) * 4
+                    let muda = max(abs(Int(d.rgba[k]) - Int(base.rgba[k])), abs(Int(d.rgba[k + 1]) - Int(base.rgba[k + 1])),
+                                   abs(Int(d.rgba[k + 2]) - Int(base.rgba[k + 2])))
+                    guard muda > 24 else { continue }
+                    let dx = Double(x) + 0.5 - cx, dy = Double(y) + 0.5 - cy
+                    if (dx * dx + dy * dy).squareRoot() / 3 >= 83 { foraDoFuro += 1 }
+                }
+            }
+            #expect(foraDoFuro == 0, "\(nome.count) letras: \(foraDoFuro) pixels do meio a 83 pt ou mais do centro")
+        }
+    }
+
     /// O total curto do meio não parte na vírgula: no "R$ 1,38 mi", ela é a decimal do "mi", e não a dos centavos; abaixo de
     /// mil, os centavos ficam no tamanho do número, como no mockup (parte1.js:386).
     @Test func totalCurtoNaoTomaAVirgulaPorCentavos() throws {

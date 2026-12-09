@@ -341,7 +341,8 @@ struct AnelParado: View {
 
 /// O meio do anel parado: "total gasto", o total curto e quantos tópicos, centrados, com 38 pt de recuo dos lados
 /// (parte1.css:246-249); com um pedaço escolhido, o nome dele, o valor sem centavos, o "% da obra" e, fora do "Outros", o
-/// "Ver gastos ›" (parte1.js:388-389). O rótulo e a contagem crescem com a letra, sem limite de linhas (cabem numa até a
+/// "Ver gastos ›" (parte1.js:388-389). O rótulo fica numa linha, com reticências (o `NomeDoMeioDoAnel`): o nome do pedaço
+/// em mais linhas cairia no traço. A contagem, ou o "% da obra", cresce com a letra, sem limite de linhas (cabe numa até a
 /// maior letra fora da de acessibilidade, em que o meio some); o total encolhe para caber, como o `cabe` do mockup.
 private struct MeioDoAnelParado: View {
     let meio: MeioDoAnel
@@ -351,7 +352,7 @@ private struct MeioDoAnelParado: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            Text(meio.rotulo).font(.footnote.weight(.medium)).foregroundStyle(paleta.cor(vidro.secundario))
+            NomeDoMeioDoAnel(texto: meio.rotulo)
             ValorDoMeioDoAnel(texto: meio.valor)
             Text(meio.detalhe).font(.footnote).foregroundStyle(paleta.cor(vidro.secundario))
             // 4 pt abaixo do "% da obra" (parte1.css:250).
@@ -359,6 +360,20 @@ private struct MeioDoAnelParado: View {
         }
         .multilineTextAlignment(.center)
         .padding(.horizontal, 38)
+    }
+}
+
+/// O rótulo do meio do anel (o nome do pedaço escolhido, ou "total gasto"): numa linha, com reticências, como o `.cr` do
+/// mockup (parte1.css:247), em até 128 pt, para ficar dentro do furo até a maior letra fora da de acessibilidade (o
+/// "Aluguel de máquina" sai "Aluguel de…" na xxxL). O nome inteiro está na linha acesa da lista e na voz.
+private struct NomeDoMeioDoAnel: View {
+    let texto: String
+    @Environment(\.paleta) private var paleta
+    @Environment(\.vidro) private var vidro
+
+    var body: some View {
+        Text(texto).font(.footnote.weight(.medium)).foregroundStyle(paleta.cor(vidro.secundario))
+            .lineLimit(1).frame(maxWidth: 128)
     }
 }
 

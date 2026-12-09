@@ -143,7 +143,7 @@ do marco 1 nas mesmas obras.
 
 No 2a, a tela só abre pelo gancho dos testes. Confira estes itens quando ela abrir pela obra, no fecho do marco.
 
-- [ ] Abra os Gráficos da obra com mais tópicos: o título "Gráficos", a cápsula com o nome da obra e o bloco "Gasto por
+- [ ] Abra os Gráficos da obra com mais tópicos: o título "Gráficos", a cápsula com o nome da obra e o bloco "Gastos por
   tópico", com a contagem. O anel gira do topo, um pedaço depois do outro, e fica pronto em menos de 2 s. Volte e abra
   de novo: gira de novo. Troque de aba e volte: não gira.
 - [ ] Toque no anel durante a entrada: ele fica pronto na hora. A lista embaixo aceita o toque desde o começo.

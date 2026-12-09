@@ -1229,3 +1229,25 @@ test('dado novo nos Gráficos: o escolhido segue o tópico, e o VoiceOver ouve o
   assert.match(t, /\.onChange\(of: gastos\) \{ antes, depois in\n\s*pedacoEscolhido = pedacoQueSegue\(pedacoEscolhido, antes: pedacosDoAnel\(antes\), depois: pedacosDoAnel\(depois\)\)\n\s*if folhas\.aberta == nil \{ AccessibilityNotification\.Announcement\(avisoDoDadoNovo\(depois, topicos: topicos\)\)\.post\(\) \}\n/,
     'o escolhido segue o tópico, e o anúncio sai só sem folha');
 });
+
+test('tela dos Gráficos: a rolagem fixa do laudo só em DEBUG, só com o argumento do teste e sem folha aberta', () => {
+  // A do laudo de leitura dos Gráficos (2a, tarefa 8): a mesma da tela Orçamento, que também abre folha por cima (a do
+  // tópico). Sem o argumento, nada muda; com uma folha aberta pelo gancho, a rolagem é só da folha.
+  assert.match(ler('app-ios/Custta/Analise/TelaDosGraficos.swift'), /\n\s*#if DEBUG\n\s*\.rolagemFixaSemFolha\(\)\n\s*#endif\n/,
+               'a rolagem fixa nos Gráficos, só em DEBUG');
+});
+
+test('tela dos Gráficos: o título nos dois prints do laudo do Fosco, só em DEBUG e só com o argumento do teste', () => {
+  // O vidro Fosco da cápsula, 4 pt abaixo do título, refrata as letras dele até dentro dela (iOS 27): o print apagado tirava o
+  // título e mudava o fundo das palavras da cápsula. Com o argumento, o título fica nos dois prints; sem ele, nada muda.
+  assert.match(ler('app-ios/Custta/Analise/TelaDosGraficos.swift'),
+               /\n\s*#if DEBUG\n(?:\s*\/\/[^\n]*\n)*\s*\.modifier\(TituloNoLaudo\(\)\)\n\s*#endif\n/,
+               'o título inteiro no laudo, só em DEBUG');
+  assert.match(ler('app-ios/Custta/Analise/TelaDosGraficos.swift'),
+               /#if DEBUG\n(?:(?!#endif)[\s\S])*struct TituloNoLaudo: ViewModifier \{\n\s*private static let ativo = UserDefaults\.standard\.bool\(forKey: "custta\.tituloNoLaudo"\)\n/,
+               'sem o -custta.tituloNoLaudo, o título segue o renderer da raiz');
+  // A CI, no iOS 26, não vê a refração: só o iOS 27 cai sem o título nos dois prints.
+  assert.match(ler('app-ios/CusttaUITests/Analise/LeituraDosGraficos.swift'),
+               /cenaDosGraficos\("\\\(tema\), Fosco", combo \+ \["-custta\.vidro", "fosco", "-custta\.tituloNoLaudo", "YES"\]/,
+               'as cenas do Fosco com o título nos dois prints');
+});

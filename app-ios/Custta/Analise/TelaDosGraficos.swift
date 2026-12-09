@@ -34,6 +34,10 @@ struct TelaDosGraficos: View {
                 // (.tit-grande e .subtit-w, parte1.css:143-144).
                 TituloMono(texto: "Gráficos", identificador: "tituloDosGraficos")
                     .padding(.top, 4)
+                    #if DEBUG
+                    // No laudo do Fosco, o título fica nos dois prints: o vidro da cápsula, 4 pt abaixo, refrata as letras dele.
+                    .modifier(TituloNoLaudo())
+                    #endif
                 CapsulaDaObra(nome: obra?.nome ?? "")
                     .padding(.top, 4)
                 Group {
@@ -56,6 +60,11 @@ struct TelaDosGraficos: View {
         // rolagem, que no iOS 26.5 devolvia a lista longa ao topo na maior letra (#139).
         .fimDaPilhaAcimaDaCapsula(ar: 48)
         .tituloPequenoAoRolar(barra)
+        // O laudo de leitura mede a lista e a leitura do pedaço escolhido com a tela parada numa rolagem dada (tarefa 8), como
+        // na tela Orçamento, que também abre folha por cima: só com o argumento do teste e sem folha na cena.
+        #if DEBUG
+        .rolagemFixaSemFolha()
+        #endif
         .background { LeitorDaLetra(barra: barra) }
         .pausaOFundoAoRolar()
         .bordaDeRolagem(abas: true)
@@ -134,6 +143,7 @@ private struct BlocoDoAnel: View {
                     .font(.footnote)
                     .foregroundStyle(paleta.cor(.alertaNoVidro))
                     .fixedSize(horizontal: false, vertical: true)
+                    .accessibilityIdentifier("aVencerDoAnel")
                     .padding(.top, 12)
             }
         }
@@ -231,3 +241,24 @@ private struct VazioDosGraficos: View {
         }
     }
 }
+
+#if DEBUG
+/// O texto desenhado como é: por cima do `TextoApagado` da raiz (`Vidro.swift`), vale o renderer de dentro.
+struct TextoInteiro: TextRenderer {
+    func draw(layout: Text.Layout, in context: inout GraphicsContext) {
+        for linha in layout { context.draw(linha) }
+    }
+}
+
+/// Com `-custta.tituloNoLaudo YES`, o título dos Gráficos fica nos dois prints do laudo, o normal e o apagado. No Fosco, o
+/// vidro da cápsula com o nome da obra, 4 pt abaixo dele, refrata as letras do título até dentro dela (iOS 27): com o título
+/// apagado, o fundo das palavras da cápsula mudava. O título se mede nas cenas sem o argumento, as do Transparente, com o
+/// mesmo fundo. Fica aqui, e não junto do `ApagaTexto`: peça de `Identidade/` levaria o PR ao portão `tudo`.
+struct TituloNoLaudo: ViewModifier {
+    private static let ativo = UserDefaults.standard.bool(forKey: "custta.tituloNoLaudo")
+
+    func body(content: Content) -> some View {
+        if Self.ativo { content.textRenderer(TextoInteiro()) } else { content }
+    }
+}
+#endif

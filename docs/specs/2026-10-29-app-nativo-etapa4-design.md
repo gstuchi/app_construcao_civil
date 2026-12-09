@@ -394,7 +394,7 @@ O conselho rodou em 29/10, depois das sete confirmações e do adendo do Giovani
     - Cada item tem o quadro do pedaço. O toque duplo abre o detalhe do tópico, como a linha da lista, e "Outros" diz quantos tópicos junta.
     - O "Ver gastos ›" é um botão de 44 pt que o VoiceOver e o Controle por Voz alcançam.
   - **Dado novo:** quando o dado muda com a tela à vista, o VoiceOver é avisado, além da animação, como pede a HIG.
-- **Laudo das marcas.** Um modo de Debug apaga só as marcas, como o texto apagado apaga o texto. Com ele, o laudo mede a 3:1 os pedaços, as linhas, as barras e a barra empilhada, nos vidros Transparente e Fosco. A `BarraApagada` conta como dado.
+- **Laudo das marcas.** Um modo de Debug apaga só as marcas, como o texto apagado apaga o texto. Com ele, o laudo mede a 3:1 os pedaços, as linhas, as barras e a barra empilhada, nos vidros Transparente e Fosco. A `BarraApagada` conta como dado. No anel, o fundo de cada pedaço é a placa.
 - **A linha 67 do spec geral (aprovada pelo Giovani em 29/10).** Passou de "Gráficos com Swift Charts" para "Gráficos desenhados em SwiftUI, no visual do Custta, com a acessibilidade dos gráficos do sistema (descritor e gráfico em áudio)". Ele perguntou se a animação de girar do anel continua; continua, e foi por isso que aprovou. A linha 110 fica: nada de biblioteca de terceiros.
 - **Descartado:** a proposta de acessibilidade trocava a lista do anel por um elemento de resumo. A troca não foi medida e mudava a recomendação do Croqui (crítica de fidelidade). O resumo foi para o rótulo do contêiner.
 

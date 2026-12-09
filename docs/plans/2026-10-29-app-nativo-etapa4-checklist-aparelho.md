@@ -138,3 +138,53 @@ do marco 1 nas mesmas obras.
   24/11): diga se a venda ainda se lê como "dentro" da parte hachurada. Com Reduzir transparência, os blocos e as teclas
   ficam sólidos.
 - [ ] Com Aumentar contraste, a aba inteira continua legível, e os blocos verde e âmbar não mudam de cor.
+
+**Os Gráficos: a tela e o anel** (PR 2a; mockup aprovado, parte 1)
+
+No 2a, a tela só abre pelo gancho dos testes. Confira estes itens quando ela abrir pela obra, no fecho do marco.
+
+- [ ] Abra os Gráficos da obra com mais tópicos: o título "Gráficos", a cápsula com o nome da obra e o bloco "Gastos por
+  tópico", com a contagem. O anel gira do topo, um pedaço depois do outro, e fica pronto em menos de 2 s. Volte e abra
+  de novo: gira de novo. Troque de aba e volte: não gira.
+- [ ] Toque no anel durante a entrada: ele fica pronto na hora. A lista embaixo aceita o toque desde o começo.
+- [ ] Com Reduzir movimento, ou com o Modo Pouca Energia, o anel já abre pronto, sem girar.
+- [ ] No meio, o total gasto e quantos tópicos. As cores do anel são as das bolinhas da lista, do maior para o menor; o
+  "Outros", cinza, vem por último no anel, também quando é o maior tópico.
+- [ ] Toque num pedaço: ele engrossa, os outros apagam, e o meio mostra o nome, o valor, o "% da obra" e "Ver gastos ›",
+  que abre a folha do tópico. Tocar de novo no mesmo pedaço solta; tocar em outro troca. O toque pega um pouco fora do
+  traço também. No "Outros", o meio diz quantos tópicos ele junta, sem o "Ver gastos".
+- [ ] Em Texto Maior, sem os Tamanhos Maiores, suba a letra um passo acima do padrão e toque no anel num tópico de nome
+  longo (o "Aluguel de máquina", se tiver pedaço próprio) e no "Outros": no meio, o nome fica numa linha e pode sair
+  cortado, com reticências. Um passo acima, já cortam o "Aluguel de máquina" e o "Outros · 12 tópicos"; dois, também o
+  "Materiais básicos", o "Outros · 2 tópicos" e o "Outros · 8 tópicos", 5 nomes; três, 7 nomes. O nome inteiro está na
+  linha acesa da lista. Diga se o corte incomoda, para o lado a lado do fecho do marco: o nome pode ganhar a largura de
+  cada letra, ou encolher antes de cortar.
+- [ ] A lista tem uma linha por tópico, que acende junto com o pedaço escolhido e abre a folha do tópico. Com parcelas a
+  vencer, aparece "Inclui R$ … a vencer." em âmbar embaixo dela.
+- [ ] Com um pedaço escolhido, apague no site um gasto de outro tópico, a ponto de mudar a ordem: o anel e a lista mudam
+  sem girar de novo, e o pedaço escolhido continua no tópico dele, no lugar novo.
+- [ ] Numa obra sem gastos: "Sem gastos ainda.", com a dica, sem anel. Apague a obra no site com os Gráficos abertos: o
+  app volta para Obras.
+- [ ] No claro, o trilho do anel (o círculo por trás dos pedaços, que aparece durante a entrada) fica a 14%; o CSS do
+  mockup tem 9%. A faixa do "Vale a pena?" e a barra da obra também ficam a 14%. A barra é a mesma peça da tela
+  Orçamento e da folha do tópico, aprovadas assim na etapa 3. Diga se algum dos três pesa demais, para o lado a lado do
+  fecho do marco.
+
+**Texto Maior no máximo**
+
+- [ ] O anel cresce, sem o total no meio, e a contagem sobe para o título do bloco. Toque num pedaço: a leitura vem
+  embaixo do anel, com o "Ver gastos ›" grande. Cada tópico da lista fica em três linhas.
+
+**Acessibilidade**
+
+- [ ] VoiceOver no anel: ele fala o resumo ("Gasto por tópico: R$ … em 14 tópicos; o maior é Terreno, 38%") e passa
+  pelos pedaços na ordem da lista (o maior primeiro, o "Outros" por último), antes do meio. O meio fala o valor inteiro,
+  com centavos ("total gasto, R$ 842.317,45, 14 tópicos"; com um pedaço escolhido, "Estrutura, R$ 91.200,00, 11% da
+  obra"). Cada pedaço fala o nome, o % e o valor; o toque duplo abre a folha do tópico, menos no "Outros", que fala
+  quantos tópicos junta. Diga em qual iOS conferiu: o 26 e o 27 montam essa ordem por caminhos diferentes.
+- [ ] VoiceOver, com os Gráficos abertos, apague no site um gasto: ele fala o resumo novo. Com a folha de um tópico
+  aberta por cima, não fala.
+- [ ] Controle por Voz ("Mostrar nomes"): com um pedaço escolhido, "Tocar Ver gastos"; "Tocar Terreno" abre a linha do
+  Terreno. Diga se ele pergunta entre a linha e o pedaço do anel.
+- [ ] No escuro e no claro, nos vidros Transparente e Fosco, as cores do anel se distinguem da placa e entre si; com
+  Aumentar contraste também.

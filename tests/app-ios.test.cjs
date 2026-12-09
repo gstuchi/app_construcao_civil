@@ -371,8 +371,13 @@ test('aurora desenhada como o #aurora do site: brilhos, base de 100°, camada, a
 test('animação própria respeita Reduzir movimento', () => {
   for(const f of arquivosSwift('app-ios/Custta')){
     const t = ler(f);
-    if(/withAnimation|\.animation\(|\.transition\(/.test(t))
+    // O relógio de animação (TimelineView(.animation(…))) segue o animaFundo (OpcoesDoAparelho), que junta o Reduzir
+    // movimento, a Pouca Energia e o calor, como a entrada do anel dos Gráficos e o logo; o resto da animação olha o Reduzir
+    // movimento. A conferência é por texto, no arquivo inteiro: quem cobre cada animação são os testes de unidade.
+    if(/withAnimation|(?<!TimelineView\()\.animation\(|\.transition\(/.test(t))
       assert.match(t, /accessibilityReduceMotion|reduzirMovimento/, `${f}: anima sem olhar o Reduzir movimento`);
+    if(/TimelineView\(\.animation\(/.test(t))
+      assert.match(t, /animaFundo/, `${f}: o relógio de animação não olha o animaFundo`);
     for(const m of t.matchAll(/LogoEscrito\(animado: ([^,)]+)/g))
       assert.match(m[1], /animaFundo/, `${f}: o logo se escreve sem olhar Reduzir movimento e Pouca Energia`);
   }
@@ -503,12 +508,15 @@ test('texto cresce com a letra: lineLimit e minimumScaleFactor só no botão do 
   // A auditoria de texto cortado do Xcode não vê dentro de um elemento que o VoiceOver lê inteiro (o cartão da
   // obra): com o nome da obra preso numa linha, ela passa na maior letra. Ficam numa linha, por decisão, o botão
   // do Google (letra travada, fora da auditoria de tipo dinâmico), o indicador de sincronização da barra, o
-  // dinheiro (ValorEmDinheiro e o visor do teclado de valor, mockup da etapa 2: encolhe para caber em vez de quebrar)
+  // dinheiro (ValorEmDinheiro, o visor do teclado de valor, mockup da etapa 2, e o do meio do anel, mono sem a divisão em
+  // centavos, que tomaria o ",38 mi" do total curto por centavos: encolhem para caber em vez de quebrar)
   // e os títulos da barra, o pequeno da obra (também o mono da etapa 4) e o da folha, e o nome da linha na barra das teclas encaixadas (cortam como o do
   // sistema, em vez de empurrar os botões). Na etapa 3, o primeiro pendente na linha dos afazeres da obra para em duas
   // linhas (quatro na maior letra), como no mockup: o texto inteiro está na tela Afazeres, e o VoiceOver o lê inteiro pela linha.
+  // Na etapa 4, o nome do pedaço escolhido no meio do anel fica numa linha, com reticências, como o `.cr` do mockup: no furo,
+  // em mais linhas, ele cairia no traço; o nome inteiro está na linha acesa da lista e na voz.
   const fixos = new Set(['BotaoGoogle', 'IndicadorDeSincronizacao', 'ValorEmDinheiro', 'VisorDoValor', 'TituloPequenoDaBarra',
-    'TituloPequenoMono', 'TituloDaFolha', 'BarraDasTeclas', 'PrimeiroPendente']);
+    'TituloPequenoMono', 'TituloDaFolha', 'BarraDasTeclas', 'PrimeiroPendente', 'ValorDoMeioDoAnel', 'NomeDoMeioDoAnel']);
   for(const f of arquivosSwift('app-ios/Custta')){
     const t = ler(f);
     for(const m of t.matchAll(/\.(lineLimit|minimumScaleFactor)\(/g)){
@@ -1163,4 +1171,83 @@ test('apagar com a linha aberta: ela fecha dentro da transação do apagar, na l
     const re = new RegExp(String.raw`withAnimation\(opcoes\.reduzirMovimento \? nil : \.snappy\(duration: 0\.35\)\) \{\n\s*` + aberta + String.raw` = nil\n\s*return modelo\.gravar`);
     assert.match(ler(f), re, `${f}: a linha aberta fecha na mesma transação que apaga`);
   }
+});
+
+test('anel dos Gráficos: contêiner, com o meio e o "Ver gastos" ao alcance do VoiceOver, e não um elemento só', () => {
+  // O "Ver gastos" do meio do anel (2a, tarefa 5) só chega ao VoiceOver e ao Controle por Voz com o anel em .contain.
+  // Nenhum teste de tela vê a troca: no iOS 27, o XCUITest acha o texto e o botão do meio também com .ignore (a mutação
+  // sobreviveu à fatia 5). A lista de itens do anel, na tarefa 7, continua num contêiner (spec :392).
+  const t = ler('app-ios/Custta/Analise/TelaDosGraficos.swift');
+  assert.match(t, /AnelParado\([^)]*\)\n\s*\.accessibilityElement\(children: \.contain\)\n/, 'o anel é um contêiner');
+});
+
+test('lista do anel dos Gráficos: a seta para no AX2 e ocupa 18 pt na maior letra, e a linha diz o nome para a voz', () => {
+  // A linha nova com seta (2a, tarefa 6) segue a do Orçamento: sem o teto, a seta sai com 27 × 46 pt na AX5 (T23 da etapa
+  // 3), e o Controle por Voz chama a linha pelo nome curto, e não pelo rótulo inteiro. Nenhum teste de tela vê a seta
+  // (fora da árvore de acessibilidade e do laudo) nem o nome da voz.
+  const t = ler('app-ios/Custta/Analise/ListaDoAnel.swift');
+  const linha = t.slice(t.indexOf('private struct LinhaDoAnel'));
+  assert.match(linha, /Image\(systemName: "chevron\.right"\)\n\s*\.font\(\.body\.weight\(\.semibold\)\)\n(?:\s*\/\/.*\n)*\s*\.dynamicTypeSize\(\.\.\.DynamicTypeSize\.accessibility2\)\n\s*\.frame\(width: grande \? 18 : 9\)\n/, 'a seta para no AX2 e ocupa 18 pt');
+  assert.match(linha, /\.accessibilityInputLabels\(\[linha\.nome\]\)/, 'o nome para a voz');
+});
+
+test('itens do anel dos Gráficos: o toque duplo abre a folha do tópico, e o "Outros" não abre', () => {
+  // O XCUITest não dispara o toque duplo do VoiceOver: o tap dele é um toque de verdade no quadro do item, que o anel
+  // recebe como escolha do pedaço (2a, tarefa 7). O teste de tela vê o traço de botão; a ação e o "Outros" sem ação ficam
+  // aqui.
+  const t = ler('app-ios/Custta/Analise/AnelDosGraficos.swift');
+  assert.match(t, /\n\s*ItensDoAnel\(pedacos: pedacos, topicos: topicos, abrir: verGastos\)\n/, 'o item abre o mesmo que o "Ver gastos"');
+  // Os itens antes do meio, no mesmo ZStack: o iOS 26.5 lê os dois na ordem das vistas, sem olhar a prioridade (num
+  // overlay, ou depois do meio, o meio vinha primeiro). O teste de tela só pega isso no 26.5; a guarda vale em qualquer um.
+  const zstack = t.slice(t.indexOf('AnelDePedacos(pedacos: pedacos, instante: t, escolhido: escolhido)'));
+  assert.ok(zstack.indexOf('ItensDoAnel(pedacos:') > 0 && zstack.indexOf('ItensDoAnel(pedacos:') < zstack.indexOf('MeioDoAnelParado('),
+    'os itens vêm antes do meio no ZStack do anel');
+  const itens = t.slice(t.indexOf('private struct ItensDoAnel'), t.indexOf('private struct AcaoDoItemDoAnel'));
+  assert.match(itens, /\.modifier\(AcaoDoItemDoAnel\(abrir: pedaco\.outros \? nil : \{ abrir\(pedaco\) \}\)\)/, 'o "Outros" sem ação');
+  const acao = t.slice(t.indexOf('private struct AcaoDoItemDoAnel'));
+  assert.match(acao, /content\.accessibilityAddTraits\(\.isButton\)\.accessibilityAction\(\.default, abrir\)/, 'o toque duplo abre');
+});
+
+test('itens do anel dos Gráficos: a ordem da lista no iOS 27, que os testes de tela da CI, no iOS 26, não veem', () => {
+  // O iOS 27 ordena os itens pela prioridade, comparada só pelo sinal, e, entre iguais, pela posição; o 26.5 segue a ordem
+  // das vistas (2a, tarefa 7). A CI roda os testes de tela no iOS mais novo do Xcode dela, o 26: sem os grupos de três com
+  // 1, 0 e -1, ou sem o contêiner só dos itens, o teste dos itens cai no 27 e passa no 26.5.
+  const t = ler('app-ios/Custta/Analise/AnelDosGraficos.swift');
+  const itens = t.slice(t.indexOf('private struct ItensDoAnel'), t.indexOf('private struct AcaoDoItemDoAnel'));
+  assert.match(itens, /stride\(from: 0, to: tracos\.count, by: 3\)/, 'os itens em grupos de três');
+  assert.match(itens, /\.accessibilitySortPriority\(Double\(1 - k\)\)/, 'os itens de cada grupo com 1, 0 e -1');
+  assert.match(itens, /\.accessibilityElement\(children: \.contain\)\n\s*\.accessibilitySortPriority\(Double\(1 - n\)\)/,
+    'cada grupo, um contêiner com 1, 0 e -1');
+  assert.match(itens, /\.accessibilityElement\(children: \.contain\)\n\s*\.accessibilityIdentifier\("itensDoAnel"\)/,
+    'um contêiner só dos itens, para os grupos não se misturarem ao meio');
+});
+
+test('dado novo nos Gráficos: o escolhido segue o tópico, e o VoiceOver ouve o resumo novo só sem folha por cima', () => {
+  // O XCUITest não ouve anúncio do VoiceOver (2a, tarefa 7). Com uma folha aberta (a edição que muda o dado costuma vir
+  // dela), o anúncio do anel atrás cairia em cima de quem está na folha.
+  const t = ler('app-ios/Custta/Analise/TelaDosGraficos.swift');
+  assert.match(t, /\.onChange\(of: gastos\) \{ antes, depois in\n\s*pedacoEscolhido = pedacoQueSegue\(pedacoEscolhido, antes: pedacosDoAnel\(antes\), depois: pedacosDoAnel\(depois\)\)\n\s*if folhas\.aberta == nil \{ AccessibilityNotification\.Announcement\(avisoDoDadoNovo\(depois, topicos: topicos\)\)\.post\(\) \}\n/,
+    'o escolhido segue o tópico, e o anúncio sai só sem folha');
+});
+
+test('tela dos Gráficos: a rolagem fixa do laudo só em DEBUG, só com o argumento do teste e sem folha aberta', () => {
+  // A do laudo de leitura dos Gráficos (2a, tarefa 8): a mesma da tela Orçamento, que também abre folha por cima (a do
+  // tópico). Sem o argumento, nada muda; com uma folha aberta pelo gancho, a rolagem é só da folha.
+  assert.match(ler('app-ios/Custta/Analise/TelaDosGraficos.swift'), /\n\s*#if DEBUG\n\s*\.rolagemFixaSemFolha\(\)\n\s*#endif\n/,
+               'a rolagem fixa nos Gráficos, só em DEBUG');
+});
+
+test('tela dos Gráficos: o título nos dois prints do laudo do Fosco, só em DEBUG e só com o argumento do teste', () => {
+  // O vidro Fosco da cápsula, 4 pt abaixo do título, refrata as letras dele até dentro dela (iOS 27): o print apagado tirava o
+  // título e mudava o fundo das palavras da cápsula. Com o argumento, o título fica nos dois prints; sem ele, nada muda.
+  assert.match(ler('app-ios/Custta/Analise/TelaDosGraficos.swift'),
+               /\n\s*#if DEBUG\n(?:\s*\/\/[^\n]*\n)*\s*\.modifier\(TituloNoLaudo\(\)\)\n\s*#endif\n/,
+               'o título inteiro no laudo, só em DEBUG');
+  assert.match(ler('app-ios/Custta/Analise/TelaDosGraficos.swift'),
+               /#if DEBUG\n(?:(?!#endif)[\s\S])*struct TituloNoLaudo: ViewModifier \{\n\s*private static let ativo = UserDefaults\.standard\.bool\(forKey: "custta\.tituloNoLaudo"\)\n/,
+               'sem o -custta.tituloNoLaudo, o título segue o renderer da raiz');
+  // A CI, no iOS 26, não vê a refração: só o iOS 27 cai sem o título nos dois prints.
+  assert.match(ler('app-ios/CusttaUITests/Analise/LeituraDosGraficos.swift'),
+               /cenaDosGraficos\("\\\(tema\), Fosco", combo \+ \["-custta\.vidro", "fosco", "-custta\.tituloNoLaudo", "YES"\]/,
+               'as cenas do Fosco com o título nos dois prints');
 });

@@ -334,11 +334,13 @@ const suitesDaAnalise = readdirSync(pastaDaAnalise).filter(f => f.endsWith('.swi
 assert.ok(suitesDaAnalise.length >= 4, `as suítes de tela da análise: ${suitesDaAnalise}`);
 assert.deepStrictEqual([...daEtapa4].sort(), [...suitesDaAnalise].sort(),
   'cada suíte de CusttaUITests/Analise roda num job da etapa 4 (app-etapa4, laudo-etapa4, laudo-etapa4-b ou auditoria-etapa4), uma vez só, e eles só rodam as dela');
-// Uma suíte vazia passa verde com 0 teste: cada uma tem teste, na classe ou numa extension dela da pasta.
+// Uma suíte vazia passa verde com 0 teste: cada uma tem teste, na classe ou numa extension dela da pasta. Conta só o que o
+// XCTest roda: `func test…()` sem parâmetro, dentro do tipo. Uma função solta na coluna 0, ou com parâmetro, não é teste, e
+// `teste…` é nome natural de função de apoio (Lupa, revisão do #163, menor 2).
 const testesDaSuite = suite => readdirSync(pastaDaAnalise).filter(f => f.endsWith('.swift'))
   .flatMap(f => readFileSync(join(pastaDaAnalise, f), 'utf8').split(/\n(?=(?:@MainActor\s+)?(?:final class|class|extension|struct|enum|protocol) )/))
   .filter(bloco => new RegExp(`^(?:@MainActor\\s+)?(?:final class|extension) ${suite}\\b`).test(bloco))
-  .flatMap(bloco => [...bloco.matchAll(/\n\s+(?:@MainActor\s+)?func (test\w+)\(/g)].map(m => m[1]));
+  .flatMap(bloco => [...bloco.matchAll(/\n[ \t]+(?:@MainActor\s+)?func (test\w*)\(\)/g)].map(m => m[1]));
 for(const suite of suitesDaAnalise)
   assert.ok(testesDaSuite(suite).length > 0, `a ${suite} roda num job da etapa 4 sem teste nenhum: passaria verde com 0 teste`);
 // O laudo dos Gráficos (etapa 4, marco 2) num job só dele: na fatia 3 do 2a, as cenas de texto e os testes de tela dos

@@ -39,7 +39,7 @@ extension AnaliseUITests {
         XCTAssertEqual(aVencer.firstMatch.frame.minY - linhas.element(boundBy: 13).frame.maxY, 12, accuracy: 1,
                        "o a vencer 12 pt abaixo da última linha (parte1.js:349)")
 
-        // A linha do pedaço escolhido acende (o texto a 8% sobre o vidro); a vizinha, não.
+        // A linha do pedaço escolhido acende (o texto a 10% sobre o vidro no escuro, a 7% no claro); a vizinha, não.
         let antes = (fundoDaLinha(estrutura, app: app), fundoDaLinha(terreno, app: app))
         tocar(app, pontoDoAnel(anel, grau: meioDaCor(1, coresAoLongoDoAnel(anel, app: app)), raio: 100),
               ate: anel.staticTexts["Estrutura"], "o toque escolhe a Estrutura", cena: "lista")

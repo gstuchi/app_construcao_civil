@@ -153,6 +153,12 @@ No 2a, a tela só abre pelo gancho dos testes. Confira estes itens quando ela ab
 - [ ] Toque num pedaço: ele engrossa, os outros apagam, e o meio mostra o nome, o valor, o "% da obra" e "Ver gastos ›",
   que abre a folha do tópico. Tocar de novo no mesmo pedaço solta; tocar em outro troca. O toque pega um pouco fora do
   traço também. No "Outros", o meio diz quantos tópicos ele junta, sem o "Ver gastos".
+- [ ] Em Texto Maior, sem os Tamanhos Maiores, suba a letra um passo acima do padrão e toque no anel num tópico de nome
+  longo (o "Aluguel de máquina", se tiver pedaço próprio) e no "Outros": no meio, o nome fica numa linha e pode sair
+  cortado, com reticências. Um passo acima, já cortam o "Aluguel de máquina" e o "Outros · 12 tópicos"; dois, também o
+  "Materiais básicos" e o "Outros · 8 tópicos"; três, 7 nomes. O nome inteiro está na linha acesa da lista. Diga se o
+  corte incomoda, para o lado a lado do fecho do marco: o nome pode ganhar a largura de cada letra, ou encolher antes de
+  cortar.
 - [ ] A lista tem uma linha por tópico, que acende junto com o pedaço escolhido e abre a folha do tópico. Com parcelas a
   vencer, aparece "Inclui R$ … a vencer." em âmbar embaixo dela.
 - [ ] Com um pedaço escolhido, apague no site um gasto de outro tópico, a ponto de mudar a ordem: o anel e a lista mudam

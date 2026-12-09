@@ -446,8 +446,12 @@ private struct MeioDoAnelParado: View {
 }
 
 /// O rótulo do meio do anel (o nome do pedaço escolhido, ou "total gasto"): numa linha, com reticências, como o `.cr` do
-/// mockup (parte1.css:247), em até 128 pt, para ficar dentro do furo até a maior letra fora da de acessibilidade (o
-/// "Aluguel de máquina" sai "Aluguel de…" na xxxL). O nome inteiro está na linha acesa da lista e na voz.
+/// mockup (parte1.css:247), em até 128 pt, para ficar dentro do furo até a maior letra fora da de acessibilidade. Os 128 pt
+/// vêm da xxxL, em que a corda do furo na altura do nome mede 132,5, e valem para todas as letras; o corte começa na xL.
+/// Pela largura natural dos 21 tópicos padrão e do "Outros · N tópicos": na L, nenhum sai cortado (o maior, o "Aluguel de
+/// máquina", tem 122 pt); na xL, ele (138) e o "Outros · 12 tópicos" (132); na xxL, também o "Materiais básicos" (136), o
+/// "Outros · 2 tópicos" e o "Outros · 8 tópicos" (139); na xxxL, também o "Documentação" (132) e o "Esq. de alumínio"
+/// (141), 7 ao todo. O nome inteiro está na linha acesa da lista e na voz.
 private struct NomeDoMeioDoAnel: View {
     let texto: String
     @Environment(\.paleta) private var paleta

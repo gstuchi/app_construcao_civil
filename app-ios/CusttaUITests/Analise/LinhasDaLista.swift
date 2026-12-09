@@ -65,6 +65,12 @@ extension AnaliseUITests {
         XCTAssertTrue(anel.waitForExistence(timeout: 30), "o anel")
         // Numa linha só, seriam ~91 pt: o nome de 63 e o recuo de 14 em cima e embaixo; em três, ~167.
         XCTAssertGreaterThan(terreno.frame.height, 140, "três linhas: \(terreno.frame)")
+        // O nome cresce com a letra e quebra linha: o "Terreno" com os 63 pt de uma linha (~20 numa letra fixa) e o "Materiais
+        // básicos" em duas. A auditoria não vê o texto de dentro do botão da linha, que tem rótulo próprio: a letra fixa e o
+        // nome cortado em uma linha passaram nela (2a, tarefa 8).
+        let nome = terreno.staticTexts["Terreno"], longo = app.buttons["linhaDoAnel-matbasicos"].staticTexts["Materiais básicos"]
+        XCTAssertGreaterThan(nome.frame.height, 50, "o nome cresce com a letra: \(nome.frame)")
+        XCTAssertGreaterThan(longo.frame.height, 100, "o nome longo em duas linhas: \(longo.frame)")
         let ver = app.buttons["verGastos"]
         tocar(app, pontoDoAnel(anel, grau: meioDaCor(1, coresAoLongoDoAnel(anel, app: app)), raio: 100), ate: ver,
               "o toque escolhe a Estrutura", cena: "lista na letra máxima")

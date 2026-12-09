@@ -15,8 +15,9 @@ public func moedaSemCentavos(_ valor: Double?) -> String {
 }
 
 /// O que o meio do anel mostra, de cima para baixo, se o "Ver gastos ›" aparece embaixo, e o que o VoiceOver diz dele: o
-/// rótulo, o valor inteiro, com centavos, que o da tela começa, e o detalhe, com o "<1%" falado "menos de 1%" (spec
-/// `:496`), como a linha da lista e o item do anel.
+/// rótulo, o valor inteiro, com centavos (spec `:496`), e o detalhe, com o "<1%" falado "menos de 1%", como a linha da
+/// lista e o item do anel. Com um pedaço escolhido, o número da tela é o começo do falado; sem escolha, a tela mostra o
+/// total curto ("R$ 842 mil"), e a voz diz o total inteiro, como o resumo do contêiner.
 public struct MeioDoAnel: Equatable, Sendable {
     public let rotulo: String
     public let valor: String

@@ -25,7 +25,8 @@ struct TextosDoAnelTests {
         #expect(moedaSemCentavos(nil) == "R$\u{00A0}0")
     }
 
-    /// Falado, o meio diz o valor inteiro, com centavos, que o da tela começa (spec `:496`): o total, e não o curto.
+    /// Sem escolha, a voz do meio diz o total inteiro, com centavos (spec `:496`), como o resumo do contêiner, e não o curto
+    /// da tela.
     @Test func meioSemPedacoEscolhidoTemOTotalCurtoEOsTopicos() {
         #expect(meioDoAnel(total: total, topicos: 14)
                 == MeioDoAnel(rotulo: "total gasto", valor: "R$ 842 mil", detalhe: "14 tópicos", verGastos: false,

@@ -156,9 +156,9 @@ No 2a, a tela só abre pelo gancho dos testes. Confira estes itens quando ela ab
 - [ ] Em Texto Maior, sem os Tamanhos Maiores, suba a letra um passo acima do padrão e toque no anel num tópico de nome
   longo (o "Aluguel de máquina", se tiver pedaço próprio) e no "Outros": no meio, o nome fica numa linha e pode sair
   cortado, com reticências. Um passo acima, já cortam o "Aluguel de máquina" e o "Outros · 12 tópicos"; dois, também o
-  "Materiais básicos" e o "Outros · 8 tópicos"; três, 7 nomes. O nome inteiro está na linha acesa da lista. Diga se o
-  corte incomoda, para o lado a lado do fecho do marco: o nome pode ganhar a largura de cada letra, ou encolher antes de
-  cortar.
+  "Materiais básicos", o "Outros · 2 tópicos" e o "Outros · 8 tópicos", 5 nomes; três, 7 nomes. O nome inteiro está na
+  linha acesa da lista. Diga se o corte incomoda, para o lado a lado do fecho do marco: o nome pode ganhar a largura de
+  cada letra, ou encolher antes de cortar.
 - [ ] A lista tem uma linha por tópico, que acende junto com o pedaço escolhido e abre a folha do tópico. Com parcelas a
   vencer, aparece "Inclui R$ … a vencer." em âmbar embaixo dela.
 - [ ] Com um pedaço escolhido, apague no site um gasto de outro tópico, a ponto de mudar a ordem: o anel e a lista mudam
@@ -178,9 +178,10 @@ No 2a, a tela só abre pelo gancho dos testes. Confira estes itens quando ela ab
 **Acessibilidade**
 
 - [ ] VoiceOver no anel: ele fala o resumo ("Gasto por tópico: R$ … em 14 tópicos; o maior é Terreno, 38%") e passa
-  pelos pedaços na ordem da lista (o maior primeiro, o "Outros" por último), antes do total no meio. Cada pedaço fala o
-  nome, o % e o valor; o toque duplo abre a folha do tópico, menos no "Outros", que fala quantos tópicos junta. Diga em
-  qual iOS conferiu: o 26 e o 27 montam essa ordem por caminhos diferentes.
+  pelos pedaços na ordem da lista (o maior primeiro, o "Outros" por último), antes do meio. O meio fala o valor inteiro,
+  com centavos ("total gasto, R$ 842.317,45, 14 tópicos"; com um pedaço escolhido, "Estrutura, R$ 91.200,00, 11% da
+  obra"). Cada pedaço fala o nome, o % e o valor; o toque duplo abre a folha do tópico, menos no "Outros", que fala
+  quantos tópicos junta. Diga em qual iOS conferiu: o 26 e o 27 montam essa ordem por caminhos diferentes.
 - [ ] VoiceOver, com os Gráficos abertos, apague no site um gasto: ele fala o resumo novo. Com a folha de um tópico
   aberta por cima, não fala.
 - [ ] Controle por Voz ("Mostrar nomes"): com um pedaço escolhido, "Tocar Ver gastos"; "Tocar Terreno" abre a linha do

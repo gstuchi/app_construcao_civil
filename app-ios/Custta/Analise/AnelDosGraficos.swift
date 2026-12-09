@@ -427,9 +427,14 @@ private struct MeioDoAnelParado: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            NomeDoMeioDoAnel(texto: meio.rotulo)
-            ValorDoMeioDoAnel(texto: meio.valor)
-            Text(meio.detalhe).font(.footnote).foregroundStyle(paleta.cor(vidro.secundario))
+            // O rótulo, o valor e o detalhe num elemento só, como a leitura da letra máxima (LeituraDoAnel): o valor solto
+            // dava "Label not human-readable" na auditoria de descrição (AuditoriaDosGraficos.swift).
+            VStack(spacing: 0) {
+                NomeDoMeioDoAnel(texto: meio.rotulo)
+                ValorDoMeioDoAnel(texto: meio.valor)
+                Text(meio.detalhe).font(.footnote).foregroundStyle(paleta.cor(vidro.secundario))
+            }
+            .accessibilityElement(children: .combine)
             // 4 pt abaixo do "% da obra" (parte1.css:250).
             if meio.verGastos { BotaoVerGastos(grande: false, acao: verGastos).padding(.top, 4) }
         }
@@ -541,9 +546,15 @@ struct LeituraDoAnel: View {
         if letra.isAccessibilitySize, let i = escolhido, pedacos.indices.contains(i), pedacos[i].bruto > 0 {
             let meio = meioDoAnelNaTela(pedacos, topicos: topicos, escolhido: i)
             VStack(spacing: 0) {
-                Text(meio.rotulo).font(.subheadline.weight(.semibold)).foregroundStyle(paleta.cor(.texto))
-                ValorDoMeioDoAnel(texto: meio.valor, tamanho: .grande)
-                Text(meio.detalhe).font(.subheadline).foregroundStyle(paleta.cor(vidro.secundario))
+                // O nome, o valor e o "% da obra" num elemento só, como o rótulo e o número dos blocos da obra: o valor solto
+                // dava "Label not human-readable" na auditoria da letra máxima (AuditoriaDosGraficos.swift). O "Ver gastos ›"
+                // fica botão à parte.
+                VStack(spacing: 0) {
+                    Text(meio.rotulo).font(.subheadline.weight(.semibold)).foregroundStyle(paleta.cor(.texto))
+                    ValorDoMeioDoAnel(texto: meio.valor, tamanho: .grande)
+                    Text(meio.detalhe).font(.subheadline).foregroundStyle(paleta.cor(vidro.secundario))
+                }
+                .accessibilityElement(children: .combine)
                 if meio.verGastos { BotaoVerGastos(grande: true) { verGastos(pedacos[i]) }.padding(.top, 6) }
             }
             .multilineTextAlignment(.center)

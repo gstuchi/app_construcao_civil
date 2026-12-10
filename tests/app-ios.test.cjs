@@ -174,6 +174,15 @@ test('texto dos gráficos em view: nenhum Text desenhado num Canvas', () => {
   for(const f of arquivosSwift('app-ios/Custta')) assert.doesNotMatch(ler(f), desenhado, `${f}: Text em view, e não no Canvas`);
 });
 
+test('gráficos de mês: a escala só pela função da base, com a letra', () => {
+  // A regra das 4 divisões, ou 2 na base grande (spec :477), mora na `escalaDosGraficos` (BaseDosGraficos.swift). Um bloco
+  // que chame o `escalaRedonda` direto passa pelos testes de unidade, que não montam o bloco inteiro, e pela tela, em que os
+  // rótulos do eixo ficam fora da árvore. Vale para a evolução, no 2c.
+  const fora = arquivosSwift('app-ios/Custta')
+    .filter(f => f !== 'app-ios/Custta/Analise/BaseDosGraficos.swift' && /\bescalaRedonda\s*\(/.test(ler(f)));
+  assert.deepEqual(fora, [], 'escalaRedonda fora da base: o bloco pede a escalaDosGraficos(_:letra:)');
+});
+
 test('catálogo de cores em dia com scripts/cores-app-ios.mjs e com os tokens da Paleta', async () => {
   execFileSync(process.execPath, ['scripts/cores-app-ios.mjs', '--conferir'], { cwd: RAIZ, stdio: 'pipe' });
   const paleta = ler('app-ios/Custta/Identidade/Paleta.swift');

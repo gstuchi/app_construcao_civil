@@ -30,25 +30,25 @@ struct TextosDosMesesTests {
         #expect(legendaDoGastoPorMes(vendida: true) == ["Pago", "Depois da venda"])
     }
 
-    /// Na tela, o número sem centavos (cortado); na voz, o valor inteiro, como o exemplo do spec (`:391`).
+    /// Na tela e na voz, o valor com centavos, como o mockup (parte1.js:227) e o exemplo do spec (`:391`).
     @Test func leituraDoGastoPorMesNumMesQueJaPassou() {
         #expect(leituraDoGastoPorMes(mensal[0], referencia: "2026-12", vendida: false)
-                == LeituraDoMes(rotulo: "outubro de 2026", valor: "R$\u{00A0}29.905", noBanco: nil,
+                == LeituraDoMes(rotulo: "outubro de 2026", valor: "R$\u{00A0}29.905,40", noBanco: nil,
                                 falado: "outubro de 2026, R$\u{00A0}29.905,40"))
         #expect(leituraDoGastoPorMes(mensal[1], referencia: "2026-12", vendida: false)
-                == LeituraDoMes(rotulo: "novembro de 2026", valor: "R$\u{00A0}0", noBanco: nil,
+                == LeituraDoMes(rotulo: "novembro de 2026", valor: "R$\u{00A0}0,00", noBanco: nil,
                                 falado: "novembro de 2026, R$\u{00A0}0,00"))
-        // Cortado, e não arredondado: R$ 29.905,60 fica R$ 29.905.
+        // Os centavos como estão, sem arredondar ao real: R$ 29.905,60.
         let comCentavos = PontoMensal(mes: "2026-10", total: 29_905.6)
-        #expect(leituraDoGastoPorMes(comCentavos, referencia: "2026-12", vendida: false).valor == "R$\u{00A0}29.905")
+        #expect(leituraDoGastoPorMes(comCentavos, referencia: "2026-12", vendida: false).valor == "R$\u{00A0}29.905,60")
     }
 
     @Test func leituraDoGastoPorMesNesteMesEDepoisDele() {
         #expect(leituraDoGastoPorMes(mensal[2], referencia: "2026-12", vendida: false)
-                == LeituraDoMes(rotulo: "dezembro de 2026 · este mês", valor: "R$\u{00A0}50.000", noBanco: nil,
+                == LeituraDoMes(rotulo: "dezembro de 2026 · este mês", valor: "R$\u{00A0}50.000,00", noBanco: nil,
                                 falado: "dezembro de 2026, R$\u{00A0}50.000,00, este mês"))
         #expect(leituraDoGastoPorMes(mensal[3], referencia: "2026-12", vendida: false)
-                == LeituraDoMes(rotulo: "janeiro de 2027 · a vencer", valor: "R$\u{00A0}12.000", noBanco: nil,
+                == LeituraDoMes(rotulo: "janeiro de 2027 · a vencer", valor: "R$\u{00A0}12.000,00", noBanco: nil,
                                 falado: "janeiro de 2027, R$\u{00A0}12.000,00, a vencer"))
     }
 
@@ -56,17 +56,17 @@ struct TextosDosMesesTests {
     @Test func leituraDoGastoPorMesNaVendida() {
         #expect(leituraDoGastoPorMes(mensal[2], referencia: "2026-12", vendida: true).rotulo == "dezembro de 2026 · mês da venda")
         #expect(leituraDoGastoPorMes(mensal[3], referencia: "2026-12", vendida: true)
-                == LeituraDoMes(rotulo: "janeiro de 2027 · depois da venda", valor: "R$\u{00A0}12.000", noBanco: nil,
+                == LeituraDoMes(rotulo: "janeiro de 2027 · depois da venda", valor: "R$\u{00A0}12.000,00", noBanco: nil,
                                 falado: "janeiro de 2027, R$\u{00A0}12.000,00, depois da venda"))
     }
 
-    /// O número grande sem centavos e cortado (740.000,99 é "R$ 740.000"); o "no banco já seria" com centavos.
+    /// O número grande e o "no banco já seria" com centavos: 740.000,99 fica "R$ 740.000,99".
     @Test func leituraDaEvolucaoNoMeioENoUltimoPonto() {
         #expect(leituraDaEvolucao(evolucao, indice: 1, vendida: false)
-                == LeituraDoMes(rotulo: "setembro de 2026", valor: "R$\u{00A0}740.000", noBanco: "R$\u{00A0}765.432,10",
+                == LeituraDoMes(rotulo: "setembro de 2026", valor: "R$\u{00A0}740.000,99", noBanco: "R$\u{00A0}765.432,10",
                                 falado: "setembro de 2026, gasto R$\u{00A0}740.000,99, no banco já seria R$\u{00A0}765.432,10"))
         #expect(leituraDaEvolucao(evolucao, indice: 2, vendida: false)
-                == LeituraDoMes(rotulo: "outubro de 2026 · até hoje", valor: "R$\u{00A0}777.000", noBanco: "R$\u{00A0}812.345,67",
+                == LeituraDoMes(rotulo: "outubro de 2026 · até hoje", valor: "R$\u{00A0}777.000,00", noBanco: "R$\u{00A0}812.345,67",
                                 falado: "outubro de 2026, até hoje, gasto R$\u{00A0}777.000,00, no banco já seria R$\u{00A0}812.345,67"))
         #expect(leituraDaEvolucao(evolucao, indice: 2, vendida: true).rotulo == "outubro de 2026 · até a venda")
         #expect(leituraDaEvolucao(evolucao, indice: 0, vendida: true).rotulo == "agosto de 2026")

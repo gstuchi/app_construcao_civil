@@ -24,12 +24,12 @@ public let legendaDaEvolucao = ["Gasto", "Corrigido pelo banco"]
 public func legendaDoGastoPorMes(vendida: Bool) -> [String] { ["Pago", vendida ? "Depois da venda" : "A vencer"] }
 
 /// A leitura acima de um gráfico de mês, de cima para baixo, e o que o VoiceOver diz do mês escolhido (o valor do
-/// ajustável). Na tela, o número grande vai sem centavos, cortado como o meio do anel; a voz diz o valor inteiro, com
-/// centavos (spec `:496`).
+/// ajustável). O número grande vai com centavos, como o mockup (`din` com os centavos, parte1.js:216 e 227), e não
+/// cortado como a lista e o meio do anel (spec `:496`, que vale só para eles); a voz diz o mesmo valor.
 public struct LeituraDoMes: Equatable, Sendable {
     /// "outubro de 2026", com o que o mês é: "… · este mês", "… · a vencer", "… · até hoje".
     public let rotulo: String
-    /// O número grande: "R$ 29.905".
+    /// O número grande: "R$ 29.905,40".
     public let valor: String
     /// Só na evolução: o corrigido com centavos, depois de "no banco já seria".
     public let noBanco: String?
@@ -45,7 +45,7 @@ public func leituraDoGastoPorMes(_ ponto: PontoMensal, referencia: String, vendi
     if ponto.mes == referencia { acrescimos.append(vendida ? "mês da venda" : "este mês") }
     if mesAVencer(ponto.mes, referencia: referencia) { acrescimos.append(vendida ? "depois da venda" : "a vencer") }
     let nome = mesPorExtenso(ponto.mes)
-    return LeituraDoMes(rotulo: ([nome] + acrescimos).joined(separator: " · "), valor: moedaSemCentavos(ponto.total),
+    return LeituraDoMes(rotulo: ([nome] + acrescimos).joined(separator: " · "), valor: moeda(ponto.total),
                         noBanco: nil, falado: ([nome, moeda(ponto.total)] + acrescimos).joined(separator: ", "))
 }
 
@@ -56,7 +56,7 @@ public func leituraDaEvolucao(_ serie: [PontoEvolucao], indice: Int, vendida: Bo
     let ponto = serie[indice], nome = mesPorExtenso(ponto.mes)
     let ate = indice == serie.count - 1 ? [vendida ? "até a venda" : "até hoje"] : []
     let falado = [nome] + ate + ["gasto " + moeda(ponto.bruto), "no banco já seria " + moeda(ponto.corrigido)]
-    return LeituraDoMes(rotulo: ([nome] + ate).joined(separator: " · "), valor: moedaSemCentavos(ponto.bruto),
+    return LeituraDoMes(rotulo: ([nome] + ate).joined(separator: " · "), valor: moeda(ponto.bruto),
                         noBanco: moeda(ponto.corrigido), falado: falado.joined(separator: ", "))
 }
 

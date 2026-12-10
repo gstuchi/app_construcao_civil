@@ -146,7 +146,10 @@ struct BaseDosGraficosTests {
     }
 
     /// A grade: uma linha pontilhada por divisão, a de cima no topo do miolo (10 pt) e nenhuma no zero (parte1.js:133).
-    /// Lida no miolo, longe dos cantos da placa: as linhas em que 10 pixels ou mais deixam de ser só a placa.
+    /// Lida no miolo, longe dos cantos da placa: as linhas em que 10 pixels ou mais deixam de ser só a placa. Entre os
+    /// pontos de cada linha, aparece a placa. Cada valor fica no meio da sua linha, com a linha de base 0,36 do corpo
+    /// abaixo dela (parte1.js:134), e acaba 4 pt antes da placa: o texto vai até a calha menos 10, e a placa começa na
+    /// calha menos 6. A placa tem os cantos redondos (parte1.js:131, `rx` 12).
     @Test func gradeComUmaLinhaPorDivisaoESemZero() throws {
         let p = try pixels(base(.large, largura: 334))
         let (placa, fimDaPlaca) = try bordasDaPlaca(p)
@@ -162,7 +165,20 @@ struct BaseDosGraficosTests {
         for (n, faixa) in faixas.enumerated() {
             let meio = Double(faixa.lowerBound + faixa.upperBound) / 2, esperado = 10 + (base - 10) * Double(n) / 4
             #expect(abs(meio - esperado) <= 1.5, "linha \(n): \(meio) contra \(esperado)")
+            let soPlaca = colunas.filter { x in faixa.allSatisfy { perto(p.em(x, $0), corDaPlaca) } }
+            #expect(soPlaca.count >= colunas.count / 4, "linha \(n): \(soPlaca.count) de \(colunas.count) só placa")
         }
+        let valores = faixasDeTinta(p, colunas: 0..<placa, linhas: 0..<fimDaPlaca)
+        try #require(valores.count == faixas.count, "\(valores) contra \(faixas)")
+        for (valor, linha) in zip(valores, faixas) {
+            let meio = Double(valor.lowerBound + valor.upperBound) / 2
+            let naLinha = Double(linha.lowerBound + linha.upperBound) / 2
+            #expect(abs(meio - naLinha) <= 2, "valor em \(valor), linha em \(linha)")
+        }
+        let fimDosValores = try #require(gruposDeTinta(p, colunas: 0..<placa, linhas: 0..<fimDaPlaca).last?.upperBound)
+        #expect(((placa - 7)...(placa - 4)).contains(fimDosValores), "valores até \(fimDosValores), placa em \(placa)")
+        let cantos = [p.em(placa, 0), p.em(p.w - 1, 0)]
+        #expect(cantos.allSatisfy { $0[3] < 40 }, "cantos de cima da placa: \(cantos)")
     }
 
     /// Os meses crescem com a letra e param no xxxLarge, em 19 pt: a tinta deles no xxxLarge tem 1,3 vez ou mais a altura da

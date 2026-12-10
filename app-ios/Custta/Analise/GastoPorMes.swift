@@ -17,8 +17,16 @@ import CusttaNucleo
      que corta a metade, parte1.js:196; o print aprovado mostra 1) e contornado em tracejado de 1,5 pt (3 e 2);
    - o mês aceso vai no verde do destaque; o aceso a vencer guarda a hachura e ganha o contorno verde; o aceso zerado fica
      no traço cinza, como no mockup (lá, a regra `.zero` vem depois da `.on` e ganha dela, parte1.js:197).
-   Há uma camada por estado (spec, "Gráficos de mês"): as pagas, as zeradas, as a vencer e a acesa. O toque, o arrasto e a
-   voz são das tarefas 5 e 6; aqui, o mês aceso é o padrão do núcleo (`mesPadraoDoGastoPorMes`). */
+   Há uma camada por estado (spec, "Gráficos de mês"): as pagas, as zeradas, as a vencer e a acesa. O mês aceso é o que o
+   toque ou o arrasto escolheu (tarefa 5; o gesto é da base, GestoNosMeses.swift) e, sem escolha, o padrão do núcleo
+   (`mesPadraoDoGastoPorMes`). A voz é da tarefa 6. */
+
+/// O mês aceso do gasto por mês (o índice na série): o escolhido, enquanto ele está na série; senão, o padrão do núcleo. A
+/// escolha fica guardada pelo mês (AAAA-MM), e não pelo índice: com dado novo, ou quando a janela dos 24 meses anda, o
+/// índice apontaria para outro mês (spec `:237`: a mudança de outro aparelho não perde a seleção).
+func mesAceso(_ serie: [PontoMensal], escolhido: String?, referencia: String) -> Int? {
+    serie.firstIndex { $0.mes == escolhido } ?? mesPadraoDoGastoPorMes(serie, referencia: referencia)
+}
 
 /// As barras no miolo da base, com a origem no canto de cima à esquerda dele.
 struct ColunasDoMes: Equatable {
@@ -138,6 +146,8 @@ struct BarrasDoMes: View {
 struct BlocoDoGastoPorMes: View {
     let obra: Obra
     let hoje: String
+    /// O mês escolhido pelo toque ou pelo arrasto (AAAA-MM), que mora na tela e zera ao sair (spec `:235`); nil, o padrão.
+    @Binding var escolhido: String?
     @Environment(\.paleta) private var paleta
     @Environment(\.vidro) private var vidro
     @Environment(\.dynamicTypeSize) private var letra
@@ -145,7 +155,11 @@ struct BlocoDoGastoPorMes: View {
     var body: some View {
         let serie = serieMensal(obra.gastos), referencia = mesDeReferencia(obra, hoje: hoje)
         let vendida = obra.fase == .vendida
-        let aceso = mesPadraoDoGastoPorMes(serie, referencia: referencia)
+        let aceso = mesAceso(serie, escolhido: escolhido, referencia: referencia)
+        // Só um mês novo troca a escolha: o dedo parado no mês aceso não vibra de novo.
+        let escolher: (Int) -> Void = { mes in
+            if mes != aceso, serie.indices.contains(mes) { escolhido = serie[mes].mes }
+        }
         let escala = escalaDosGraficos(serie.map(\.total).max() ?? 0, letra: letra)
         let leitura = aceso.map { leituraDoGastoPorMes(serie[$0], referencia: referencia, vendida: vendida) }
         BlocoDeVidro {
@@ -166,9 +180,12 @@ struct BlocoDoGastoPorMes: View {
                 .accessibilityIdentifier("leituraDoGastoPorMes")
                 .padding(.bottom, 10)
             }
-            BaseDoGrafico(meses: serie.map(\.mes), escala: escala, disposicao: .colunas, escolhido: aceso) {
+            BaseDoGrafico(meses: serie.map(\.mes), escala: escala, disposicao: .colunas, escolhido: aceso,
+                          aoEscolher: escolher) {
                 BarrasDoMes(serie: serie, referencia: referencia, topo: escala.topo, aceso: aceso)
             }
+            // Cada mês novo dá uma vibração de seleção (spec, "Toque e arrasto nos meses").
+            .sensoryFeedback(.selection, trigger: escolhido)
             // Para o VoiceOver, o gráfico é um elemento só, com o título e a leitura (o ajustável da tarefa 6), e os rótulos
             // dos eixos ficam fora da árvore. O elemento vem de uma representação sem filhos: um `.accessibilityElement` posto
             // sobre a base, com `.ignore` ou `.contain`, devolve à árvore do XCUITest e da auditoria os rótulos escondidos

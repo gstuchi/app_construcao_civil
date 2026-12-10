@@ -24,6 +24,8 @@ struct TelaDosGraficos: View {
     @State private var barra = BarraDaObra()
     @State private var entradaDoAnel: Date?
     @State private var pedacoEscolhido: Int?
+    /// O mês escolhido no gasto por mês (AAAA-MM); nil, o padrão.
+    @State private var mesDoGastoPorMes: String?
     #if DEBUG
     /// O alto do bloco que o laudo pede no alto (`-custta.blocoNoAlto`), na pilha; nil sem o argumento.
     @State private var altoDoBlocoNoLaudo: CGFloat?
@@ -53,7 +55,8 @@ struct TelaDosGraficos: View {
                                         escolhido: $pedacoEscolhido) {
                                 folhas.aberta = .topico(obraId: obraId, topicoId: $0)
                             }
-                            BlocoDoGastoPorMes(obra: obra, hoje: dataLocalISO(.now, fuso: .current))
+                            BlocoDoGastoPorMes(obra: obra, hoje: dataLocalISO(.now, fuso: .current),
+                                               escolhido: $mesDoGastoPorMes)
                                 #if DEBUG
                                 .blocoDoLaudo("gastoPorMes", alto: $altoDoBlocoNoLaudo)
                                 #endif

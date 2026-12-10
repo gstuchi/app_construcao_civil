@@ -15,7 +15,11 @@ import CusttaNucleo
      linhas, os meses fixos a 3 e o gráfico vai de 190 a 230 pt de altura (spec `:477`: "param em 19 pt, com 2 linhas e 3
      meses"; parte1.js:112). Com 4 meses em 19 pt, os do meio encostariam já em 334 pt.
    - Os rótulos ficam fora da árvore de acessibilidade. O gráfico é um elemento ajustável só (tarefa 6), e o VoiceOver
-     chega aos eixos pelo descritor. */
+     chega aos eixos pelo descritor.
+   - O toque e o arrasto são da base inteira (tarefa 5; GestoNosMeses.swift): a base mede o miolo e diz o mês sob o dedo. */
+
+/// O nome do espaço da base, em que ela mede o miolo: o mesmo do dedo no gesto.
+private let espacoDaBase = "baseDoGrafico"
 
 /// Como os meses se espalham no miolo.
 enum DisposicaoDosMeses: Equatable {
@@ -175,10 +179,14 @@ struct BaseDoGrafico<Marcas: View>: View {
     let disposicao: DisposicaoDosMeses
     /// O mês aceso (o índice na série), com o rótulo em negrito.
     var escolhido: Int? = nil
+    /// O toque e o arrasto (tarefa 5): recebe o mês sob o dedo, o índice na série. Sem ele, a base não tem gesto.
+    var aoEscolher: ((Int) -> Void)? = nil
     @ViewBuilder let marcas: Marcas
     @Environment(\.paleta) private var paleta
     @Environment(\.vidro) private var vidro
     @Environment(\.dynamicTypeSize) private var letra
+    /// O miolo no espaço da base. É medido, e não calculado: a calha depende da largura do maior valor do eixo.
+    @State private var miolo = CGRect.zero
 
     var body: some View {
         let grande = baseGrande(letra)
@@ -189,6 +197,7 @@ struct BaseDoGrafico<Marcas: View>: View {
                     .stroke(paleta.cor(.gradeGrafico), style: StrokeStyle(lineWidth: 1.5, lineCap: .round, dash: [1, 5]))
                 marcas
             }
+            .onGeometryChange(for: CGRect.self) { $0.frame(in: .named(espacoDaBase)) } action: { miolo = $0 }
             .pecaDaBase(.miolo)
             ForEach(Array(escala.rotulos.enumerated()), id: \.offset) { n, texto in
                 rotulo(texto).pecaDaBase(.valor(n + 1))
@@ -203,6 +212,14 @@ struct BaseDoGrafico<Marcas: View>: View {
             }
         }
         .frame(height: grande ? 230 : 190)
+        .coordinateSpace(.named(espacoDaBase))
+        .modifier(GestoNosMeses(escolher: escolherPeloDedo))
+    }
+
+    /// Do x do dedo, no espaço da base, ao mês sob ele; nil sem quem receba a escolha.
+    private var escolherPeloDedo: ((CGFloat) -> Void)? {
+        guard let aoEscolher else { return nil }
+        return { x in aoEscolher(mesSobODedo(x: x, miolo: miolo, meses: meses.count, disposicao: disposicao)) }
     }
 
     /// Os rótulos dos meses: os fixos e, se o escolhido não for um deles, o dele (`rotuloDoMes`, com o ano só em janeiro).

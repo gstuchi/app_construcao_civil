@@ -1124,6 +1124,18 @@ test('Gráficos: o gancho do bloco no alto só em DEBUG, só com o argumento do 
                'sem o bloco pedido, a tela fica sem o .scrollPosition');
 });
 
+test('Gráficos de mês: o arrasto para o fundo, e cada mês novo vibra', () => {
+  // O XCUITest não sente a vibração nem vê o fundo parar (spec, "Toque e arrasto nos meses"). O arrasto segura o fundo como
+  // a rolagem, do começo ao fim dele, e a vibração é a de seleção, a cada troca do mês escolhido.
+  const gesto = ler('app-ios/Custta/Analise/GestoNosMeses.swift');
+  assert.match(gesto, /\.gesture\(ArrastoNosMeses\(comecou: \{ pausas\?\.mudou\(\.interacting\) \}, mudou: escolher,\n\s*terminou: \{ pausas\?\.mudou\(\.idle\) \}\)\)/,
+               'o fundo para no começo do arrasto e volta no fim dele');
+  assert.match(gesto, /case \.began:\n\s*comecou\(\)\n\s*mudou\(context\.converter\.localLocation\.x\)\n\s*case \.changed: mudou\(context\.converter\.localLocation\.x\)\n\s*case \.ended, \.cancelled: terminou\(\)\n/,
+               'o começo e o fim do arrasto chegam do pan: solto ou cancelado, o fundo volta');
+  assert.match(ler('app-ios/Custta/Analise/GastoPorMes.swift'), /\n\s*\.sensoryFeedback\(\.selection, trigger: escolhido\)\n/,
+               'a vibração de seleção a cada mês novo');
+});
+
 test('scripts dos testes locais do app: emuladores e conferência cruzada', () => {
   const s = JSON.parse(ler('package.json')).scripts;
   for(const nome of ['test:app-ios:emuladores', 'test:app-ios:cruzado']){

@@ -10,7 +10,7 @@ extension AnaliseUITests {
         "(janeiro|fevereiro|março|abril|maio|junho|julho|agosto|setembro|outubro|novembro|dezembro) de 20[0-9]{2}"
 
     /// Abre os Gráficos da obra e desliza até os números do gasto por mês à vista: o bloco fica embaixo da lista do anel.
-    @MainActor private func abrirOGastoPorMes(_ obra: String) -> XCUIApplication {
+    @MainActor func abrirOGastoPorMes(_ obra: String) -> XCUIApplication {
         let app = abrirApp(conta: "senha", dados: "analise", abrir: "graficos:\(obra)", argumentos: ["-custta.reduzirMovimento", "YES"])
         XCTAssertTrue(app.elemento("anelDosGraficos").waitForExistence(timeout: 30), "\(obra): o anel")
         let numeros = app.elemento("numerosDoGastoPorMes")

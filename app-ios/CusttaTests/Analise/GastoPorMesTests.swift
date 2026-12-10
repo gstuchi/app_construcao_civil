@@ -66,7 +66,7 @@ struct GastoPorMesTests {
             #expect(p.em(x, 50)[3] == 0 && p.em(x, 99)[3] > 60, "a zerada em \(x): \(p.em(x, 50)), \(p.em(x, 99))")
         }
         let linha = (130...150).map { p.em($0, 50)[3] }
-        #expect(linha.contains { $0 >= 90 } && linha.contains { $0 <= 20 }, "a hachura: \(linha)")
+        #expect(linha.contains { $0 > 40 } && linha.contains { $0 <= 20 }, "a hachura: \(linha)")
         #expect((40...90).contains(p.em(2, 99)[3]), "a linha da base: \(p.em(2, 99))")
         // O aceso zerado (fevereiro) fica no traço cinza, como no mockup (parte1.js:197), e março volta ao cinza.
         let zerado = try pixels(BarrasDoMes(serie: serie, referencia: "2026-03", topo: 100, aceso: 1).frame(width: 240, height: 100))
@@ -78,7 +78,7 @@ struct GastoPorMesTests {
         let noContorno = { (em: (Int, Int) -> [Int]) in (10...90).contains { self.perto(em(127, $0), destaque) } }
         #expect(noContorno(aVencer.em) && !noContorno(p.em), "o contorno verde só no aceso a vencer")
         let miolo = (131...149).map { aVencer.em($0, 50) }
-        #expect(!miolo.contains { perto($0, destaque) } && miolo.contains { $0[3] >= 90 } && miolo.contains { $0[3] <= 20 },
+        #expect(!miolo.contains { perto($0, destaque) } && miolo.contains { $0[3] > 40 } && miolo.contains { $0[3] <= 20 },
                 "a hachura do aceso a vencer: \(miolo)")
         #expect(perto(aVencer.em(100, 50), barra), "março sem o aceso: \(aVencer.em(100, 50))")
     }
@@ -122,7 +122,7 @@ struct GastoPorMesTests {
 
     /// O contorno do a vencer vai tracejado, 3 pt de traço e 2 de vão (o `stroke-dasharray` do mockup, parte1.js:197): na
     /// coluna do contorno da esquerda de abril (127), a tinta cheia volta a cada 5 pt, e não numa faixa só. A hachura tem uma
-    /// listra de 2 pt a cada 5 de través (parte1.js:196), 7,07 na horizontal: 3 ou mais por linha nos 22 pt de dentro da
+    /// listra a cada 5 pt de través (parte1.js:196), 7,07 na horizontal: 3 ou mais por linha nos 22 pt de dentro da
     /// barra. A linha da base fica sob as barras (no mockup, vem antes delas, parte1.js:198): embaixo da acesa, opaca, só o
     /// verde.
     @Test func contornoTracejadoHachuraELinhaSobAsBarras() throws {
@@ -131,9 +131,42 @@ struct GastoPorMesTests {
         #expect(faixas(contorno.map { $0 >= 90 }) >= 8, "o contorno de abril: \(contorno)")
         for y in [30, 50, 70] {
             let linha = (129...150).map { p.em($0, y)[3] }
-            #expect(faixas(linha.map { $0 >= 90 }) >= 3, "a hachura de abril na linha \(y): \(linha)")
+            #expect(faixas(linha.map { $0 > 40 }) >= 3, "a hachura de abril na linha \(y): \(linha)")
         }
         #expect(perto(p.em(100, 99), [58, 209, 126, 255]), "a linha da base sob a acesa: \(p.em(100, 99))")
+    }
+
+    /// A listra da hachura do a vencer tem 1 pt de través, na cor da barra, como no print aprovado
+    /// (parte1-graf-mes-futuro.png, a 2x: cada listra soma 2,8 px de tinta na horizontal; a da amostra da legenda, de 1,5 pt,
+    /// 4). O `pattern` do mockup traça uma linha de 2 pt no x 0 do ladrilho de 5 (parte1.js:196), e o ladrilho corta a
+    /// metade de fora. A 4x, em cinco linhas do miolo de abril (de 130 a 150 pt, longe do contorno), cada listra inteira
+    /// soma √2 pt de tinta na horizontal, e a tinta mais forte dela é a da barra.
+    @Test func hachuraComListraDeUmPonto() throws {
+        let p = try pixels(BarrasDoMes(serie: serie, referencia: "2026-03", topo: 100, aceso: 2).frame(width: 240, height: 100),
+                           escala: 4)
+        let (x0, x1) = (520, 600), linhas = Array(stride(from: 80, through: 320, by: 60))
+        let forte = try #require(linhas.flatMap { y in (x0..<x1).map { p.em($0, y) } }.max { $0[3] < $1[3] })
+        #expect(perto(forte, [94, 102, 98, 102]), "a tinta mais forte da hachura: \(forte)")
+        var larguras: [Double] = []
+        for y in linhas {
+            var comeco: Int?, soma = 0.0
+            for x in x0...x1 {
+                let a = x < x1 ? Double(p.em(x, y)[3]) : 0
+                if a > 8 {
+                    comeco = comeco ?? x
+                    soma += a
+                } else if let c = comeco {
+                    // A listra cortada pela borda da janela fica de fora.
+                    if c > x0 && x < x1 { larguras.append(soma / Double(forte[3]) / 4) }
+                    comeco = nil
+                    soma = 0
+                }
+            }
+        }
+        try #require(larguras.count >= 3, "as listras inteiras: \(larguras)")
+        for l in larguras {
+            #expect(abs(l - 2.squareRoot()) < 0.35, "uma listra com \(l) pt de tinta na horizontal: \(larguras)")
+        }
     }
 
     /// O número curto vai no mono semibold da linha e na cor do texto, como o `.num` do mockup (parte1.css:150 e :303): no
@@ -246,10 +279,11 @@ struct GastoPorMesTests {
 
     private func perto(_ pixel: [Int], _ esperado: [Int]) -> Bool { zip(pixel, esperado).allSatisfy { abs($0 - $1) <= 3 } }
 
-    /// Os pixels RGBA (pré-multiplicados) de uma vista, no escuro, a 1x: a largura, a altura e o pixel em (x, y).
-    private func pixels(_ conteudo: some View) throws -> (w: Int, h: Int, em: (Int, Int) -> [Int]) {
+    /// Os pixels RGBA (pré-multiplicados) de uma vista, no escuro, a 1x (ou na escala pedida): a largura, a altura e o
+    /// pixel em (x, y).
+    private func pixels(_ conteudo: some View, escala: CGFloat = 1) throws -> (w: Int, h: Int, em: (Int, Int) -> [Int]) {
         let r = ImageRenderer(content: conteudo.environment(\.paleta, Paleta()).environment(\.colorScheme, .dark))
-        r.scale = 1
+        r.scale = escala
         let imagem = try #require(r.cgImage)
         let (w, h) = (imagem.width, imagem.height)
         var rgba = [UInt8](repeating: 0, count: w * h * 4)

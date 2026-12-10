@@ -13,7 +13,8 @@ import CusttaNucleo
    As barras seguem a conta do mockup (parte1.js:179-198):
    - a barra tem 62% da coluna, até 26 pt, com os cantos de cima em curva de até 4 pt;
    - o mês zerado é um traço de 2 pt na base, de canto 1;
-   - o mês a vencer vai hachurado (2 pt a cada 5, a 45°) e contornado em tracejado de 1,5 pt (3 e 2);
+   - o mês a vencer vai hachurado (1 pt a cada 5, a 45°: o `pattern` do mockup traça 2 pt na borda do ladrilho de 5,
+     que corta a metade, parte1.js:196; o print aprovado mostra 1) e contornado em tracejado de 1,5 pt (3 e 2);
    - o mês aceso vai no verde do destaque; o aceso a vencer guarda a hachura e ganha o contorno verde; o aceso zerado fica
      no traço cinza, como no mockup (lá, a regra `.zero` vem depois da `.on` e ganha dela, parte1.js:197).
    Há uma camada por estado (spec, "Gráficos de mês"): as pagas, as zeradas, as a vencer e a acesa. O toque, o arrasto e a
@@ -122,12 +123,12 @@ struct BarrasDoMes: View {
         }
     }
 
-    /// A barra a vencer: a hachura de 2 pt a cada 5 na cor da barra (o `pattern` do mockup), recortada pela forma, e o
-    /// contorno tracejado de 1,5 pt (3 e 2).
+    /// A barra a vencer: a hachura de 1 pt a cada 5 na cor da barra (o `pattern` do mockup, com a linha de 2 cortada pelo
+    /// ladrilho), recortada pela forma, e o contorno tracejado de 1,5 pt (3 e 2).
     private func hachurada(_ barras: [CGRect], contorno: Color, estilo: StrokeStyle) -> some View {
         let forma = FormaDasBarras(barras: barras)
         return ZStack {
-            Hachura(traco: 2, passo: 5).fill(paleta.cor(.barraApagada)).clipShape(forma)
+            Hachura(traco: 1, passo: 5).fill(paleta.cor(.barraApagada)).clipShape(forma)
             forma.stroke(contorno, style: estilo)
         }
     }

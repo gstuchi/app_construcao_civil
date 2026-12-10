@@ -1087,6 +1087,25 @@ test('tela Orçamento: a rolagem fixa do laudo só em DEBUG, só com o argumento
                'sem o -custta.rolagem, ou com uma folha aberta, a tela Orçamento fica sem o .scrollPosition');
 });
 
+test('Gráficos: o gancho do bloco no alto só em DEBUG, só com o argumento do teste e sem folha aberta', () => {
+  // As cenas do gasto por mês no laudo param pelo bloco (`-custta.blocoNoAlto`), e não por pt: no 2c, a evolução entra acima
+  // dele (conselho de 09/12). Como a rolagem fixa, o gancho só existe em Debug, só com o argumento do teste e nunca com uma
+  // folha na cena: no iOS 26, rolar a tela atrás da folha parou a thread principal de 14 a 21 s (run 40590390423).
+  const tela = ler('app-ios/Custta/Analise/TelaDosGraficos.swift');
+  assert.match(tela, /\n\s*#if DEBUG\n\s*\.blocoNoAltoDoLaudo\(altoDoBlocoNoLaudo\)\n\s*#endif\n/,
+               'o gancho na rolagem dos Gráficos, só em DEBUG');
+  assert.match(tela, /\n\s*#if DEBUG\n\s*\.blocoDoLaudo\("gastoPorMes", alto: \$altoDoBlocoNoLaudo\)\n\s*#endif\n/,
+               'a medida do bloco, só em DEBUG');
+  const gancho = ler('app-ios/Custta/Analise/GanchoDoBloco.swift');
+  assert.match(gancho, /^#if DEBUG\n/, 'o arquivo do gancho começa em DEBUG');
+  assert.match(gancho, /\n#endif\n$/, 'e termina no #endif');
+  assert.equal((gancho.match(/#if |#endif/g) || []).length, 2, 'sem outro #if no meio, que abriria um pedaço fora do DEBUG');
+  assert.match(gancho, /let blocoNoAltoDoTeste: String\? = ProcessInfo\.processInfo\.environment\["CUSTTA_FOLHA"\] == nil\n\s*\? UserDefaults\.standard\.string\(forKey: "custta\.blocoNoAlto"\) : nil\n/,
+               'sem o argumento, ou com uma folha na cena, nenhum bloco pedido');
+  assert.match(gancho, /if blocoNoAltoDoTeste != nil \{ modifier\(BlocoNoAlto\(alto: alto\)\) \} else \{ self \}/,
+               'sem o bloco pedido, a tela fica sem o .scrollPosition');
+});
+
 test('scripts dos testes locais do app: emuladores e conferência cruzada', () => {
   const s = JSON.parse(ler('package.json')).scripts;
   for(const nome of ['test:app-ios:emuladores', 'test:app-ios:cruzado']){

@@ -24,6 +24,10 @@ struct TelaDosGraficos: View {
     @State private var barra = BarraDaObra()
     @State private var entradaDoAnel: Date?
     @State private var pedacoEscolhido: Int?
+    #if DEBUG
+    /// O alto do bloco que o laudo pede no alto (`-custta.blocoNoAlto`), na pilha; nil sem o argumento.
+    @State private var altoDoBlocoNoLaudo: CGFloat?
+    #endif
 
     var body: some View {
         let estado = modelo.sincronizador.estado
@@ -50,6 +54,9 @@ struct TelaDosGraficos: View {
                                 folhas.aberta = .topico(obraId: obraId, topicoId: $0)
                             }
                             BlocoDoGastoPorMes(obra: obra, hoje: dataLocalISO(.now, fuso: .current))
+                                #if DEBUG
+                                .blocoDoLaudo("gastoPorMes", alto: $altoDoBlocoNoLaudo)
+                                #endif
                         }
                     } else {
                         VazioDosGraficos()
@@ -57,6 +64,9 @@ struct TelaDosGraficos: View {
                 }
                 .padding(.top, 16)
             }
+            #if DEBUG
+            .coordinateSpace(.named(pilhaDosGraficos))
+            #endif
             .padding(.horizontal, Grade.externa)
             .espacoDoFimDaPilha()
         }
@@ -69,6 +79,11 @@ struct TelaDosGraficos: View {
         // na tela Orçamento, que também abre folha por cima: só com o argumento do teste e sem folha na cena.
         #if DEBUG
         .rolagemFixaSemFolha()
+        #endif
+        // As cenas do gasto por mês no laudo param pelo bloco, e não por pt (conselho de 09/12): a evolução, no 2c, entra
+        // acima dele. Num `#if` à parte, para a guarda da rolagem fixa seguir conferindo o dela.
+        #if DEBUG
+        .blocoNoAltoDoLaudo(altoDoBlocoNoLaudo)
         #endif
         .background { LeitorDaLetra(barra: barra) }
         .pausaOFundoAoRolar()

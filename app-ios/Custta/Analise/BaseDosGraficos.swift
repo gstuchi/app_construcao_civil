@@ -81,6 +81,13 @@ struct GeometriaDaBase: Equatable {
     var baseDoMes: Double { altura - 6 }
 }
 
+/// A escala de um gráfico de mês: a régua redonda do maior valor, em 4 divisões, ou em 2 com a base grande (spec `:477`:
+/// "param em 19 pt, com 2 linhas e 3 meses"; parte1.js:112). O bloco do gráfico a pede aqui, com a letra dele: a base
+/// decide os 3 meses e a altura sozinha, mas a escala vem de fora, porque as marcas também usam o topo dela.
+func escalaDosGraficos(_ maior: Double, letra: DynamicTypeSize) -> EscalaDoEixo {
+    escalaRedonda(maior, divisoes: baseGrande(letra) ? 2 : 4)
+}
+
 /// Os rótulos de mês que aparecem. Cada um fica a 8 pt ou mais de todo outro que aparece, o vão que o mockup deixa entre o
 /// mês escolhido e os fixos (parte1.js:229-233). Na disputa, ganha quem vem antes em `prioridade`: o primeiro e o último,
 /// depois os do meio, da esquerda para a direita. Na maior letra de um iPhone de 375 pt, os três meses de uma série com

@@ -248,12 +248,17 @@ struct BaseDosGraficosTests {
                 "large \(padrao), xxxLarge \(xxx), AX5 \(ax5)")
     }
 
+    /// A escala dos gráficos de mês: 4 divisões até o xxLarge e 2 do xxxLarge em diante, com a base grande (spec `:477`).
+    @Test(arguments: DynamicTypeSize.allCases) func escalaEmDuasDivisoesNaBaseGrande(_ letra: DynamicTypeSize) {
+        #expect(escalaDosGraficos(98_000, letra: letra).rotulos.count == (letra >= .xxxLarge ? 2 : 4), "\(letra)")
+    }
+
     // MARK: Auxiliares
 
     /// A base da série de 24 meses, com 2 divisões a partir do xxxLarge e 4 antes, como o bloco vai pedir.
     private func base(_ letra: DynamicTypeSize, largura: Int, disposicao: DisposicaoDosMeses = .colunas,
                       escolhido: Int? = nil) -> some View {
-        BaseDoGrafico(meses: meses, escala: escalaRedonda(98_000, divisoes: letra >= .xxxLarge ? 2 : 4),
+        BaseDoGrafico(meses: meses, escala: escalaDosGraficos(98_000, letra: letra),
                       disposicao: disposicao, escolhido: escolhido) { EmptyView() }
             .frame(width: CGFloat(largura))
             .dynamicTypeSize(letra)

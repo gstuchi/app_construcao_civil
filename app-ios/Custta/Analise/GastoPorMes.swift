@@ -145,7 +145,7 @@ struct BlocoDoGastoPorMes: View {
         let serie = serieMensal(obra.gastos), referencia = mesDeReferencia(obra, hoje: hoje)
         let vendida = obra.fase == .vendida
         let aceso = mesPadraoDoGastoPorMes(serie, referencia: referencia)
-        let escala = escalaRedonda(serie.map(\.total).max() ?? 0, divisoes: baseGrande(letra) ? 2 : 4)
+        let escala = escalaDosGraficos(serie.map(\.total).max() ?? 0, letra: letra)
         let leitura = aceso.map { leituraDoGastoPorMes(serie[$0], referencia: referencia, vendida: vendida) }
         BlocoDeVidro {
             CabecalhoDosGraficos(titulo: tituloDoGastoPorMes, identificador: "cabecalhoDoGastoPorMes")

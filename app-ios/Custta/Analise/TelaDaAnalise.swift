@@ -5,9 +5,9 @@ import CusttaNucleo
    etapa 4, "Telas"). Gráficos e Relatório são empurrados no caminho de Obras, sobre a obra, como a tela Orçamento
    (`RotaDeObras.analise`), e o + da cápsula lança gasto nessa obra (confirmação 6). Ainda não há porta: até o PR que completa
    cada destino (a barra empilhada da obra no 2b, a fileira de portas no 3b), só a abertura de Debug chega a elas
-   (`CUSTTA_ABRIR=graficos:<id>` e `relatorio:<id>`, no PrincipalView), e cada uma é uma tela provisória, que a de verdade
-   troca no `DestinoDaAnalise` (os Gráficos no 2a, o Relatório no 3a). O "Vale a pena?" não passa por aqui: é uma aba, que
-   chega no 4a com a cápsula de três abas. */
+   (`CUSTTA_ABRIR=graficos:<id>` e `relatorio:<id>`, no PrincipalView). Os Gráficos já são a tela de verdade
+   (`TelaDosGraficos`, 2a); o Relatório é uma tela provisória, que a de verdade troca no `DestinoDaAnalise` no 3a. O "Vale a
+   pena?" não passa por aqui: é uma aba, que chega no 4a com a cápsula de três abas. */
 
 /// Uma tela da análise de uma obra, empurrada no caminho de Obras.
 enum TelaDaAnalise: Hashable, Sendable {
@@ -30,17 +30,42 @@ enum TelaDaAnalise: Hashable, Sendable {
     }
 }
 
-/// Para onde cada tela da análise leva no caminho de Obras: a única peça que as telas de verdade trocam fora delas.
+/// Para onde cada tela da análise leva no caminho de Obras: a única peça que as telas de verdade trocam fora delas. Os
+/// Gráficos são a tela de verdade desde o 2a; o Relatório, a provisória até o 3a. Sem a obra (apagada aqui ou em outro
+/// aparelho), a tela e a obra saem do caminho, de volta a Obras, como na tela Orçamento (`OrcamentoView.swift:31`).
 struct DestinoDaAnalise: View {
     let tela: TelaDaAnalise
     @Binding var caminho: [RotaDeObras]
+    @Environment(ModeloApp.self) private var modelo
 
     var body: some View {
-        TelaProvisoriaDaAnalise(tela: tela)
+        Group {
+            if modelo.sincronizador.estado.obras.contains(where: { $0.id == tela.obraId }) {
+                switch tela {
+                case .graficos(let id): TelaDosGraficos(obraId: id)
+                case .relatorio: TelaProvisoriaDaAnalise(tela: tela)
+                }
+            } else if !modelo.sincronizador.dadosCarregados {
+                ProgressView()                               // aberta antes de os dados chegarem
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+            } else {
+                Color.clear.onAppear { caminho.removeAll { $0.obraId == tela.obraId } }
+            }
+        }
+        // Saiu do caminho (voltou, ou a obra sumiu): o próximo empurrão roda a entrada de novo.
+        .onDisappear { if !caminho.contains(.analise(tela)) { EntradasDaAnalise.rodadas.remove(tela) } }
     }
 }
 
-/// A tela provisória, só pela abertura de Debug: o título na barra e o nome da obra.
+/// As telas da análise que já rodaram a entrada do anel e continuam no caminho. Só a aba escolhida fica montada
+/// (PrincipalView): voltar de outra aba recria a tela, sem empurrão, e o `@State` dela não lembra a entrada. Vive enquanto o
+/// app está aberto; a tela sai daqui quando sai do caminho.
+@MainActor enum EntradasDaAnalise {
+    static var rodadas: Set<TelaDaAnalise> = []
+}
+
+/// A tela provisória do Relatório, só pela abertura de Debug: o título na barra e o nome da obra, até a tela de verdade
+/// trocar esta no `DestinoDaAnalise` (3a).
 struct TelaProvisoriaDaAnalise: View {
     let tela: TelaDaAnalise
     @Environment(ModeloApp.self) private var modelo

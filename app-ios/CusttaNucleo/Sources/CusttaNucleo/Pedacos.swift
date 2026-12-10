@@ -13,6 +13,8 @@ let idDoOutrosFixo = "outros"
 
 /// O piso de arco do anel, em pontos, medido na circunferência do meio do aro.
 public let pisoDoArco = 10.0
+/// A espessura do traço do anel, em pontos, na medida do piso de arco (o anel de 240 pt do mockup, de raio 100).
+public let espessuraDoAnel = 28.0
 /// O piso de largura da barra empilhada e o vão entre os pedaços, em pontos (na letra padrão).
 public let pisoDaBarra = 8.0
 public let vaoDaBarra = 3.0
@@ -53,24 +55,26 @@ func temPedaco(_ brutos: [Double]) -> [Bool] {
     brutos.contains { $0 > 0 } ? brutos.map { $0 > 0 } : brutos.map { _ in true }
 }
 
-/// As partes de cada bruto no comprimento (frações que somam 1), com o piso: a parte menor que o piso sobe para ele, e o
-/// que ela ganhou sai da maior (no empate, a primeira); o bruto zero fica com 0, sem piso. Ficam iguais entre os que têm
-/// pedaço sem bruto, sem comprimento ou quando a maior desceria abaixo do piso, que é quando o piso de todas não cabe (no
-/// anel e na barra da obra, isso só acontece sem gasto).
-func partesComPiso(_ brutos: [Double], comprimento: Double, piso: Double) -> [Double] {
-    let soma = brutos.reduce(0, +), minima = piso / comprimento
+/// As partes de cada bruto no comprimento (frações que somam 1), com o piso: a parte menor que o piso sobe para ele (a do
+/// último com pedaço, para o `pisoDoUltimo`, quando há), e o que ela ganhou sai da maior (no empate, a primeira); o bruto
+/// zero fica com 0, sem piso. Ficam iguais entre os que têm pedaço sem bruto, sem comprimento ou quando a maior desceria
+/// abaixo do piso dela, que é quando o piso de todas não cabe (no anel e na barra da obra, isso só acontece sem gasto).
+func partesComPiso(_ brutos: [Double], comprimento: Double, piso: Double, pisoDoUltimo: Double? = nil) -> [Double] {
+    let soma = brutos.reduce(0, +)
     let com = temPedaco(brutos), quantos = Double(com.filter { $0 }.count)
     let iguais = com.map { $0 ? 1 / quantos : 0 }
     if brutos.isEmpty || !(soma > 0) || !(comprimento > 0) { return iguais }
+    let ultimo = com.lastIndex(of: true)
+    let minimas = brutos.indices.map { ($0 == ultimo ? pisoDoUltimo ?? piso : piso) / comprimento }
     var partes = brutos.map { $0 / soma }
     var falta = 0.0
-    for i in partes.indices where partes[i] > 0 && partes[i] < minima {
-        falta += minima - partes[i]
-        partes[i] = minima
+    for i in partes.indices where partes[i] > 0 && partes[i] < minimas[i] {
+        falta += minimas[i] - partes[i]
+        partes[i] = minimas[i]
     }
     let maior = partes.indices.max { partes[$0] < partes[$1] }!
     partes[maior] -= falta
-    return partes[maior] < minima ? iguais : partes
+    return partes[maior] < minimas[maior] ? iguais : partes
 }
 
 /// Onde um pedaço começa e termina, em frações da volta do anel (de 0 a 1, a partir do topo, no sentido do relógio).
@@ -79,12 +83,16 @@ public struct ArcoDoPedaco: Equatable, Sendable {
     public let fim: Double
 }
 
-/// Os arcos do anel, um depois do outro a partir do topo, com o piso de arco; o último termina em 1.
-public func arcosDoAnel(_ pedacos: [PedacoDoAnel], circunferencia: Double, piso: Double = pisoDoArco) -> [ArcoDoPedaco] {
-    let partes = partesComPiso(pedacos.map(\.bruto), comprimento: circunferencia, piso: piso)
+/// Os arcos do anel, um depois do outro a partir do topo, com o piso de arco; o último com arco termina em 1, e os de bruto
+/// zero depois dele ficam em 1, sem arco. O piso do último é a espessura do traço: ele mostra as duas pontas redondas (a da
+/// frente fecha no topo) e, mais curto que ela, viraria um disco que passa do topo, por cima do primeiro (parte1.js:80).
+public func arcosDoAnel(_ pedacos: [PedacoDoAnel], circunferencia: Double, piso: Double = pisoDoArco,
+                        pisoDoUltimo: Double = espessuraDoAnel) -> [ArcoDoPedaco] {
+    let partes = partesComPiso(pedacos.map(\.bruto), comprimento: circunferencia, piso: piso, pisoDoUltimo: pisoDoUltimo)
+    let ultimo = partes.lastIndex { $0 > 0 }
     var inicio = 0.0
     return partes.indices.map { i in
-        let fim = i == partes.count - 1 ? 1 : inicio + partes[i]
+        let fim = i == ultimo ? 1 : inicio + partes[i]
         defer { inicio = fim }
         return ArcoDoPedaco(inicio: inicio, fim: fim)
     }

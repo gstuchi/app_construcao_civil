@@ -173,6 +173,7 @@ O comportamento vem do site de hoje (`app.js`: as portas da obra, `renderGrafico
 | Cores do anel | 8 cores, repetidas do 9º tópico em diante | 6 cores e "Outros" em cinza | parte 1, decisões 1 e 2: as cores do quadro não separavam os pedaços (ΔE 10,8) |
 | Legenda da obra | 7 tópicos, sem dizer que há mais (achado 6) | os 4 maiores e "e mais N tópicos" | a barra empilhada |
 | Toque no anel | abre a folha do tópico | escolhe; "Ver gastos" e a linha abrem a folha | brief 5, toque C |
+| Meio do anel com um pedaço escolhido | o valor curto e "do total" ("R$ 320 mil", "38% do total") | o valor sem centavos e "da obra" ("R$ 319.847", "38% da obra") | o quadro do toque C (`parte1.js:388`); o meio do site com o pedaço veio depois deste spec (`f1385b8`, `app.js:1165-1166`) |
 | Mês padrão do gasto por mês | o último com gasto, que pode ser futuro (achado 2) | este mês | parte 1, decisão 5 |
 | Toque nos gráficos de mês | tocar numa coluna | tocar ou arrastar, com o gráfico inteiro como alvo | parte 1, decisão 5 |
 | Parcelas a vencer | iguais aos meses pagos; nada explica a diferença (achado 1) | tracejadas, e uma frase em âmbar | parte 1, decisão 7 |
@@ -367,7 +368,7 @@ O conselho rodou em 29/10, depois das sete confirmações e do adendo do Giovani
 ### 1. Gráficos: desenho próprio nos três
 
 - **Conta pura.** A geometria sai de funções puras que devolvem `Path`. As regras ficam no núcleo, com teste:
-  - os pedaços (6 + "Outros"), o piso de 10 pt e o "<1%";
+  - os pedaços (6 + "Outros"), o piso de 10 pt (28 no último) e o "<1%";
   - o pedaço sob um ângulo e o mês sob um x;
   - a escala redonda e os rótulos do eixo X;
   - o mês padrão, os meses a vencer e as frases;
@@ -393,7 +394,7 @@ O conselho rodou em 29/10, depois das sete confirmações e do adendo do Giovani
     - Cada item tem o quadro do pedaço. O toque duplo abre o detalhe do tópico, como a linha da lista, e "Outros" diz quantos tópicos junta.
     - O "Ver gastos ›" é um botão de 44 pt que o VoiceOver e o Controle por Voz alcançam.
   - **Dado novo:** quando o dado muda com a tela à vista, o VoiceOver é avisado, além da animação, como pede a HIG.
-- **Laudo das marcas.** Um modo de Debug apaga só as marcas, como o texto apagado apaga o texto. Com ele, o laudo mede a 3:1 os pedaços, as linhas, as barras e a barra empilhada, nos vidros Transparente e Fosco. A `BarraApagada` conta como dado.
+- **Laudo das marcas.** Um modo de Debug apaga só as marcas, como o texto apagado apaga o texto. Com ele, o laudo mede a 3:1 os pedaços, as linhas, as barras e a barra empilhada, nos vidros Transparente e Fosco. A `BarraApagada` conta como dado. No anel, o fundo de cada pedaço é a placa.
 - **A linha 67 do spec geral (aprovada pelo Giovani em 29/10).** Passou de "Gráficos com Swift Charts" para "Gráficos desenhados em SwiftUI, no visual do Custta, com a acessibilidade dos gráficos do sistema (descritor e gráfico em áudio)". Ele perguntou se a animação de girar do anel continua; continua, e foi por isso que aprovou. A linha 110 fica: nada de biblioteca de terceiros.
 - **Descartado:** a proposta de acessibilidade trocava a lista do anel por um elemento de resumo. A troca não foi medida e mudava a recomendação do Croqui (crítica de fidelidade). O resumo foi para o rótulo do contêiner.
 
@@ -443,7 +444,7 @@ A tabela e as regras estão na seção "PRs". O voto:
 - **Ordem.** Primeiro vem o que pega o app inteiro: os tokens, as peças, a obra e a 3ª aba (o "Vale a pena?", que muda a cápsula de toda tela). Depois vêm os Gráficos e o Relatório, e por último o PDF, que depende dos dois. Assim os Gráficos e o Relatório nascem medidos com a cápsula final (crítica de acessibilidade).
 - **Escondido na `main`.** Só por ausência, sem chave de liga-desliga. A porta, o toque ou o botão entram no PR que completa o destino. Até lá, a tela só abre pelo `CUSTTA_ABRIR=<rota>:<id>` de Debug (PrincipalView.swift:176-190), e o `nm` confere que ele não vai ao Release. A fileira de portas só aparece com as duas portas com destino, porque o mockup nunca mostra uma porta sozinha. Assim a `main` fica publicável em qualquer commit.
 - **Laudo e auditoria só no fecho do marco: não é seguro, e foi unânime.** O iOS 26 já pegou no laudo e na auditoria o que o Mac não via: a sombra do voltar e achados que só saíram na CI. Adiado, o vermelho cai no PR que fecha o marco, com dois ou três PRs já mesclados e a bisseção a 40–60 min por rodada. A variante segura, com os portões por superfície da seção "PRs", dá quase todo o ganho:
-  - os PRs do meio do marco que só trazem tela nova rodam 5 jobs, uns 45 min por tentativa, contra 13 jobs e 90 min ou mais;
+  - os PRs do meio do marco que só trazem tela nova rodam 6 jobs de macOS, contra 15 e 90 min ou mais. Eram 5, uns 45 min por tentativa, até o laudo dos Gráficos ganhar job próprio (`laudo-etapa4-b`, #163); como a conta roda 5 jobs de macOS por vez, o 6º espera vaga, e o tempo por tentativa com ele ainda não foi medido;
   - os PRs sem tela rodam 2 jobs, uns 20 min.
 - **Descartado:**
   - escopo por lista de arquivos e por rótulo: na dúvida, roda menos; e pôr o rótulo dispara um run novo, que cancela o anterior;
@@ -469,7 +470,7 @@ Ficam de fora do conselho, porque o mockup ou o spec já fixam ou porque são pe
 ## Decisões tomadas por recomendação
 
 **Do Croqui, no mockup (rotina; o Giovani pode mudar).**
-- **Tópico pequeno:** piso de 10 pt de arco por pedaço, tirado do maior; o % verdadeiro na lista e no meio ("<1%", onde o site arredonda para 0%); o alvo do toque é o pedaço mais perto do dedo, e a lista é o caminho seguro.
+- **Tópico pequeno:** piso de 10 pt de arco por pedaço, tirado do maior; o último tem o piso da espessura do traço (28 pt) e fecha nas 12 h, rente ao primeiro (no mockup, mais curto que isso, ele vira um disco que passa das 12 h, `parte1.js:80`, e o toque daria o primeiro em parte dele); o % verdadeiro na lista e no meio ("<1%", onde o site arredonda para 0%); o alvo do toque é o pedaço mais perto do dedo, e a lista é o caminho seguro.
 - **Escala dos eixos em números redondos** (R$ 250 mil, 500 mil…); o site usa frações do máximo.
 - **Obra vendida nos Gráficos:** a evolução para na venda ("até a venda"), e o gasto por mês usa o mês da venda no lugar de "este mês".
 - **Contraste:** a cápsula de vidro nos metadados e no contador "Lançamentos"; os chips nos fundos sólidos da etapa 3; o texto verde do claro em `#0E7A41`, o do site; "Marcar como pronta" e o + na Tinta a 100%; a placa (tom chapado, sem desfoque, que não é vidro) atrás do anel e dos gráficos.
@@ -492,7 +493,7 @@ Ficam de fora do conselho, porque o mockup ou o spec já fixam ou porque são pe
 - **Globo:** nunca mais claro que hoje; o plano mede e fica com o mais apagado.
 - **Halo do título:** a regra do app, o menor passo que fecha 4,5:1 no Pro Max (decisão dele de 10/10, Aurora.swift:186-188); o 38% do mockup (62% na letra máxima) é o ponto de partida.
 - **O % do meio do anel sem casa decimal**, como a lista e o detalhe do tópico. O quadro mostra "10,8% da obra" no meio e "11%" na linha, lado a lado; o site arredonda igual nos dois lugares para o número não mudar ao abrir (app.js:1135). Pelo mesmo motivo, o "<1%" da lista vale também no "% da obra" da folha do detalhe, que hoje mostraria "0% da obra" (`Math.round`, calc.js:88). O Relatório fica com a casa decimal do quadro ("38,0%"), porque lá não há outro % ao lado.
-- **Os valores da lista e do meio do anel sem centavos, arredondados ao real.** O quadro corta os centavos (R$ 319.847,85 vira "R$ 319.847"); arredondado, fica R$ 319.848, como o `moneyShort` do site arredonda. O VoiceOver diz o valor com centavos.
+- **Os valores da lista e do meio do anel sem centavos, cortados, e não arredondados ao real.** R$ 319.847,85 vira "R$ 319.847", como no quadro (`din` com `cent: false`, `parte1.js:9-12`) e na lista do site desde 18/11 (o `dinheiroHtml` sem o `.cent`, `app.js:1181`, do `f1385b8`). O corte vem depois do arredondamento aos centavos, e o número da tela é o começo do que o VoiceOver diz. O VoiceOver diz o valor com centavos. Até 08/12, esta linha mandava arredondar ao real (R$ 319.848), como o `moneyShort` do site arredonda; a lista do site passou a cortar depois deste spec, e o 2a acertou a linha.
 - **Obra vendida com lucro e "acima do banco" negativo:** prejuízo é o lucro bruto negativo. Com lucro e o acima do banco negativo, o sólido continua o lucro, e o acima do banco aparece com o sinal de menos.
 - **"Mostrando os últimos 24 meses."** só quando a série foi cortada. O quadro mostra o aviso também com exatamente 24 meses.
 - **O mês corrente no gasto por mês** conta inteiro, como o quadro (pago, mesmo com parcela que ainda vence neste mês). A frase da evolução dá o valor exato a vencer.

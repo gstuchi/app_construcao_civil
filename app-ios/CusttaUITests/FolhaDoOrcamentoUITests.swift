@@ -25,15 +25,12 @@ extension OrcamentoUITests {
 
     /// O cursor da linha ativa contra o `.caret` do mockup (parte1.html no Chromium a 1×, medido por tinta em 23/10): a folga
     /// até o último dígito, 2 pt de largura, 1,15 do em de 17 da linha de altura (o em do `.caret` é o da `.f-lin`, também no
-    /// "Só o total") e o meio dele contra o meio da tinta do último dígito (o `align-items:center` do `.d`). Ele pisca:
-    /// tenta até achar um print com ele aceso.
+    /// "Só o total") e o meio dele contra o meio da tinta do último dígito (o `align-items:center` do `.d`). Num print só, com
+    /// o cursor parado (Reduzir movimento): piscando pelo relógio, com período de 1 s, os prints a cada ~1 s podiam cair todos
+    /// na fase apagada (2 quedas em 7 no 26.5 do Mac, em 01/12). Os dois ramos desenham a mesma barra, e que ela acende
+    /// piscando é guarda do fonte (tests/app-ios.test.cjs).
     private func conferirCursor(_ linha: XCUIElement, borda: CGFloat, folga: CGFloat, meio: CGFloat, _ onde: String) {
-        var medida = cursorDoValor(linha, borda: borda), prints = 1
-        while medida == nil, prints < 8 {
-            medida = cursorDoValor(linha, borda: borda)
-            prints += 1
-        }
-        guard let medida else { return XCTFail("\(onde): o cursor não apareceu em \(prints) prints") }
+        guard let medida = cursorDoValor(linha, borda: borda) else { return XCTFail("\(onde): o cursor parado não apareceu no print") }
         XCTAssertEqual(medida.folga, folga, accuracy: 0.5, "\(onde): a folga de tinta do cursor ao último dígito \(medida)")
         XCTAssertEqual(medida.largura, 2, accuracy: 0.5, "\(onde): a largura do cursor \(medida)")
         XCTAssertEqual(medida.altura, 1.15 * 17, accuracy: 1, "\(onde): a altura do cursor \(medida)")
@@ -117,7 +114,6 @@ extension OrcamentoUITests {
         XCTAssertFalse(salvar.isEnabled, "o \"Salvar\" apagado até ter valor")
         digitar(app, "120000000")
         XCTAssertEqual(app.elemento("linhaOrcamentoTotal").value as? String, "R$\u{a0}1.200.000,00")
-        conferirCursor(app.elemento("linhaOrcamentoTotal"), borda: 16, folga: 11, meio: -0.5, "no \"Só o total\"")
         XCTAssertTrue(salvar.isEnabled)
         salvar.tap()
         XCTAssertTrue(salvar.waitForNonExistence(timeout: 5), "a folha desce")
@@ -125,6 +121,29 @@ extension OrcamentoUITests {
         XCTAssertTrue(linha.waitForExistence(timeout: 5))
         XCTAssertTrue(linha.label.contains("70% usado de R$\u{a0}1.200.000,00"), linha.label)
         XCTAssertFalse(app.buttons["definirOrcamento"].exists, "com orçamento, o \"Definir\" sai")
+    }
+
+    /// O cursor do "Só o total", parado (Reduzir movimento), contra o `.caret` do mockup, no valor do `testDefinirPorTotal`.
+    func testOCursorDoSoOTotal() {
+        let app = abrirApp(conta: "senha", dados: "semOrcamento", abrir: "obra:v1", argumentos: ["-custta.reduzirMovimento", "YES"])
+        definir(app)
+        digitar(app, "120000000")
+        XCTAssertEqual(app.elemento("linhaOrcamentoTotal").value as? String, "R$\u{a0}1.200.000,00")
+        conferirCursor(app.elemento("linhaOrcamentoTotal"), borda: 16, folga: 11, meio: -0.5, "no \"Só o total\"")
+    }
+
+    /// O cursor da linha do tópico, parado (Reduzir movimento), contra o `.caret` do mockup. O valor vem conferido antes do
+    /// print: "R$ 10.000,00" tem a largura do "R$ 30.000,00" da Elétrica do mockup (algarismos tabulares), e a medida é contra
+    /// a tinta do último dígito.
+    func testOCursorDaLinhaDoTopico() {
+        let app = abrirApp(conta: "senha", dados: "semOrcamento", abrir: "obra:v1", argumentos: ["-custta.reduzirMovimento", "YES"])
+        definir(app)
+        app.buttons["modoDoOrcamento-Por tópico"].tap()
+        app.elemento("linhaOrc-projeto").tap()
+        XCTAssertTrue(app.staticTexts["barraDasTeclas-nome"].waitForExistence(timeout: 5), "as teclas na linha do projeto")
+        digitar(app, "1000000")
+        XCTAssertEqual(app.elemento("linhaOrc-projeto").value as? String, "R$\u{a0}10.000,00")
+        conferirCursor(app.elemento("linhaOrc-projeto"), borda: 32, folga: 10, meio: 0.5, "na linha do tópico")
     }
 
     /// Por tópico: tocar numa linha abre as teclas nela; ‹ › andam pelas linhas sem fechar as teclas; "Pronto" fecha; o
@@ -140,12 +159,12 @@ extension OrcamentoUITests {
         XCTAssertTrue(nome.waitForExistence(timeout: 5))
         XCTAssertEqual(nome.label, "Terreno · 1 de 21")
         digitar(app, "32000000")
-        app.buttons["barraDasTeclas-proximo"].tap()
+        // O › e o 1º ‹ pelo `avancar`, que confere a troca de linha e toca de novo: no run 47276069361 (#140), o › se perdeu no
+        // backboardd do simulador, e a ativa ficou no Terreno. O 2º ‹ não muda a linha, e um toque perdido nele não reprova.
+        _ = avancar(app, app.buttons["barraDasTeclas-proximo"], de: "terreno", para: "projeto", cena: "setas")
         XCTAssertEqual(nome.label, "Documentação · 2 de 21")
         digitar(app, "1000000")
-        // "R$ 10.000,00" tem a largura do "R$ 30.000,00" da Elétrica do mockup (algarismos tabulares).
-        conferirCursor(app.elemento("linhaOrc-projeto"), borda: 32, folga: 10, meio: 0.5, "na linha do tópico")
-        app.buttons["barraDasTeclas-anterior"].tap()
+        _ = avancar(app, app.buttons["barraDasTeclas-anterior"], de: "projeto", para: "terreno", seta: "‹", cena: "setas")
         XCTAssertEqual(nome.label, "Terreno · 1 de 21")
         app.buttons["barraDasTeclas-anterior"].tap()
         XCTAssertEqual(nome.label, "Terreno · 1 de 21", "na primeira linha, ‹ não faz nada")
@@ -443,10 +462,9 @@ extension OrcamentoUITests {
         let barra = app.navigationBars.containing(.any, identifier: "tituloDaFolha").firstMatch
         var fora: [String] = []
         var indice = 0
-        func conferir(_ id: String) {
+        // A linha chega já conferida como a ativa, e a faixa é lida por ela.
+        func conferir(_ id: String, _ linha: XCUIElement) {
             defer { indice += 1 }
-            let linha = app.elemento("linhaOrc-\(id)")
-            guard linha.exists else { fora.append("\(id) sem linha"); return }
             let f = linha.frame, faixa = (max(lista.frame.minY, barra.frame.maxY), teclas.frame.minY)
             if f.minY < faixa.0 - 0.5 || f.maxY > faixa.1 + 0.5 {
                 fora.append("\(id) [\(Int(f.minY))–\(Int(f.maxY))] na faixa [\(Int(faixa.0))–\(Int(faixa.1))]")
@@ -455,15 +473,56 @@ extension OrcamentoUITests {
                 fora.append("\(id) com o meio em \(Int(f.midY)), longe do meio da faixa (\(Int((faixa.0 + faixa.1) / 2)))")
             }
         }
-        conferir("terreno")
+        let terreno = ativa(app, "terreno")
+        XCTAssertTrue(terreno.waitForExistence(timeout: 10), "o terreno ativo ao abrir")
+        conferir("terreno", terreno)
         let ids = ["projeto", "matbasicos", "fundacao", "ferragem", "estrutura", "alvenaria", "telhado", "eletrica", "hidraulica",
                    "esquadrias", "revest", "pintura", "acabamento", "piscina", "paisagismo", "maoobra", "aluguelmaq", "matextra",
                    "extras", "outros", "c_gesso"] + (2...50).map { "c_proprio\($0)" }
-        for id in ids {
-            proximo.tap()
-            conferir(id)
+        for (anterior, id) in zip(["terreno"] + ids, ids) {
+            conferir(id, avancar(app, proximo, de: anterior, para: id))
         }
         XCTAssertTrue(fora.isEmpty, "linha ativa fora da faixa:\n" + fora.joined(separator: "\n"))
+    }
+
+    /// A linha `id` como linha ativa: a folha marca a linha das teclas com o `.isSelected`.
+    private func ativa(_ app: XCUIApplication, _ id: String) -> XCUIElement {
+        app.descendants(matching: .any).matching(NSPredicate(format: "identifier == %@ AND selected == true", "linhaOrc-\(id)")).firstMatch
+    }
+
+    /// Toca na seta e espera a linha de destino ficar ativa; sem isso, toca de novo, até 4 toques de 30 s. Na CI do iOS 26, um ›
+    /// se perdeu no backboardd do simulador sem erro do XCTest (o toque 380 do job no run 46530142151: "unknown digitizer",
+    /// toque cancelado), e a linha ativa ficou um passo atrás até o fim; a varredura caiu 4 vezes assim (02/11, 08/11, 09/11
+    /// e 01/12). Na VM lenta o toque também chega atrasado (o levantar, até 17 s depois), e um › repetido com o atrasado a
+    /// caminho anda duas linhas: a espera de 30 s cobre o atraso, e o toque só se repete com a anterior ainda ativa. Depois de
+    /// repetir, a ativa tem de ser a de destino, e só ela. Cada toque repetido vai para o log, com a cena, a seta e um print da
+    /// tela. Devolve a linha ativa.
+    private func avancar(_ app: XCUIApplication, _ proximo: XCUIElement, de anterior: String, para id: String,
+                         seta: String = "›", cena: String = "varredura") -> XCUIElement {
+        let seguinte = ativa(app, id)
+        for vez in 1...4 {
+            if vez > 1 {
+                // O print sai antes da guarda, para ela ficar colada no toque: um atrasado entre a guarda e o toque reprova.
+                let foto = XCTAttachment(screenshot: app.screenshot())
+                guard ativa(app, anterior).exists else { break }
+                let tentativa = "\(cena) | \(vez)ª tentativa: o \(seta) de \(anterior) para \(id)"
+                foto.name = tentativa
+                foto.lifetime = .keepAlways
+                XCTContext.runActivity(named: tentativa) { $0.add(foto) }
+                Swift.print(tentativa)
+            }
+            proximo.tap()
+            // Confere na hora antes de esperar: o waitForExistence só olha a 1ª vez ~1 s depois, o que somava 80 s nos 70 ›.
+            if seguinte.exists || seguinte.waitForExistence(timeout: 30) {
+                if vez == 1 { return seguinte }
+                break
+            }
+        }
+        let ativas = app.descendants(matching: .any)
+            .matching(NSPredicate(format: "identifier BEGINSWITH %@ AND selected == true", "linhaOrc-"))
+            .allElementsBoundByIndex.map(\.identifier)
+        XCTAssertEqual(ativas, ["linhaOrc-\(id)"], "depois do \(seta) de \(anterior), a ativa é a de destino, uma linha só")
+        return seguinte
     }
 
     func testVarreduraDoProximoNas71Linhas() { varrer(letraGrande: false) }

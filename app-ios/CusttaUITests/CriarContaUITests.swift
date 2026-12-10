@@ -14,8 +14,10 @@ final class CriarContaUITests: XCTestCase {
 
     @MainActor func testChecklistDaSenhaAcompanhaADigitacao() {
         let app = abrirCriarConta()
-        app.swipeUp()               // com os botões de 52 pt do mockup, o checklist começa abaixo da dobra
+        // Com os botões de 52 pt do mockup, o checklist começa abaixo da dobra. O `rolarAte` confere e arrasta de novo: no run
+        // 47301605952 (#151), o `swipeUp` que estava aqui se perdeu no gate de gestos do SpringBoard, e a tela não rolou.
         let tamanho = app.staticTexts["8 caracteres ou mais: falta"]
+        app.rolarAte(tamanho)
         XCTAssertTrue(tamanho.waitForExistence(timeout: 5))
         app.digitar("Casa2026x", em: "senhaCadastro", seguro: true)
         XCTAssertTrue(app.staticTexts["8 caracteres ou mais: ok"].waitForExistence(timeout: 5))
@@ -35,7 +37,12 @@ final class CriarContaUITests: XCTestCase {
         let confirmacao = app.secureTextFields["confirmacao"]
         confirmacao.tap()
         app.recusarSenhaForte()
-        confirmacao.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: 10) + "Casa2026x")
+        // Apaga e espera o campo vazio antes de digitar: no meio do apagar, o campo pode mostrar os 9 "•" de "Casa2026x"
+        // ("Outra2026x" com um apagar), e a espera por eles voltaria antes da hora.
+        confirmacao.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: 10))
+        confirmacao.esperarTexto("")
+        confirmacao.typeText("Casa2026x")
+        confirmacao.esperarTexto("Casa2026x", seguro: true)
         app.buttons["criarConta"].tap()
         XCTAssertEqual(app.staticTexts["mensagemCadastro"].label, "Conte como conheceu o Custta.")
         app.buttons["origem"].tap()

@@ -12,27 +12,33 @@ import UIKit
    escuro sobre a pílula sólida do segmentado, e os mesmos textos com tinta de 6% ou de 50%). Aqui as cores
    são conferidas com "Reduzir transparência" (superfícies sólidas, sem o vidro na frente da aurora), também
    na maior letra; a leitura sobre o vidro de verdade é medida pixel a pixel pelo LeituraNoVidroUITests. */
-final class AuditoriaUITests: XCTestCase {
-    private let maiorLetra = ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"]
-    private let tiposDeAuditoria: XCUIAccessibilityAuditType = [.dynamicType, .textClipped, .sufficientElementDescription, .hitRegion]
+/// A máquina das auditorias: os argumentos, o que fica de fora e a rolagem. Adota quem audita: o AuditoriaUITests e a
+/// auditoria de cada área que mora em arquivo próprio (a da análise, em CusttaUITests/Analise).
+protocol AuditoriaDeTela: XCTestCase {}
+
+extension AuditoriaDeTela {
+    var maiorLetra: [String] { ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"] }
+    var tiposDeAuditoria: XCUIAccessibilityAuditType { [.dynamicType, .textClipped, .sufficientElementDescription, .hitRegion] }
     /// Fundo parado: aurora no quadro inicial, globo no ângulo de partida, logo pronto.
-    private let parado = ["-custta.reduzirMovimento", "YES"]
-    private let solido = ["-custta.reduzirTransparencia", "YES"]
-    private let temas = ["escuro", "claro"]
+    var parado: [String] { ["-custta.reduzirMovimento", "YES"] }
+    var solido: [String] { ["-custta.reduzirTransparencia", "YES"] }
+    var temas: [String] { ["escuro", "claro"] }
     /// A borda de rolagem (`BordaDeRolagem`): o véu do fundo cobre 140 pt no alto, depois de rolar, e embaixo,
     /// nas telas com a cápsula de abas (88% e 80% com "Reduzir transparência").
-    private let borda: CGFloat = 140
+    var borda: CGFloat { 140 }
 
     /// Deixa fora o que não cresce de propósito (dinâmico: a cápsula de abas e o texto do botão do Google,
     /// pelo rótulo, porque a auditoria rola a tela sozinha) e o conteúdo que passa por baixo da barra de
     /// navegação, da cápsula, do indicador de início ou da borda de rolagem (contraste: ele é auditado quando
     /// está à vista). Os rótulos da própria cápsula entram na auditoria de contraste. Com `corteSemElemento`, deixa passar
     /// também o "Text clipped" sem elemento, e só ele: o ponto cego do ViewThatFits na maior letra (T34), nas cenas com um à vista.
-    @MainActor private func auditar(_ app: XCUIApplication, _ tipos: XCUIAccessibilityAuditType,
-                                    corteSemElemento: Bool = false) throws {
+    /// Com `soEm`, só contam os achados nos elementos cujo identificador começa por ele (as pílulas das ações da fase,
+    /// `acao-`): os outros, e os sem elemento, vão para o log e não reprovam.
+    @MainActor func auditar(_ app: XCUIApplication, _ tipos: XCUIAccessibilityAuditType,
+                            corteSemElemento: Bool = false, soEm: String? = nil) throws {
         // Com a folha aberta, a cápsula fica atrás dela: nada da folha é cortado pela regra da cápsula.
         let folha = app.elemento("tituloDaFolha").exists
-        let abas = folha ? [] : ["aba-obras", "aba-ajustes", "botaoMais"].map { app.buttons[$0] }.filter(\.exists).map(\.frame)
+        let abas = folha ? [] : (app.abasDaCapsula + [app.buttons["botaoMais"]]).filter(\.exists).map(\.frame)
         let fundoDaTela = abas.isEmpty ? app.frame.maxY : min(abas.map(\.minY).min()!, app.frame.maxY - borda)
         // Com a folha aberta, a barra é a da folha, e não a da tela por trás dela (a primeira da árvore); e a folha não tem a
         // borda de rolagem das telas: o conteúdo dela começa onde a barra acaba.
@@ -41,7 +47,8 @@ final class AuditoriaUITests: XCTestCase {
         let daBarra = barra.exists ? barra.descendants(matching: .any).allElementsBoundByIndex.map(\.frame) : []
         // Com as teclas encaixadas abertas (folha do orçamento), a lista termina onde a faixa delas começa: o que a lista tem
         // embaixo da faixa está escondido (montado pela lista preguiçosa, mas fora da vista). As teclas e a barra entram.
-        let teclas = app.elemento("tecladoEncaixado")
+        // As teclas do preço do "Vale a pena?" (etapa 4) cobrem a tela da aba do mesmo jeito.
+        let teclas = app.elemento(app.elemento("teclasDoPreco").exists ? "teclasDoPreco" : "tecladoEncaixado")
         let topoDasTeclas = teclas.exists ? teclas.frame.minY : .infinity
         let dasTeclas = teclas.exists ? teclas.descendants(matching: .any).allElementsBoundByIndex.map(\.frame) : []
         // E começa embaixo do cabeçalho fixo da folha (o segmentado e o total): o que a lista tem em cima dele foi rolado para
@@ -58,7 +65,12 @@ final class AuditoriaUITests: XCTestCase {
         // cortam é o OrcamentoUITests.testNaMaiorLetraOTotalCresceSemCortar.
         let totalMudaDeLugar = app.launchArguments.contains { $0.hasPrefix("UICTContentSizeCategoryAccessibility") }
             && !ProcessInfo.processInfo.isOperatingSystemAtLeast(OperatingSystemVersion(majorVersion: 27, minorVersion: 0, patchVersion: 0))
-        try app.performAccessibilityAudit(for: tipos) { achado in
+        // Em duas leituras (SegundaLeituraDaAuditoria): reprova o achado que se repete na mesma cena.
+        try auditarEmDuasLeituras(app, tipos) { achado in
+            if let soEm, achado.element?.identifier.hasPrefix(soEm) != true {
+                Swift.print("auditoria | \(achado.compactDescription) | \(achado.element?.identifier ?? "sem elemento") | fora de \(soEm)")
+                return true
+            }
             guard let elemento = achado.element else {
                 // O arranjo que o ViewThatFits descartou dá "Text clipped" sem elemento, com a tela mostrando o outro inteiro.
                 // Qualquer outro achado sem elemento reprova, também nessas cenas.
@@ -88,7 +100,7 @@ final class AuditoriaUITests: XCTestCase {
                 fora = elemento.label == "Continuar com o Google" || elemento.identifier == "tituloPequenoDaBarra"
                     || elemento.identifier.hasPrefix("tituloDaFolha") || elemento.identifier.hasPrefix("visorDoValor")
                     || elemento.identifier.hasPrefix("tecla-") || elemento.identifier.hasPrefix("apagar-")
-                    || elemento.identifier.hasPrefix("barraDasTeclas-")
+                    || elemento.identifier.hasPrefix("barraDasTeclas-") || elemento.identifier.hasPrefix("teclasDoPreco-")
                     || abas.contains { $0.contains(centro) }
             case .contrast:
                 if elemento.identifier.hasPrefix("aba-") { fora = false }   // o rótulo da própria cápsula
@@ -115,12 +127,14 @@ final class AuditoriaUITests: XCTestCase {
     }
 
     /// Rola e espera a rolagem parar antes de auditar.
-    @MainActor private func rolar(_ app: XCUIApplication) {
+    @MainActor func rolar(_ app: XCUIApplication) {
         app.swipeUp()
         app.swipeUp()
         Thread.sleep(forTimeInterval: 1.5)
     }
+}
 
+final class AuditoriaUITests: XCTestCase, AuditoriaDeTela {
     @MainActor func testEntrarNoMaiorTamanho() throws {
         let app = abrirApp(argumentos: maiorLetra + parado)
         XCTAssertTrue(app.textFields["email"].waitForExistence(timeout: 10))
@@ -153,13 +167,84 @@ final class AuditoriaUITests: XCTestCase {
     /// vencimentos", "Parcelas e gastos futuros") saíam como cortados, com a tela mostrando os dois inteiros (problema
     /// conhecido, 03/11; a LazyVStack também não era firme nesse teste no iOS 27, 1 de 2). Abaixo da dobra, a auditoria na
     /// maior letra fica assim: o A pagar na testAPagarNoMaiorTamanho; a v2 a 800 e no fim e a v3 no fim na
-    /// testParte3NoMaiorTamanho; as peças da vitrine no alto dela e numa tela rolada na testVitrineDasPecasNoMaiorTamanho. As
+    /// testParte3DaObraNoMaiorTamanho; as peças da vitrine no alto dela e numa tela rolada na testVitrineDasPecasNoMaiorTamanho. As
     /// ações, os afazeres, a pílula e o A vencer da v1 rolada ficam sem auditoria na maior letra (problema conhecido).
     @MainActor func testObraNoMaiorTamanho() throws {
         let app = abrirApp(conta: "senha", dados: "vitrine", abrir: "obra:v1", argumentos: maiorLetra + parado)
         XCTAssertTrue(app.elemento("tituloDaObra").waitForExistence(timeout: 10))
         try auditar(app, tiposDeAuditoria)
     }
+
+    /// A tela dos afazeres (a v1 da vitrine) na letra padrão e na maior, ao abrir e no fim. Com a `LazyVStack`, a auditoria
+    /// achava três problemas na main, sempre os mesmos (Lupa, 30/11, no 18 Pro e no Pro Max): na letra padrão, "Dynamic Type
+    /// font sizes are partially unsupported" no "Feitas" e no "4" do cabeçalho dos feitos; na maior, "Text clipped" no "Pagar
+    /// a quinzena do pedreiro na sexta". Com o `VStack`, nenhum.
+    @MainActor func testAfazeresNosDoisTamanhos() throws {
+        for letra in [[], maiorLetra] {
+            let app = abrirApp(conta: "senha", dados: "vitrine", abrir: "afazeres:v1", argumentos: parado + letra)
+            XCTAssertTrue(app.elemento("pendentes").waitForExistence(timeout: 30), "a tela dos afazeres abriu")
+            Thread.sleep(forTimeInterval: 1)
+            try auditar(app, tiposDeAuditoria)
+            rolarAfazeresAteOFim(app)
+            Thread.sleep(forTimeInterval: 1)
+            try auditar(app, tiposDeAuditoria)
+            app.terminate()
+        }
+    }
+
+    /// Rola os afazeres até o fim: o cartão dos feitos, o último da tela, fica parado em quatro leituras seguidas. Na VM do
+    /// iOS 26 da CI, até dois arrastos seguidos se perdem, e com três leituras eles davam o fim antes da hora.
+    @MainActor private func rolarAfazeresAteOFim(_ app: XCUIApplication) {
+        let feitos = app.elemento("feitos"), paradosNoFim = 3
+        var antes: CGFloat = -1, parados = 0
+        for _ in 0..<20 {
+            app.swipeUp(velocity: .fast)
+            Thread.sleep(forTimeInterval: 1)
+            guard feitos.exists else { parados = 0; continue }
+            let agora = feitos.frame.maxY
+            parados = abs(agora - antes) < 0.5 ? parados + 1 : 0
+            antes = agora
+            if parados == paradosNoFim { return }
+        }
+        XCTFail("a rolagem dos afazeres não parou no fim")
+    }
+
+    /// As ações da fase na maior letra (achado 9 do marco 1): o "Desfazer venda" da obra vendida e o "Registrar venda" com o
+    /// "Voltar pra construção" da pronta, que a auditoria da parte 3 deixou de alcançar com a obra em blocos. Numa obra de
+    /// lista longa (a Casa Alphaville dos falsos da análise, com 46 gastos: a1, vendida, e a9, pronta), numa rolagem fixa com
+    /// as pílulas à vista: com conteúdo de sobra embaixo, a rolagem não passa do fim nos tamanhos menores que a auditoria
+    /// experimenta. Só contam os achados nas pílulas (`acao-`): os blocos em volta têm a auditoria deles no alto e no fim da
+    /// obra, e a troca de letra da auditoria dá neles achados que a tela parada não tem (problema conhecido, 03/11).
+    @MainActor func testAcoesDaFaseNoMaiorTamanho() throws {
+        for (obra, rolagem, acoes) in [("a1", Self.rolagemDasAcoesDaVendida, ["desfazerVenda"]),
+                                       ("a9", Self.rolagemDasAcoesDaPronta, ["registrarVenda", "voltarConstrucao"])] {
+            let app = abrirApp(conta: "senha", dados: "analise", abrir: "obra:\(obra)",
+                               argumentos: maiorLetra + parado + ["-custta.rolagem", "\(rolagem)"])
+            XCTAssertTrue(app.buttons["editarObra"].waitForExistence(timeout: 10))
+            Thread.sleep(forTimeInterval: 1.5)
+            // As pílulas inteiras à vista, abaixo da borda de cima e acima da cápsula: é nelas que a auditoria conta.
+            let capsula = app.buttons["aba-obras"].frame
+            for acao in acoes {
+                let pilula = app.buttons["acao-\(acao)"]
+                XCTAssertTrue(pilula.waitForExistence(timeout: 5) && pilula.frame.minY >= borda && pilula.frame.maxY <= capsula.minY,
+                              "\(obra): a pílula \(acao) à vista (\(pilula.frame); de \(borda) a \(capsula.minY))")
+                // A pílula cresce com a letra. Com fonte fixa no rótulo, o achado de tipo dinâmico vem sem elemento e o `soEm`
+                // só o registra no log, onde o vaivém da letra do iOS 26 já põe 6 deles com a tela parada: a altura pega.
+                XCTAssertGreaterThanOrEqual(pilula.frame.height, Self.pilulaNaMaiorLetra,
+                                            "\(obra): a pílula \(acao) cresce com a letra (\(pilula.frame))")
+            }
+            try auditar(app, tiposDeAuditoria, soEm: "acao-")
+            app.terminate()
+        }
+    }
+    // Na maior letra, cada pílula tem 149 pt e fica entre a borda (140 pt) e a cápsula (876 no Pro Max). Medidas a 3050 e
+    // 2500: o "Desfazer venda" começava em 245 no 18 Pro e em -13 no Pro Max; o "Registrar venda", em 260 e em 1, com o
+    // "Voltar pra construção" 159 pt abaixo. As rolagens ficam no meio do vão comum aos dois: o "Desfazer venda" em 525 e
+    // em 267; o "Registrar venda" em 440 e em 181, e o "Voltar pra construção" termina em 748 e em 489.
+    private static let rolagemDasAcoesDaVendida = 2770
+    private static let rolagemDasAcoesDaPronta = 2320
+    // A pílula na maior letra, com o rótulo em duas linhas: 149,3 pt no 18 Pro, no Pro Max e no 17 Pro do iOS 26.5.
+    private static let pilulaNaMaiorLetra: CGFloat = 145
 
     /// O bloco A pagar da obra na maior letra, inteiro: a etiqueta dos vencimentos e a nota "Parcelas e gastos futuros". Na
     /// obra, ele fica abaixo da dobra, e a auditoria olha só o topo; rolado, numa List ou numa ScrollView, a troca de letra
@@ -376,12 +461,13 @@ final class AuditoriaUITests: XCTestCase {
     /// As peças do meio (blocos, número mono, cabeçalhos) seguem na maior letra na testVitrineDasPecasNoMaiorTamanho, no alto
     /// dela e numa tela rolada. Prova no PR #99. Na List (03/11), a rolagem fixa é o gancho da List (RolagemFixaDaLista): anda
     /// até a rolagem pedida, presa ao fim do conteúdo que ela mede, e segura a linha do alto; no fim (99999), antes de
-    /// auditar, o teste confere que a última linha de gasto (a mais antiga, g0) está à vista, e não o vazio.
-    @MainActor func testParte3NoMaiorTamanho() throws {
-        var app: XCUIApplication
+    /// auditar, o teste confere que a última linha de gasto (a mais antiga, g0) está à vista, e não o vazio. A parte 3 vem em
+    /// três testes (a obra; a lista vazia e as folhas da obra; as folhas da venda), mais curtos que o de antes, de 14 auditorias:
+    /// uma cena que cai não esconde as outras.
+    @MainActor func testParte3DaObraNoMaiorTamanho() throws {
         for (obra, rolagem) in [("v2", 0), ("v2", 800), ("v2", 99_999), ("v3", 0), ("v3", 99_999)] {
-            app = abrirApp(conta: "senha", dados: "vitrine", abrir: "obra:\(obra)",
-                           argumentos: maiorLetra + parado + ["-custta.rolagem", "\(rolagem)"])
+            let app = abrirApp(conta: "senha", dados: "vitrine", abrir: "obra:\(obra)",
+                               argumentos: maiorLetra + parado + ["-custta.rolagem", "\(rolagem)"])
             XCTAssertTrue(app.buttons["editarObra"].waitForExistence(timeout: 10))
             Thread.sleep(forTimeInterval: 1.5)
             if rolagem == 99_999 {
@@ -392,15 +478,25 @@ final class AuditoriaUITests: XCTestCase {
             try auditar(app, tiposDeAuditoria)
             app.terminate()
         }
-        app = abrirApp(conta: "senha", dados: "vazio", argumentos: maiorLetra + parado)
+    }
+
+    @MainActor func testParte3DasFolhasDaObraNoMaiorTamanho() throws {
+        let app = abrirApp(conta: "senha", dados: "vazio", argumentos: maiorLetra + parado)
         XCTAssertTrue(app.elemento("obrasVazio").waitForExistence(timeout: 10))
         try auditar(app, tiposDeAuditoria)
         app.terminate()
-        for (folha, espera, abrir) in [("novaObra", "nomeDaObra", nil), ("editarObra:v1", "apagarObra", "obra:v1"),
-                                       ("venda:v2", "confirmarVenda", "obra:v2"),
-                                       ("gastoDeVendida:v3", "linhaObra", "obra:v3")] {
-            app = abrirApp(conta: "senha", dados: "vitrine", abrir: abrir, folha: folha,
-                           argumentos: maiorLetra + parado + ["-custta.folha", folha == "novaObra" ? "preenchida" : "detalhes"])
+        try auditarFolhasDaParte3([("novaObra", "nomeDaObra", nil), ("editarObra:v1", "apagarObra", "obra:v1")])
+    }
+
+    @MainActor func testParte3DaVendaNoMaiorTamanho() throws {
+        try auditarFolhasDaParte3([("venda:v2", "confirmarVenda", "obra:v2"), ("gastoDeVendida:v3", "linhaObra", "obra:v3")])
+    }
+
+    /// Cada folha no alto e rolada.
+    @MainActor private func auditarFolhasDaParte3(_ folhas: [(String, String, String?)]) throws {
+        for (folha, espera, abrir) in folhas {
+            let app = abrirApp(conta: "senha", dados: "vitrine", abrir: abrir, folha: folha,
+                               argumentos: maiorLetra + parado + ["-custta.folha", folha == "novaObra" ? "preenchida" : "detalhes"])
             XCTAssertTrue(app.elemento(espera).waitForExistence(timeout: 10), folha)
             try auditar(app, tiposDeAuditoria)
             app.swipeUp()
@@ -410,23 +506,64 @@ final class AuditoriaUITests: XCTestCase {
         }
     }
 
-    /// As mesmas telas no escuro e no claro, com superfícies sólidas.
+    /// O gancho da rolagem fixa da obra (RolagemFixaDaLista) põe duas vistas vazias na lista. A âncora, no fundo da 1ª linha,
+    /// sempre apareceu na árvore de acessibilidade, como um elemento de tamanho zero. A que ajusta a rolagem depois do passe de
+    /// layout da lista não pode aparecer: a árvore é o que o laudo e a auditoria leem. A obra aberta com `-custta.rolagem 0` (o
+    /// gancho segura a lista no alto, onde ela já está) tem a lista da obra aberta sem o argumento, elemento por elemento e na
+    /// mesma ordem, mais a âncora, e só ela.
+    @MainActor func testOGanchoDaRolagemSoPoeAAncoraNaListaDaObra() throws {
+        struct Elemento: Equatable {
+            let texto: String
+            let vazio: Bool
+        }
+        func lista(_ argumentos: [String]) throws -> [Elemento] {
+            let app = abrirApp(conta: "senha", dados: "vitrine", abrir: "obra:v2", argumentos: parado + argumentos)
+            defer { app.terminate() }
+            XCTAssertTrue(app.buttons["editarObra"].waitForExistence(timeout: 10))
+            Thread.sleep(forTimeInterval: 1.5)
+            var elementos: [Elemento] = []
+            func descer(_ no: XCUIElementSnapshot, _ nivel: Int) {
+                elementos.append(Elemento(texto: "\(nivel) \(no.elementType.rawValue) \"\(no.label)\" \(no.identifier) \(no.frame)",
+                                          vazio: no.elementType == .other && no.label.isEmpty && no.identifier.isEmpty && no.frame.size == .zero))
+                no.children.forEach { descer($0, nivel + 1) }
+            }
+            descer(try app.collectionViews.firstMatch.snapshot(), 0)
+            return elementos
+        }
+        let semOGancho = try lista([]), comOGancho = try lista(["-custta.rolagem", "0"])
+        // O que o gancho pôs: o que sobra da lista com ele, tirando na ordem os elementos da lista sem ele.
+        var postos: [Elemento] = [], falta = semOGancho[...]
+        for elemento in comOGancho {
+            if elemento == falta.first { falta = falta.dropFirst() } else { postos.append(elemento) }
+        }
+        Swift.print("gancho da rolagem | a lista da obra: \(semOGancho.count) elementos sem o gancho, \(comOGancho.count) com ele | "
+                    + "postos pelo gancho: \(postos.map(\.texto))")
+        XCTAssertGreaterThan(semOGancho.count, 20, "a lista da obra com as linhas dela")
+        XCTAssertTrue(falta.isEmpty, "com o gancho, a lista tem os elementos de sem ele, na mesma ordem: faltaram \(falta.map(\.texto))")
+        XCTAssertEqual(postos.count, 1, "o gancho só põe a âncora na árvore: \(postos.map(\.texto))")
+        XCTAssertTrue(postos.allSatisfy(\.vazio), "a âncora é um elemento vazio, de tamanho zero: \(postos.map(\.texto))")
+    }
+
+    /// As mesmas telas no escuro e no claro, com superfícies sólidas. Cada cena espera até 60 s: na CI do fc47363 (run
+    /// 45838128547), as consultas do XCUITest ficaram 54 s sem resposta logo depois de abrir a folha de venda no claro, e a
+    /// espera de 10 s venceu com a folha já aberta. Quando a cena vem, a espera sai em 1 ou 2 s.
     @MainActor func testContrasteDaParte3NosDoisTemas() throws {
+        let cena: TimeInterval = 60
         for tema in temas {
             let combo = ["-custta.tema", tema] + solido + parado
             var app = abrirApp(conta: "senha", dados: "vitrine", abrir: "obra:v2", argumentos: combo + ["-custta.rolagem", "250"])
-            XCTAssertTrue(app.buttons["acao-voltarConstrucao"].waitForExistence(timeout: 10))
+            XCTAssertTrue(app.buttons["acao-voltarConstrucao"].waitForExistence(timeout: cena))
             Thread.sleep(forTimeInterval: 1)
             try auditar(app, [.contrast])
             app.terminate()
             app = abrirApp(conta: "senha", dados: "vazio", argumentos: combo)
-            XCTAssertTrue(app.elemento("obrasVazio").waitForExistence(timeout: 10))
+            XCTAssertTrue(app.elemento("obrasVazio").waitForExistence(timeout: cena))
             try auditar(app, [.contrast])
             app.terminate()
             for (folha, espera, abrir) in [("novaObra", "nomeDaObra", nil), ("venda:v2", "confirmarVenda", "obra:v2")] {
                 app = abrirApp(conta: "senha", dados: "vitrine", abrir: abrir, folha: folha,
                                argumentos: combo + ["-custta.folha", folha == "novaObra" ? "preenchida" : "detalhes"])
-                XCTAssertTrue(app.elemento(espera).waitForExistence(timeout: 10), folha)
+                XCTAssertTrue(app.elemento(espera).waitForExistence(timeout: cena), folha)
                 Thread.sleep(forTimeInterval: 1)
                 try auditar(app, [.contrast])
                 app.terminate()
@@ -461,15 +598,26 @@ extension AuditoriaUITests {
     /// auditoria diminui a letra, a lista longa encolhe para cima da rolagem e a tela fica vazia, com o gancho da rolagem fixa ou
     /// sem ele, e os achados saem sem elemento (ponto cego, 21/10); o que só o fim tem, a dica, tem guarda Node. Roda no job
     /// laudo-etapa3.
+    ///
+    /// A linha na obra fica a 700 pt, e a obra é uma List: rolada, ela se mede de novo enquanto a auditoria troca a letra
+    /// (testObraNoMaiorTamanho). No iOS 26 da CI, a auditoria de tipo dinâmico lia os quatro textos da linha antes de a lista
+    /// refazer o layout de um dos tamanhos e acusava "partially unsupported" em perto de metade das leituras, com o gancho da
+    /// rolagem de antes ou com o de agora, e em 1 de 4 dessas também na segunda leitura (sondas de 26/11, 9 iterações por run).
+    /// Por isso o tipo dinâmico (e o corte) da linha são auditados com ela no alto da vitrine das peças, sem rolar, como o A
+    /// pagar (`-custta.vitrineOrcamento`); na obra a 700 pt ficam os outros tipos.
     @MainActor func testOrcamentoNoMaiorTamanho() throws {
-        var app: XCUIApplication
+        var app = abrirApp(conta: "senha", dados: "vitrine", abrir: "pecas", argumentos: maiorLetra + parado + ["-custta.vitrineOrcamento", "YES"])
+        XCTAssertTrue(app.elemento("indicadorOrcamento").waitForExistence(timeout: 10), "a linha do orçamento no alto da vitrine")
+        Thread.sleep(forTimeInterval: 1.5)
+        try auditar(app, [.dynamicType, .textClipped])
+        app.terminate()
         for (dados, abrir, rolagem, espera) in [("porTopico", "obra:v1", 700, "editarObra"), ("porTopico", "orcamento:v1", 0, "editarOrcamento"),
                                                 ("porTopico", "orcamento:v1", 3000, "editarOrcamento"),
                                                 ("vitrine", "orcamento:v1", 2200, "editarOrcamento")] {
             app = abrirApp(conta: "senha", dados: dados, abrir: abrir, argumentos: maiorLetra + parado + ["-custta.rolagem", "\(rolagem)"])
             XCTAssertTrue(app.buttons[espera].waitForExistence(timeout: 10), "\(abrir) em \(rolagem)")
             Thread.sleep(forTimeInterval: 1.5)
-            try auditar(app, tiposDeAuditoria)
+            try auditar(app, abrir == "obra:v1" ? tiposDeAuditoria.subtracting(.dynamicType) : tiposDeAuditoria)
             app.terminate()
         }
         for (dados, abrir, passo, espera) in [("porTopico", "orcamento:v1", "topicos", "linhaOrc-terreno"),
@@ -503,8 +651,15 @@ extension AuditoriaUITests {
             rolar(app)
             try auditar(app, [.contrast])
             app.terminate()
+            // As teclas no primeiro tópico, com a lista no alto. Com um tópico do meio em foco (era a Elétrica), no iPhone 18 Pro
+            // Max (iOS 27) a auditoria de contraste desta cena não termina: "Audit failed to complete in time" (-56) nas duas
+            // tentativas, sempre, com o app parado a 0% de CPU. Quem trava é a detecção de contraste no testmanagerd do
+            // simulador, que fica com uma thread a 100% por auditoria estourada e atrasa as rodadas seguintes, até o simulador ser
+            // desligado. Medido em 26/11: com a Elétrica, a Cerâmica ou a Mão de obra em foco, a lista monta linhas acima do topo
+            // da tela e a auditoria estoura (3 de 3); com o Terreno, não monta e passa em 0,7 s; no 18 Pro, passa com os quatro.
+            // O que exatamente a faz travar não foi isolado: outras cenas têm texto acima do topo da tela e passam.
             app = abrirApp(conta: "senha", dados: "porTopico", abrir: "orcamento:v1", folha: "orcamento:v1",
-                           argumentos: combo + ["-custta.folha", "teclas:eletrica"])
+                           argumentos: combo + ["-custta.folha", "teclas:terreno"])
             XCTAssertTrue(app.elemento("barraDasTeclas-nome").waitForExistence(timeout: 10))
             Thread.sleep(forTimeInterval: 1)
             try auditar(app, [.contrast])
@@ -520,21 +675,26 @@ extension AuditoriaUITests {
     /// coluna inteira. Com a coluna no lugar do ViewThatFits, nenhum achado; nem identificador nem .contain dão elemento a ele,
     /// então não há exceção por identificador. O corte com elemento segue reprovando nessas cenas: o "3 vencimentos · a partir
     /// de amanhã" numa linha só reprova depois do arrasto (a mutação da T34). O corte dentro do .ignore da linha do gasto tem a
-    /// guarda Node; o detalhe rolado e as edições ficam sem a tolerância. Roda no job laudo-etapa3-b.
+    /// guarda Node; as edições ficam sem a tolerância. Roda no job laudo-etapa3-b.
     @MainActor func testFolhasDeOrigemNoMaiorTamanho() throws {
         for (dados, abrir, folha, edicao, espera) in [("vitrine", "obra:v1", "aPagar:v1", "", "resumoDoAPagar"),
                                                      ("porTopico", "orcamento:v1", "topico:v1:revest", "", "orcamentoDoTopico"),
                                                      ("vitrine", "obra:v1", "aPagar:v1", "g039", "salvarGasto"),
                                                      ("porTopico", "orcamento:v1", "topico:v1:revest", "g021", "salvarGasto")] {
-            let app = abrirApp(conta: "senha", dados: dados, abrir: abrir, folha: folha,
-                               argumentos: maiorLetra + parado + (edicao.isEmpty ? [] : ["-custta.origem", "editar:\(edicao)"]))
-            XCTAssertTrue(app.elemento(espera).waitForExistence(timeout: 10), "\(folha) \(edicao)")
+            let app = try abrirCenaComAFolha("\(folha) \(edicao)", espera: espera) {
+                abrirApp(conta: "senha", dados: dados, abrir: abrir, folha: folha,
+                         argumentos: maiorLetra + parado + (edicao.isEmpty ? [] : ["-custta.origem", "editar:\(edicao)"]))
+            }
             Thread.sleep(forTimeInterval: 1)
             try auditar(app, tiposDeAuditoria, corteSemElemento: edicao.isEmpty)
             if edicao.isEmpty {
                 app.swipeUp()
                 Thread.sleep(forTimeInterval: 1.5)
-                try auditar(app, tiposDeAuditoria, corteSemElemento: folha.hasPrefix("aPagar"))
+                // No detalhe, o "No orçamento" rola para cima da barra, mas segue montado, e o ponto cego dele vai junto conforme
+                // onde a rolagem para: no iPhone 18 Pro (o bloco de -214 a 64 pt) a auditoria não acha nada; no 18 Pro Max (de
+                // -187 a 91 pt, a rolagem acaba antes) acha os mesmos dois "Text clipped" sem elemento do topo.
+                let noOrcamentoMontado = app.elemento("orcamentoDoTopico").exists
+                try auditar(app, tiposDeAuditoria, corteSemElemento: folha.hasPrefix("aPagar") || noOrcamentoMontado)
             }
             app.terminate()
         }
@@ -550,9 +710,10 @@ extension AuditoriaUITests {
                                                          ("porTopico", "orcamento:v1", "topico:v1:estrutura", "", "orcamentoDoTopico"),
                                                          ("vitrine", "obra:v1", "aPagar:v1", "g039", "salvarGasto"),
                                                          ("porTopico", "orcamento:v1", "topico:v1:revest", "g021", "salvarGasto")] {
-                let app = abrirApp(conta: "senha", dados: dados, abrir: abrir, folha: folha,
-                                   argumentos: combo + (edicao.isEmpty ? [] : ["-custta.origem", "editar:\(edicao)"]))
-                XCTAssertTrue(app.elemento(espera).waitForExistence(timeout: 10), "\(tema) \(folha) \(edicao)")
+                let app = try abrirCenaComAFolha("\(tema) \(folha) \(edicao)", espera: espera) {
+                    abrirApp(conta: "senha", dados: dados, abrir: abrir, folha: folha,
+                             argumentos: combo + (edicao.isEmpty ? [] : ["-custta.origem", "editar:\(edicao)"]))
+                }
                 Thread.sleep(forTimeInterval: 1)
                 try auditar(app, [.contrast])
                 if folha == "topico:v1:revest", edicao.isEmpty {
@@ -562,5 +723,21 @@ extension AuditoriaUITests {
                 app.terminate()
             }
         }
+    }
+
+    /// Abre a cena e espera a folha de origem. Na VM do iOS 26 da CI, de 9 a 11 min depois do boot, o sistema deixou o app
+    /// quase sem CPU, e a folha só apareceu ~43 s depois de a espera de 10 s começar (#133). A espera vai a 60 s; sem a folha,
+    /// "folha | reabrindo a cena" vai para o log, e a cena fecha e reabre uma vez, com mais 60 s. A busca que passa de ~30 s
+    /// (44 s no #137) encerra o teste antes disso e fica para o rerun. A folha que não abre de verdade reprova na reabertura e
+    /// encerra o teste: a classe segue depois de cada falha, e 2 min em cada uma das 14 cenas passariam do teto do laudo-etapa3-b.
+    @MainActor private func abrirCenaComAFolha(_ cena: String, espera: String,
+                                               abrir: () -> XCUIApplication) throws -> XCUIApplication {
+        let app = abrir()
+        if app.elemento(espera).waitForExistence(timeout: 60) { return app }
+        print("folha | reabrindo a cena: \(cena)")
+        app.terminate()
+        let reaberta = abrir()
+        let abriu = reaberta.elemento(espera).waitForExistence(timeout: 60)
+        return try XCTUnwrap(abriu ? reaberta : nil, "\(cena): a folha não abriu, nem na reabertura")
     }
 }

@@ -13,49 +13,56 @@ import UIKit
    (decisão do Giovani em 09/10). Na CI (iOS 26) o laudo também é portão: o simulador de lá desenha o
    vidro diferente do Mac, mas igual de uma rodada para outra (as 47 cenas deram as mesmas notas em quatro
    rodadas do PR 3, todas acima de 4,5). */
-final class LeituraNoVidroUITests: XCTestCase {
+/// A máquina do laudo de leitura: as constantes, a cena e a medida. Adota quem mede: o LeituraNoVidroUITests e o laudo de
+/// cada área que mora em arquivo próprio (o da análise, em CusttaUITests/Analise).
+protocol LaudoDeLeitura: XCTestCase {}
+
+/// Uma cena do laudo: a tela, o estado e o que ela mede.
+struct CenaDoLaudo {
+    let nome: String
+    let conta: String
+    let argumentos: [String]
+    /// Elemento que diz que a tela abriu.
+    let espera: String
+    /// "tudo" mede o conteúdo (da cápsula de abas para baixo fica de fora); "navegacao" mede só os rótulos
+    /// da cápsula, com o conteúdo que passa por baixo dela intacto nos dois prints.
+    let escopo: String
+    /// Dados dos falsos e tela aberta pelo gancho (`obra:v1`, a obra do mockup na vitrine; `aba:ajustes`, a aba).
+    var dados = "exemplo"
+    var abrir: String? = nil
+    /// Folha aberta pelo gancho quando os dados chegam (`novaObra`, `venda:v2`; etapa 2, parte 3).
+    var folha: String? = nil
+    /// Tela rolada: o texto que passa por baixo da barra é borrado pela borda de rolagem e muda quando é apagado, a
+    /// mais de 5 pt das letras; os 140 pt de cima (a borda) ficam de fora, como os de baixo.
+    var rolada = false
+    /// Toques depois de a tela abrir e antes do print, os mesmos nos dois (a busca, o mês, os Feitos, a linha arrastada;
+    /// etapa 3, PR 3): o estado a que se chega pelo toque, sem gancho de teste.
+    var toques: (@MainActor (XCUIApplication) -> Void)? = nil
+    /// O que a cena mede: identificadores (ou o texto, sem identificador) conferidos à vista antes de cada print, abaixo da
+    /// barra de status e acima da faixa de baixo (`conferirAssunto`). Toda cena com rolagem fixa tem o seu: o laudo passa
+    /// com a rolagem medindo outra coisa (com a obra em blocos da etapa 4, a "busca, nada achado" em 596 media os blocos
+    /// do alto, com o vazio sob a cápsula).
+    var assunto: [String] = []
+}
+
+extension LaudoDeLeitura {
+    typealias Cena = CenaDoLaudo
+
     /// Fundo parado no pior momento: Reduzir movimento (globo em 1,2 e logo pronto) e a aurora no pior ponto
     /// da deriva inteira, que também cobre o quadro em que ela para com Reduzir movimento.
-    private let piorMomento = ["-custta.reduzirMovimento", "YES", "-custta.auroraPiorCaso", "YES", "-custta.semSimbolos", "YES"]
-    private let maiorLetra = ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"]
-    private let temas = ["escuro", "claro"]
-    private static let portao = 4.5
+    var piorMomento: [String] { ["-custta.reduzirMovimento", "YES", "-custta.auroraPiorCaso", "YES", "-custta.semSimbolos", "YES"] }
+    var maiorLetra: [String] { ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"] }
+    var temas: [String] { ["escuro", "claro"] }
+    static var portao: Double { 4.5 }
     /// O mínimo das marcas de gráfico (spec da etapa 4, "Laudo das marcas"), o do mockup.
-    private static let portaoDasMarcas = 3.0
+    static var portaoDasMarcas: Double { 3.0 }
     /// A barra de status fica de fora: a hora muda entre os dois prints.
-    private static let barraDeStatus: CGFloat = 70
+    static var barraDeStatus: CGFloat { 70 }
     /// Rolagens da lista sob a cápsula de abas: no Mac, de 10 em 10 pt até 60 e o fim (260); na CI
     /// (`CUSTTA_VARREDURA=curta`), 0, 20, 40 e 260, para o job caber em 45 min.
-    private static let rolagens = ProcessInfo.processInfo.environment["CUSTTA_VARREDURA"] == "curta"
-        ? [0, 20, 40, 260] : Array(stride(from: 0, through: 60, by: 10)) + [260]
-
-    private struct Cena {
-        let nome: String
-        let conta: String
-        let argumentos: [String]
-        /// Elemento que diz que a tela abriu.
-        let espera: String
-        /// "tudo" mede o conteúdo (da cápsula de abas para baixo fica de fora); "navegacao" mede só os rótulos
-        /// da cápsula, com o conteúdo que passa por baixo dela intacto nos dois prints.
-        let escopo: String
-        /// Aba aberta pela cápsula antes do print (Ajustes não tem gancho de abertura).
-        var aba: String? = nil
-        /// Dados dos falsos e tela aberta pelo gancho (`obra:v1`, a obra do mockup na vitrine).
-        var dados = "exemplo"
-        var abrir: String? = nil
-        /// Folha aberta pelo gancho quando os dados chegam (`novaObra`, `venda:v2`; etapa 2, parte 3).
-        var folha: String? = nil
-        /// Tela rolada: o texto que passa por baixo da barra é borrado pela borda de rolagem e muda quando é apagado, a
-        /// mais de 5 pt das letras; os 140 pt de cima (a borda) ficam de fora, como os de baixo.
-        var rolada = false
-        /// Toques depois de a tela abrir e antes do print, os mesmos nos dois (a busca, o mês, os Feitos, a linha arrastada;
-        /// etapa 3, PR 3): o estado a que se chega pelo toque, sem gancho de teste.
-        var toques: (@MainActor (XCUIApplication) -> Void)? = nil
-        /// O que a cena mede: identificadores (ou o texto, sem identificador) conferidos à vista antes de cada print, abaixo da
-        /// barra de status e acima da faixa de baixo (`conferirAssunto`). Toda cena com rolagem fixa tem o seu: o laudo passa
-        /// com a rolagem medindo outra coisa (com a obra em blocos da etapa 4, a "busca, nada achado" em 596 media os blocos
-        /// do alto, com o vazio sob a cápsula).
-        var assunto: [String] = []
+    static var rolagens: [Int] {
+        ProcessInfo.processInfo.environment["CUSTTA_VARREDURA"] == "curta"
+            ? [0, 20, 40, 260] : Array(stride(from: 0, through: 60, by: 10)) + [260]
     }
 
     /// A tabela de exceções do laudo: a cena e a figura que sai dos dois prints dela (`foraDoLaudo(_:)` no app, com
@@ -67,38 +74,79 @@ final class LeituraNoVidroUITests: XCTestCase {
     ///   mudam até 204: viram "letra" com o próprio triângulo de fundo (1,33:1). Nenhuma folga inteira casa (a melhor é
     ///   0 px). Só o ícone sai: a frase do aviso, na mesma cor (alertaNoVidro), segue medida nesta cena, nas outras e no
     ///   18 Pro (decisão do Prumo, 21/10).
-    private static let excecoes = ["obra com orçamento por tópico, na maior letra": "iconeDoAviso"]
+    static var excecoes: [String: String] { ["obra com orçamento por tópico, na maior letra": "iconeDoAviso"] }
 
-    @MainActor private func fotografar(_ cena: Cena, textoApagado: Bool) -> (XCUIScreenshot, [CGRect], CGFloat, [CGRect], [CGRect]) {
+    @MainActor func fotografar(_ cena: Cena, textoApagado: Bool)
+        -> (XCUIScreenshot, [CGRect], CGFloat, [CGRect], [CGRect], [(texto: String, faixa: CGRect)]) {
         let excecao = Self.excecoes[cena.nome].map { ["-custta.foraDoLaudo", $0] } ?? []
         let app = abrirApp(conta: cena.conta, dados: cena.dados, abrir: cena.abrir, folha: cena.folha,
                            argumentos: cena.argumentos + excecao + (textoApagado ? ["-custta.textoApagado", cena.escopo] : []))
         // Até 30 s: na VM do iOS 26, a thread principal para de 3 a 8 s na abertura, e a cena rolada só fica pronta depois da
         // rolagem fixa (do "abriu" à frase do fim do A pagar, de 9 a 34 s no run 40590390423; no Mac, ~2 s).
         XCTAssertTrue(app.elemento(cena.espera).waitForExistence(timeout: 30), "\(cena.nome): a tela não abriu")
-        if let aba = cena.aba {
-            app.abrirAba(aba)
-            XCTAssertTrue(app.elemento("sair").waitForExistence(timeout: 10), "\(cena.nome): Ajustes não abriu")
-        }
         cena.toques?(app)
         Thread.sleep(forTimeInterval: 2)                           // o vidro e a rolagem assentam
         conferirAssunto(cena, app)
         let foto = XCUIScreen.main.screenshot()
-        let abas = ["aba-obras", "aba-ajustes"].map { app.buttons[$0] }.filter(\.exists).map(\.frame)
+        let abas = app.abasDaCapsula.map(\.frame)
         let largura = app.frame.width
         let informativo = exemploDaDescricao(app, cena)
         // Todos os voltar: com a folha aberta, o da tela de baixo e o da folha. O da tela de baixo cai no cabeçalho da folha
         // (12–64 × 58–110), onde hoje só há o × do sistema, sem texto; um texto novo ali ficaria fora do laudo.
         let doVoltar = app.navigationBars.buttons.matching(identifier: "BackButton").allElementsBoundByIndex.filter(\.exists)
             .map { $0.frame.insetBy(dx: -4, dy: -4) }
+        let (doSair, faixas) = sairDoTopo(app, cena, conferirVizinhos: !textoApagado && cena.escopo == "tudo")
         app.terminate()
-        return (foto, abas, largura, informativo, doVoltar)
+        return (foto, abas, largura, informativo, doVoltar + doSair, faixas)
+    }
+
+    /// O sair do topo (`BotaoSairDoTopo`, na barra de Obras, de Ajustes e do "Vale a pena?") fica fora como o voltar: é só o
+    /// ícone, sem texto para o laudo ler, e o vidro dele (no Fosco, o `.regular` do sistema) assenta em degraus depois de a
+    /// tela abrir, com a sombra crescendo e o disco mudando de tom. Na VM do iOS 26, o print sem texto saiu no degrau de antes
+    /// e o laudo acusou 9521 pixels longe das letras, todos no disco e até 10 pt em volta (runs 45863923045 e 46018948937).
+    /// A folga de 12 pt sai do quadro lido do botão, só onde ele existe, abaixo da barra de status ou, na cena rolada, da
+    /// borda de 140 pt (o que fica acima já está fora da conta).
+    ///
+    /// Um texto que o laudo mede pode entrar até 2 pt na folga, e a guarda mede a menor dimensão do cruzamento (a largura ou
+    /// a altura do pedaço do quadro do texto que fica dentro dela). Os 2 pt são o título do "Vale a pena?": ele começa 10 pt
+    /// abaixo do disco, e a sombra vai além disso (na CI, a mudança do degrau chegou a 10,6 pt; no iOS 26.5, a pegada do botão
+    /// inteiro cobre a faixa do título, com 497 pixels longe das letras na cena "claro, Fosco", contra o limite de 632).
+    /// Devolver a faixa à conta traria essa sombra. Ela fica fora, e o `conferir` cobra que esteja sem letra: conta nela os
+    /// pixels de letra pela conta do `medir` (Δ > 40, com 1 pt de folga na vertical) e reprova com qualquer um. O quadro
+    /// sozinho não basta: a maiúscula acentuada tem tinta a menos de 1 pt do alto do quadro, e um texto ao lado do disco, a
+    /// 10 pt dele, entra 2 pt na folga com a ponta da última letra. A pegada do sair na faixa (no iOS 26.5, com o botão inteiro
+    /// sumido do print sem texto) chega a Δ 15, abaixo da letra. Mais de 2 pt reprova pelo quadro. De um botão com rótulo,
+    /// conta o quadro do botão inteiro, que é o que a árvore dá: o erro possível é reprovar a mais, nunca deixar texto de fora
+    /// sem aviso.
+    @MainActor func sairDoTopo(_ app: XCUIApplication, _ cena: Cena, conferirVizinhos: Bool)
+        -> (folga: [CGRect], faixas: [(texto: String, faixa: CGRect)]) {
+        let sair = app.buttons["sairTopo"]
+        guard sair.exists else { return ([], []) }
+        let folga = sair.frame.insetBy(dx: -12, dy: -12)
+        let medida = folga.intersection(CGRect(x: 0, y: cena.rolada ? 140 : Self.barraDeStatus,
+                                               width: .greatestFiniteMagnitude, height: .greatestFiniteMagnitude))
+        var faixas: [(texto: String, faixa: CGRect)] = []
+        if conferirVizinhos, !medida.isNull, let raiz = try? app.snapshot() {
+            var vizinhos: [String] = [], pilha = [raiz]
+            while let s = pilha.popLast() {
+                let texto = s.elementType == .staticText || (s.elementType == .button && s.identifier != "sairTopo")
+                if texto, !s.label.isEmpty, s.frame.intersects(medida) {
+                    let cruzamento = s.frame.intersection(medida)
+                    // 2 pt, com 0,01 a mais para o arredondamento dos quadros: o título cruza 2 pt exatos.
+                    if min(cruzamento.width, cruzamento.height) > 2.01 { vizinhos.append("\(s.label) \(s.frame)") }
+                    else { faixas.append(("\(s.label) \(s.frame)", cruzamento)) }
+                }
+                pilha += s.children
+            }
+            XCTAssertTrue(vizinhos.isEmpty, "\(cena.nome): texto mais de 2 pt dentro da folga do sair do topo, que fica fora do laudo: \(vizinhos)")
+        }
+        return ([folga], faixas)
     }
 
     /// O assunto da cena à vista antes do print: abaixo da barra de status e acima da faixa de baixo, a borda de 140 pt ou a
     /// cápsula de abas, o que vier antes (a mesma de `conferir`). Pelo identificador ou, sem ele, pelo texto (a frase do aviso
     /// dos tópicos, dentro do bloco do orçamento).
-    @MainActor private func conferirAssunto(_ cena: Cena, _ app: XCUIApplication) {
+    @MainActor func conferirAssunto(_ cena: Cena, _ app: XCUIApplication) {
         let altura = app.frame.height
         let capsula = app.buttons["aba-obras"]
         let fim = min(capsula.exists ? capsula.frame.minY - 10 : altura, altura - 140)
@@ -118,7 +166,7 @@ final class LeituraNoVidroUITests: XCTestCase {
     /// medido. Sai a caixa do campo vazio e, embaixo dela, as linhas do exemplo, medidas como na AuditoriaUITests (letra
     /// do corpo na largura do campo). Com texto digitado o exemplo some e nada sai; o texto do campo, como o prompt, o
     /// UIKit desenha e o laudo não vê (mutação no terciário passa): o Texto sobre a LinhaDaFolha fica no PARES_SOLIDOS.
-    @MainActor private func exemploDaDescricao(_ app: XCUIApplication, _ cena: Cena) -> [CGRect] {
+    @MainActor func exemploDaDescricao(_ app: XCUIApplication, _ cena: Cena) -> [CGRect] {
         let campo = app.textFields["descricao"]
         guard campo.exists, let exemplo = campo.placeholderValue else { return [] }
         let valor = campo.value as? String ?? ""
@@ -135,7 +183,7 @@ final class LeituraNoVidroUITests: XCTestCase {
     }
 
     /// Mede as cenas e cobra o portão de cada uma.
-    @MainActor private func cobrar(_ cenas: [Cena]) {
+    @MainActor func cobrar(_ cenas: [Cena]) {
         for cena in cenas {
             let falhas: [String]
             do { falhas = try conferir(cena) } catch {
@@ -147,11 +195,18 @@ final class LeituraNoVidroUITests: XCTestCase {
     }
 
     /// Mede uma cena, anexa o print anotado e a tabela e devolve as palavras abaixo do portão.
-    @MainActor private func conferir(_ cena: Cena) throws -> [String] {
-        let (normal, abas, largura, informativo, voltar) = fotografar(cena, textoApagado: false)
-        let (semTexto, _, _, _, _) = fotografar(cena, textoApagado: true)
+    @MainActor func conferir(_ cena: Cena) throws -> [String] {
+        let (normal, abas, largura, informativo, botoes, faixas) = fotografar(cena, textoApagado: false)
+        let (semTexto, _, _, _, _, _) = fotografar(cena, textoApagado: true)
         let imagem = normal.image.cgImage!
         let escala = CGFloat(imagem.width) / largura
+        let retrato = Retrato(imagem), retratoSemTexto = Retrato(semTexto.image.cgImage!)
+        // A faixa de até 2 pt em que um texto entra na folga do sair fica fora da conta (`sairDoTopo`) e tem de estar sem letra.
+        for (texto, faixa) in faixas {
+            let letra = LaudoDeContraste.pixelsDeLetra(em: faixa, normal: retrato, semTexto: retratoSemTexto, escala: escala)
+            Swift.print("leitura | \(cena.nome) | texto até 2 pt na folga do sair, faixa fora da conta: \(texto), \(letra) pixels de letra")
+            XCTAssertTrue(letra == 0, "\(cena.nome): \(texto): \(letra) pixels de letra na faixa de até 2 pt, fora do laudo")
+        }
         let capsula = abas.reduce(CGRect.null) { $0.union($1) }
         let regiao = capsula.isNull ? [] : [capsula.insetBy(dx: -10, dy: -10)]
         // O que passa por baixo da cápsula e da barra de início é desfocado e coberto pelo véu da borda de
@@ -164,12 +219,13 @@ final class LeituraNoVidroUITests: XCTestCase {
         let indicador = [CGRect(x: 0, y: altura - 34, width: largura, height: 34)]
         // O voltar também: é do sistema, sem texto do app, e o vidro dele se adapta ao que tem atrás e assenta depois de a
         // tela abrir. Na obra em List, com o texto apagado, assenta de 1 a 8 s, e o print sai aos 2 s: o vidro diferente
-        // virava "texto" a 1,63:1. Nas cenas roladas, a borda de cima já o deixa de fora.
+        // virava "texto" a 1,63:1. Nas cenas roladas, a borda de cima já o deixa de fora. O sair do topo, pelo mesmo
+        // motivo (`sairDoTopo`).
         let borda = cena.rolada ? [CGRect(x: 0, y: 0, width: largura, height: 140)] : []
-        let palavras = try LaudoDeContraste.medir(normal: Retrato(imagem), semTexto: Retrato(semTexto.image.cgImage!),
+        let palavras = try LaudoDeContraste.medir(normal: retrato, semTexto: retratoSemTexto,
                                                   escala: escala, topo: Self.barraDeStatus,
                                                   somenteEm: cena.escopo == "navegacao" ? regiao : nil,
-                                                  ignorar: (cena.escopo == "tudo" ? abaixo : []) + indicador + voltar + borda + informativo)
+                                                  ignorar: (cena.escopo == "tudo" ? abaixo : []) + indicador + botoes + borda + informativo)
         XCTAssertFalse(palavras.isEmpty, "\(cena.nome): nenhum texto medido")
         anexar(cena.nome, normal.image, palavras, escala)
         Swift.print(String(format: "leitura | %@ | %d palavras, %d abaixo | pior nota %.2f", cena.nome, palavras.count,
@@ -182,8 +238,8 @@ final class LeituraNoVidroUITests: XCTestCase {
 
     /// As marcas saem com o prefixo "marcas" e o portão delas: o comparador do laudo (`scripts/compara-laudo.mjs`) lê só as
     /// tabelas "leitura — …", com o portão de 4,5.
-    @MainActor private func anexar(_ nome: String, _ imagem: UIImage, _ palavras: [LaudoDeContraste.Palavra], _ escala: CGFloat,
-                                   portao: Double = LeituraNoVidroUITests.portao, tipo: String = "leitura") {
+    @MainActor func anexar(_ nome: String, _ imagem: UIImage, _ palavras: [LaudoDeContraste.Palavra], _ escala: CGFloat,
+                                   portao: Double = Self.portao, tipo: String = "leitura") {
         let formato = UIGraphicsImageRendererFormat()
         formato.scale = 1
         let tamanho = CGSize(width: imagem.size.width * imagem.scale, height: imagem.size.height * imagem.scale)
@@ -215,7 +271,9 @@ final class LeituraNoVidroUITests: XCTestCase {
         tabela.lifetime = .keepAlways
         add(tabela)
     }
+}
 
+final class LeituraNoVidroUITests: XCTestCase, LaudoDeLeitura {
     /// Entrar (Fosco), Obras (Transparente, com o aviso de e-mail) e os rótulos da cápsula de abas sobre a
     /// lista rolada, no escuro e no claro.
     @MainActor func testLeituraNosDoisTemas() {
@@ -267,8 +325,8 @@ final class LeituraNoVidroUITests: XCTestCase {
                   ("na maior letra", escuro + maiorLetra, false),
                   ("na maior letra, rolada", escuro + maiorLetra + ["-custta.rolagem", "2000"], true)]
         cobrar(cenas.map { nome, argumentos, rolada in
-            Cena(nome: "ajustes, \(nome)", conta: "senha", argumentos: argumentos, espera: "aba-ajustes", escopo: "tudo",
-                 aba: "ajustes", rolada: rolada, assunto: rolada ? ["nomeConta"] : [])
+            Cena(nome: "ajustes, \(nome)", conta: "senha", argumentos: argumentos, espera: "sair", escopo: "tudo",
+                 abrir: "aba:ajustes", rolada: rolada, assunto: rolada ? ["nomeConta"] : [])
         })
     }
 }
@@ -853,8 +911,7 @@ extension LeituraNoVidroUITests {
                     Self.escolherMes(app, maisNovo)
                     let linha = app.elemento("gasto-g037")
                     XCTAssertTrue(linha.waitForExistence(timeout: 5), "a última parcela no A vencer, aberto pelo filtro")
-                    linha.swipeLeft()
-                    app.buttons["apagar-g037"].tap()
+                    app.arrastarParaApagar(linha, "g037").tap()
                     app.alerts.firstMatch.buttons["Apagar só esta parcela"].tap()
                     XCTAssertTrue(app.elemento("buscaMesSemGasto").waitForExistence(timeout: 5), "o mês ficou sem gasto")
                 },
@@ -869,8 +926,7 @@ extension LeituraNoVidroUITests {
                      dados: "vitrine", abrir: "afazeres:v3"),
                 Cena(nome: "afazeres, linha aberta, \(tema)", conta: "senha", argumentos: combo, espera: "pendentes", escopo: "tudo",
                      dados: "vitrine", abrir: "afazeres:v1", toques: { app in
-                         app.elemento("afazer-a3").swipeLeft()
-                         XCTAssertTrue(app.buttons["apagar-a3"].waitForExistence(timeout: 3), "arrastar mostra Apagar")
+                         app.arrastarParaApagar(app.elemento("afazer-a3"), "a3", "arrastar mostra Apagar")
                      }),
             ]
         }
@@ -1004,6 +1060,19 @@ final class LaudoDeContrasteTests: XCTestCase {
         XCTAssertThrowsError(try LaudoDeContraste.medir(normal: normal, semTexto: semTexto, escala: 3)) { erro in
             XCTAssertTrue(erro is LaudoDeContraste.CenaNaoDeterministica)
         }
+    }
+
+    /// A faixa de até 2 pt em que um texto entra na folga do sair do topo fica fora da conta, e o `conferir` cobra que ela
+    /// esteja sem letra, pela diferença do `medir`: a ponta das letras que entra na faixa conta; uma borda que desce 1 px e
+    /// a pegada do vidro do sair (Δ 15, abaixo da letra) não contam.
+    func testLetraNaFaixaDoSairConta() {
+        let borda: (UInt8, UInt8, UInt8) = (0x80, 0x90, 0x88), pegada: (UInt8, UInt8, UInt8) = (0x21, 0x39, 0x31)
+        let normal = retrato(200, 120, fundo: fundo, pintar: letras.map { ($0, branco) } + [(CGRect(x: 36, y: 34, width: 36, height: 1), borda)])
+        let semTexto = retrato(200, 120, fundo: fundo, pintar: [(CGRect(x: 36, y: 35, width: 36, height: 1), borda),
+                                                               (CGRect(x: 76, y: 28, width: 24, height: 18), pegada)])
+        func letra(_ faixa: CGRect) -> Int { LaudoDeContraste.pixelsDeLetra(em: faixa, normal: normal, semTexto: semTexto, escala: 3) }
+        XCTAssertEqual(letra(CGRect(x: 12, y: 13, width: 12, height: 2)), 3 * 6 * 5, "a ponta das três letras: 6 px de largura, 5 de altura")
+        XCTAssertEqual(letra(CGRect(x: 12, y: 11, width: 22, height: 2)), 0, "acima das letras: a borda que desce 1 px e a pegada")
     }
 
 }

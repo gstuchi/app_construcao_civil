@@ -88,22 +88,39 @@ struct PedacosTests {
 
     @Test func pisoDeArcoSaiDoMaior() {
         // Num anel de 1.000 pt e piso de 10 pt (1%), os dois pedaços de 0,5% sobem para 1%, e o 1% que eles ganham sai do maior.
-        let arcos = arcosDoAnel(pedacosDoAnel(topicos([900, 90, 5, 5])), circunferencia: 1000, piso: 10)
+        let arcos = arcosDoAnel(pedacosDoAnel(topicos([900, 90, 5, 5])), circunferencia: 1000, piso: 10, pisoDoUltimo: 10)
         #expect(perto(arcos.map(\.inicio), [0, 0.89, 0.98, 0.99]))
         #expect(perto(arcos.map(\.fim), [0.89, 0.98, 0.99, 1]))
         // No empate do maior, o primeiro perde.
-        let empate = arcosDoAnel(pedacosDoAnel(topicos([495, 495, 5, 5])), circunferencia: 1000, piso: 10)
+        let empate = arcosDoAnel(pedacosDoAnel(topicos([495, 495, 5, 5])), circunferencia: 1000, piso: 10, pisoDoUltimo: 10)
         #expect(perto(empate.map(\.fim), [0.485, 0.98, 0.99, 1]))
-        // Com o piso do anel de verdade (10 pt numa circunferência de 2π × 100), o pequeno fica com 10 pt de arco.
-        let anel = arcosDoAnel(pedacosDoAnel(topicos([999, 1])), circunferencia: 2 * Double.pi * 100)
-        #expect(abs((anel[1].fim - anel[1].inicio) * 2 * Double.pi * 100 - 10) < 1e-9)
-        #expect(anel[1].fim == 1)
         // O último arco fecha em 1 mesmo quando a soma das partes erra no último bit (0,7 + 0,2 + 0,1 dá 0,9999999999999999).
         #expect(arcosDoAnel(pedacosDoAnel(topicos([7, 2, 1])), circunferencia: 1000).last?.fim == 1)
         // O tópico de bruto zero (um gasto de R$ 0) fica sem arco e sem piso, como o arco de comprimento 0 do site.
         let zero = arcosDoAnel(pedacosDoAnel(topicos([900, 100, 0])), circunferencia: 1000, piso: 10)
         #expect(perto(zero.map(\.inicio), [0, 0.9, 1]))
         #expect(perto(zero.map(\.fim), [0.9, 1, 1]))
+    }
+
+    @Test func ultimoPedacoTemOPisoDaEspessuraDoTraco() {
+        // Com o piso do anel de verdade (10 pt numa circunferência de 2π × 100), o pequeno do meio fica com 10 pt de arco. O
+        // último mostra as duas pontas redondas (a da frente fecha no topo): o piso dele é a espessura do traço, 28 pt, para
+        // não virar um disco que passa do topo, por cima do primeiro, como no mockup (parte1.js:80).
+        let c = 2 * Double.pi * 100
+        let anel = arcosDoAnel(pedacosDoAnel(topicos([990, 5, 5])), circunferencia: c)
+        #expect(abs((anel[1].fim - anel[1].inicio) * c - 10) < 1e-9)
+        #expect(abs((anel[2].fim - anel[2].inicio) * c - espessuraDoAnel) < 1e-9 && espessuraDoAnel == 28)
+        #expect(anel[2].fim == 1)
+        // O que os dois ganharam sai do maior.
+        #expect(abs(anel[0].fim * c - (0.99 * c - (10 - 0.005 * c) - (28 - 0.005 * c))) < 1e-9)
+        // O último com arco é quem ganha o piso e fecha em 1: o de bruto zero depois dele fica em 1, sem arco, mesmo quando a
+        // soma das partes erra no último bit (0,7 + 0,2 + 0,1 dá 0,9999999999999999).
+        let zero = arcosDoAnel(pedacosDoAnel(topicos([7, 2, 1, 0])), circunferencia: 1000)
+        #expect(zero[2].fim == 1)
+        #expect(zero[3] == ArcoDoPedaco(inicio: 1, fim: 1))
+        let pequeno = arcosDoAnel(pedacosDoAnel(topicos([990, 9, 1, 0])), circunferencia: 1000, piso: 10)
+        #expect(abs((pequeno[2].fim - pequeno[2].inicio) * 1000 - 28) < 1e-9)
+        #expect(pequeno[3] == ArcoDoPedaco(inicio: 1, fim: 1))
     }
 
     @Test func pisoQueNaoCabeDeixaTudoIgual() {

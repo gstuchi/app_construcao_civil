@@ -1,7 +1,7 @@
 'use strict';
 const assert = require('assert');
 const { readFileSync, readdirSync, existsSync } = require('fs');
-const { join } = require('path');
+const { join, posix } = require('path');
 
 const dir = join(__dirname, '..', '.github', 'workflows');
 // O GitHub executa .yml e .yaml: ler só um dos dois deixaria o outro fora de todas as regras abaixo.
@@ -224,14 +224,28 @@ assert.match(appIos, /TZ:\s*America\/Sao_Paulo/, 'os testes do núcleo rodam no 
 assert.match(appIos, /DEVELOPER_DIR:\s*\/Applications\/Xcode_26\.6\.app\/Contents\/Developer/, 'o Xcode da CI é fixo: o padrão do runner muda sem aviso');
 for(const caminho of ['app-ios/**', 'calc.js', 'dados.js', 'push.js', 'cadastro.js', 'teclado.js', 'scripts/vetores-calc.mjs', 'scripts/simulador-ios.mjs', 'tests/vetores/**', '.github/workflows/app-ios.yml'])
   assert.ok(appIos.includes(`- '${caminho}'`), `app-ios.yml não dispara quando ${caminho} muda`);
+// Todo script que o app-ios.yml cita fora de comentário, e o que ele importa do repositório, dispara o workflow: sem isso, o
+// PR que só mexe num deles passa sem rodar o job que o usa (decisão do Giovani, 08/12/2026, quando as guardas dos testes
+// repetidos e refeitos e o script dos portões estavam de fora). O script conta com flag no node, entre aspas ou chamado por
+// outro executor, e a importação, com qualquer aspa; o que um glob do paths cobre, como o tests/vetores/**, já dispara.
+const caminhosDoAppIos = [...(/\n  pull_request:\n    paths:\n((?:      - .*\n)+)/.exec(appIos)?.[1] ?? '').matchAll(/- '([^']+)'/g)].map(m => m[1]);
+const cobre = arquivo => caminhosDoAppIos.some(c => (c.endsWith('/**') ? arquivo.startsWith(c.slice(0, -2)) : c === arquivo));
+const usadosPeloAppIos = new Set([...appIosSemComentario.matchAll(/(?<![\w./-])(?:\.\/)?(scripts\/[\w.-]+\.(?:mjs|cjs|js|sh))/g)].map(m => m[1]));
+for (const script of usadosPeloAppIos) // o Set cresce durante o laço: o que as importações importam também entra
+  if (/\.[mc]?js$/.test(script)) // um .sh entra no conjunto, mas não é lido
+    for (const [, , relativo] of readFileSync(join(__dirname, '..', script), 'utf8').matchAll(/(?:\bfrom|\bimport|\brequire\(|\bimport\()\s*(['"`])(\.{1,2}\/[^'"`]+)\1/g))
+      usadosPeloAppIos.add(posix.join(posix.dirname(script), relativo));
+assert.ok(usadosPeloAppIos.has('scripts/simulador-ios.mjs'), 'o leitor dos scripts do app-ios.yml não acha nem o do simulador');
+assert.deepStrictEqual([...usadosPeloAppIos].filter(arquivo => !cobre(arquivo)), [],
+  'o app-ios.yml roda estes scripts e não dispara quando eles mudam');
 assert.ok(!/^on:\n(?:.*\n)*?\s{2}push:/m.test(appIos), 'o app nativo não roda em todo push');
 assert.match(appIos, /workflow_dispatch:/, 'o app nativo precisa do botão manual');
 assert.match(appIos, /resolver_de_novo:/, 'sem o botão de resolver os pacotes Swift do app nativo de novo');
 assert.match(appIosSemComentario, /- name: Resolver os pacotes Swift de novo\n\s+if: inputs\.resolver_de_novo\n/, 'o passo de resolver de novo só roda no botão (if: inputs.resolver_de_novo)');
-assert.equal((appIosSemComentario.match(/CODE_SIGNING_ALLOWED=NO/g) || []).length, 10, 'build, testes, os testes da etapa 3 (app-etapa3, app-etapa3-b e app-etapa3-c), os quatro laudos e auditoria sem assinatura');
+assert.equal((appIosSemComentario.match(/CODE_SIGNING_ALLOWED=NO/g) || []).length, 18, 'build, testes, os testes da etapa 3 (app-etapa3, app-etapa3-b, app-etapa3-c e app-etapa3-d), os quatro laudos, auditoria (as duas rodadas), o unidade (build e testes) e os quatro jobs da etapa 4 sem assinatura');
 assert.match(appIosSemComentario, /-project app-ios\/Custta\.xcodeproj[\s\S]*-configuration Release[\s\S]*CODE_SIGNING_ALLOWED=NO/, 'o app compila em Release sem assinatura');
 assert.match(appIosSemComentario, /xcodebuild test[\s\S]*-destination "\$DESTINO"/, 'os testes rodam no simulador escolhido pelo script');
-assert.equal((appIosSemComentario.match(/-onlyUsePackageVersionsFromResolvedFile/g) || []).length, 10, 'build, testes, os testes da etapa 3 (app-etapa3, app-etapa3-b e app-etapa3-c), os quatro laudos e auditoria com os pacotes travados');
+assert.equal((appIosSemComentario.match(/-onlyUsePackageVersionsFromResolvedFile/g) || []).length, 18, 'build, testes, os testes da etapa 3 (app-etapa3, app-etapa3-b, app-etapa3-c e app-etapa3-d), os quatro laudos, auditoria (as duas rodadas), o unidade (build e testes) e os quatro jobs da etapa 4 com os pacotes travados');
 // O laudo de leitura e as auditorias moram nos jobs laudo, laudo-parte3, laudo-etapa3, laudo-etapa3-b e auditoria, em
 // paralelo: o app pula os dois. O laudo roda a leitura; o laudo-parte3 (as leituras da parte 3 da etapa 2), o laudo-etapa3 e
 // o laudo-etapa3-b (as da etapa 3) e o auditoria rodam as leituras que o laudo pula, e o auditoria também as auditorias, menos
@@ -242,7 +256,11 @@ const jobAppIos = nome => (appIosSemComentario.match(new RegExp(`\\n  ${nome}:\\
 const jobApp = jobAppIos('app'), jobLaudo = jobAppIos('laudo'), jobParte3 = jobAppIos('laudo-parte3'), jobAuditoria = jobAppIos('auditoria');
 const jobEtapa3 = jobAppIos('laudo-etapa3'), jobEtapa3b = jobAppIos('laudo-etapa3-b'), jobAppEtapa3 = jobAppIos('app-etapa3');
 const jobAppEtapa3b = jobAppIos('app-etapa3-b');
-const jobAppEtapa3c = jobAppIos('app-etapa3-c');
+const jobAppEtapa3c = jobAppIos('app-etapa3-c'), jobAppEtapa3d = jobAppIos('app-etapa3-d');
+// Os jobs da etapa 4 (as telas da análise) e os dos portões por superfície.
+const jobAppEtapa4 = jobAppIos('app-etapa4'), jobLaudoEtapa4 = jobAppIos('laudo-etapa4'), jobAuditoriaEtapa4 = jobAppIos('auditoria-etapa4');
+const jobLaudoEtapa4b = jobAppIos('laudo-etapa4-b');
+const jobPortoes = jobAppIos('portoes'), jobUnidade = jobAppIos('unidade'), jobNucleo = jobAppIos('nucleo');
 assert.match(jobApp, /-skip-testing:CusttaUITests\/LeituraNoVidroUITests[\s\S]*-skip-testing:CusttaUITests\/AuditoriaUITests/,
   'o job app pula o laudo e as auditorias');
 assert.match(jobLaudo, /-only-testing:CusttaUITests\/LeituraNoVidroUITests \\\n/, 'o job laudo roda o laudo de leitura');
@@ -271,48 +289,189 @@ assert.ok(!/-only-testing:CusttaUITests\/AuditoriaUITests \\\n/.test(jobParte3 +
 const auditoria = readFileSync(join(__dirname, '..', 'app-ios', 'CusttaUITests', 'AuditoriaUITests.swift'), 'utf8');
 for(const metodo of puladasNoAuditoria)
   assert.match(auditoria, new RegExp(`func ${metodo}\\(`), `o app-ios.yml divide ${metodo}, que não existe mais no AuditoriaUITests`);
-for(const [nome, job] of [['laudo', jobLaudo], ['laudo-parte3', jobParte3], ['laudo-etapa3', jobEtapa3], ['laudo-etapa3-b', jobEtapa3b], ['auditoria', jobAuditoria]]){
+for(const [nome, job] of [['laudo', jobLaudo], ['laudo-parte3', jobParte3], ['laudo-etapa3', jobEtapa3], ['laudo-etapa3-b', jobEtapa3b], ['auditoria', jobAuditoria],
+  ['laudo-etapa4', jobLaudoEtapa4], ['laudo-etapa4-b', jobLaudoEtapa4b], ['auditoria-etapa4', jobAuditoriaEtapa4]]){
   assert.match(job, /\n    runs-on: macos-26\n/, `o job ${nome} roda no macOS 26 fixo`);
   assert.match(job, /\n\s+TEST_RUNNER_CUSTTA_VARREDURA: curta\n/, `o job ${nome} usa a varredura curta (a lista sob a cápsula só em 0, 20, 40 e 260 pt)`);
-  assert.match(job, new RegExp(`-resultBundlePath "\\$RUNNER_TEMP/${nome}\\.xcresult"[\\s\\S]*if: failure\\(\\)[\\s\\S]*path: \\$\\{\\{ runner\\.temp \\}\\}/${nome}\\.xcresult`),
-    `o job ${nome} guarda o próprio resultado quando reprova`);
 }
-// Os testes de tela da etapa 3 rodam no app-etapa3, no app-etapa3-b e no app-etapa3-c (o app-etapa3 não cresce mais: 55 a
-// 58,8 min; o app-etapa3-b, com as suítes do PR 3, chegaria a ~50), em paralelo com o app, que passou do teto de 75 min com
-// eles. Cada suíte de tela que o app pula (inteira) roda noutro job, uma vez só: as leituras e as auditorias nos laudos e no
-// auditoria (teste por teste, acima), e as outras, inteiras, no app-etapa3, no app-etapa3-b ou no app-etapa3-c, que só rodam
-// o que o app pula. Pega a suíte que sai do app e não entra em nenhum job, a que entra num dos três sem sair do app (roda
-// duas vezes) e a que entra em dois deles.
+// Os testes de tela da etapa 3 rodam do app-etapa3 ao app-etapa3-d (o app-etapa3 não cresce mais: 55 a 58,8 min; o
+// app-etapa3-b, com as suítes do PR 3, chegaria a ~50; o app-etapa3-d leva a guarda das pilhas preguiçosas, que não cabia
+// em nenhum), em paralelo com o app, que passou do teto de 75 min com eles. Cada suíte de tela que o app pula (inteira) roda
+// noutro job, uma vez só: as leituras e as auditorias nos laudos e no auditoria (teste por teste, acima), e as outras,
+// inteiras, num dos quatro app-etapa3, que só rodam o que o app pula. Pega a suíte que sai do app e não entra em nenhum
+// job, a que entra num deles sem sair do app (roda duas vezes) e a que entra em dois deles.
 const suitesInteiras = (job, opcao) => [...job.matchAll(new RegExp(`-${opcao}-testing:CusttaUITests/(\\w+)(?![\\w/])`, 'g'))].map(m => m[1]);
 const suitesQueRodam = job => [...job.matchAll(/-only-testing:CusttaUITests\/(\w+)/g)].map(m => m[1]);
 assert.ok(!/-skip-testing:CusttaUITests\/\w+\//.test(jobApp), 'o app pula suítes de tela inteiras');
-for(const [nome, job] of [['app-etapa3', jobAppEtapa3], ['app-etapa3-b', jobAppEtapa3b], ['app-etapa3-c', jobAppEtapa3c]]){
+for(const [nome, job] of [['app-etapa3', jobAppEtapa3], ['app-etapa3-b', jobAppEtapa3b], ['app-etapa3-c', jobAppEtapa3c], ['app-etapa3-d', jobAppEtapa3d],
+  ['app-etapa4', jobAppEtapa4], ['laudo-etapa4', jobLaudoEtapa4], ['laudo-etapa4-b', jobLaudoEtapa4b], ['auditoria-etapa4', jobAuditoriaEtapa4]]){
   assert.ok(!/-(?:only|skip)-testing:CusttaUITests\/\w+\//.test(job), `o ${nome} roda suítes de tela inteiras`);
-  assert.ok(suitesInteiras(job, 'only').length > 0, `o ${nome} roda só as suítes da etapa 3 (sem -only-testing, rodaria todas)`);
+  assert.ok(suitesInteiras(job, 'only').length > 0, `o ${nome} roda só as suítes dele (sem -only-testing, rodaria todas)`);
   assert.match(job, /\n    runs-on: macos-26\n/, `o job ${nome} roda no macOS 26 fixo`);
 }
 const puladasNoApp = suitesInteiras(jobApp, 'skip');
 const nosLaudos = [...new Set([jobLaudo, jobParte3, jobEtapa3, jobEtapa3b, jobAuditoria].flatMap(suitesQueRodam))];
-assert.deepStrictEqual([...nosLaudos, ...[jobAppEtapa3, jobAppEtapa3b, jobAppEtapa3c].flatMap(job => suitesInteiras(job, 'only'))].sort(), [...puladasNoApp].sort(),
-  'a suíte de tela que o app pula roda nos laudos, no auditoria, no app-etapa3, no app-etapa3-b ou no app-etapa3-c, uma vez só, e os três rodam só o que o app pula');
-const telas = readdirSync(join(__dirname, '..', 'app-ios', 'CusttaUITests')).filter(f => f.endsWith('.swift'))
+const daEtapa4 = [jobAppEtapa4, jobLaudoEtapa4, jobLaudoEtapa4b, jobAuditoriaEtapa4].flatMap(job => suitesInteiras(job, 'only'));
+assert.deepStrictEqual([...nosLaudos, ...[jobAppEtapa3, jobAppEtapa3b, jobAppEtapa3c, jobAppEtapa3d].flatMap(job => suitesInteiras(job, 'only')), ...daEtapa4].sort(), [...puladasNoApp].sort(),
+  'a suíte de tela que o app pula roda nos laudos, no auditoria, no app-etapa3, no app-etapa3-b, no app-etapa3-c, no app-etapa3-d ou num job da etapa 4, uma vez só, e eles rodam só o que o app pula');
+// O app passou de 85 min e foi cortado no teto de 90 três vezes, em 26 e 27/11 (33f611c, #129 e #131):
+// o GastoUITests, a maior suíte dele (25 testes, 20 a 23 min), roda no app-etapa3-b, que levava de 26 a 29 min. Com ele, o
+// app-etapa3-b levou 49,5 min (run 46060006917); numa VM 1,5x mais lenta seriam 74, rente ao teto de 75, que passou a 90.
+assert.deepStrictEqual(suitesInteiras(jobAppEtapa3b, 'only').sort(), ['DetalheDoTopicoUITests', 'GastoUITests'],
+  'o app-etapa3-b roda o detalhe do tópico e o GastoUITests, que saiu do app');
+assert.match(jobAppEtapa3b, /\n    timeout-minutes: 90\n/, 'o app-etapa3-b, com o GastoUITests, tem teto de 90 min');
+assert.match(jobApp, /\n    timeout-minutes: 90\n/, 'o app, sem o GastoUITests, fica no teto de 90 min');
+// A guarda das pilhas preguiçosas (#134), ~16 min em 8 cenas, num job só dela: no app-etapa3-b, com o Gasto, ela levaria o
+// job a 58 a 65 min, e de 88 a 98 numa VM lenta (Lupa, 01/12).
+assert.deepStrictEqual(suitesInteiras(jobAppEtapa3d, 'only'), ['RolagemNaMaiorLetraUITests'],
+  'o app-etapa3-d roda a guarda das pilhas preguiçosas, e só ela');
+assert.match(jobAppEtapa3d, /\n    timeout-minutes: 60\n/, 'o app-etapa3-d, com as 8 cenas (~24 min, ~36 numa VM lenta), tem teto de 60 min');
+// As telas da análise: toda suíte de tela da pasta CusttaUITests/Analise roda num job da etapa 4, e eles só rodam as dela. No
+// nível telas, o app não roda: a suíte da análise que ficasse com ele não rodaria em PR nenhum que só mexe na análise.
+const pastaDaAnalise = join(__dirname, '..', 'app-ios', 'CusttaUITests', 'Analise');
+const suitesDaAnalise = readdirSync(pastaDaAnalise).filter(f => f.endsWith('.swift'))
+  .flatMap(f => [...readFileSync(join(pastaDaAnalise, f), 'utf8').matchAll(/^(?:@MainActor\s+)?final class (\w+): XCTestCase/gm)].map(m => m[1]));
+assert.ok(suitesDaAnalise.length >= 4, `as suítes de tela da análise: ${suitesDaAnalise}`);
+assert.deepStrictEqual([...daEtapa4].sort(), [...suitesDaAnalise].sort(),
+  'cada suíte de CusttaUITests/Analise roda num job da etapa 4 (app-etapa4, laudo-etapa4, laudo-etapa4-b ou auditoria-etapa4), uma vez só, e eles só rodam as dela');
+// Uma suíte vazia passa verde com 0 teste: cada uma tem teste, na classe ou numa extension dela da pasta. Conta só o que o
+// XCTest roda: `func test…()` sem parâmetro, dentro do tipo. Uma função solta na coluna 0, ou com parâmetro, não é teste, e
+// `teste…` é nome natural de função de apoio (Lupa, revisão do #163, menor 2).
+const testesDaSuite = suite => readdirSync(pastaDaAnalise).filter(f => f.endsWith('.swift'))
+  .flatMap(f => readFileSync(join(pastaDaAnalise, f), 'utf8').split(/\n(?=(?:@MainActor\s+)?(?:final class|class|extension|struct|enum|protocol) )/))
+  .filter(bloco => new RegExp(`^(?:@MainActor\\s+)?(?:final class|extension) ${suite}\\b`).test(bloco))
+  .flatMap(bloco => [...bloco.matchAll(/\n[ \t]+(?:@MainActor\s+)?func (test\w*)\(\)/g)].map(m => m[1]));
+for(const suite of suitesDaAnalise)
+  assert.ok(testesDaSuite(suite).length > 0, `a ${suite} roda num job da etapa 4 sem teste nenhum: passaria verde com 0 teste`);
+// O laudo dos Gráficos (etapa 4, marco 2) num job só dele: na fatia 3 do 2a, as cenas de texto e os testes de tela dos
+// Gráficos levavam o app-etapa4 a 45,7 min projetados, acima dos ~45 do spec. Ele nasce com as marcas da faixa do Vale a
+// pena, que saíram do LeituraDaAnaliseUITests.
+assert.deepStrictEqual(suitesInteiras(jobLaudoEtapa4b, 'only'), ['LeituraDosGraficosUITests'], 'o laudo-etapa4-b roda o laudo dos Gráficos, e só ele');
+assert.match(jobLaudoEtapa4b, /\n    timeout-minutes: 60\n/, 'o laudo-etapa4-b tem o teto de 60 min dos jobs da etapa 4');
+assert.ok(existsSync(join(__dirname, '..', 'app-ios', 'CusttaTests', 'Analise')), 'os testes de unidade da análise moram em CusttaTests/Analise (o filtro de portões conta com a pasta)');
+const telas = readdirSync(join(__dirname, '..', 'app-ios', 'CusttaUITests'), { recursive: true }).filter(f => f.endsWith('.swift'))
   .map(f => readFileSync(join(__dirname, '..', 'app-ios', 'CusttaUITests', f), 'utf8')).join('\n');
 for(const suite of puladasNoApp)
   assert.match(telas, new RegExp(`\\bclass ${suite}\\b`), `o app-ios.yml divide ${suite}, que não existe no CusttaUITests`);
-// O resultado sobe também quando o job é cancelado: o run 39710458060 foi cortado no teto e ficou sem xcresult.
-for(const [nome, job, resultado] of [['app', jobApp, 'testes'], ['app-etapa3', jobAppEtapa3, 'testes-etapa3'], ['app-etapa3-b', jobAppEtapa3b, 'testes-etapa3-b'],
-  ['app-etapa3-c', jobAppEtapa3c, 'testes-etapa3-c']])
+// O resultado sobe também quando o job é cancelado: o run 39710458060 foi cortado no teto e ficou sem xcresult. Os laudos e
+// as auditorias também: no run 45863923045, o auditoria foi cortado aos 62 min e o xcresult dele não subiu. O app-etapa3-b,
+// que repete o teste que cai, também sobe o dele quando um teste repetiu, e o auditoria, quando um teste foi refeito no fim
+// do job (abaixo, com a repetição e com os refeitos).
+for(const [nome, job, resultado] of [['app', jobApp, 'testes'], ['app-etapa3', jobAppEtapa3, 'testes-etapa3'],
+  ['app-etapa3-c', jobAppEtapa3c, 'testes-etapa3-c'], ['app-etapa3-d', jobAppEtapa3d, 'testes-etapa3-d'], ['app-etapa4', jobAppEtapa4, 'testes-etapa4'], ['unidade', jobUnidade, 'unidade'],
+  ['laudo', jobLaudo, 'laudo'], ['laudo-parte3', jobParte3, 'laudo-parte3'], ['laudo-etapa3', jobEtapa3, 'laudo-etapa3'],
+  ['laudo-etapa3-b', jobEtapa3b, 'laudo-etapa3-b'], ['laudo-etapa4', jobLaudoEtapa4, 'laudo-etapa4'], ['laudo-etapa4-b', jobLaudoEtapa4b, 'laudo-etapa4-b'],
+  ['auditoria-etapa4', jobAuditoriaEtapa4, 'auditoria-etapa4']])
   assert.match(job, new RegExp(`-resultBundlePath "\\$RUNNER_TEMP/${resultado}\\.xcresult"[\\s\\S]*\\n\\s+if: failure\\(\\) \\|\\| cancelled\\(\\)\\n[\\s\\S]*path: \\$\\{\\{ runner\\.temp \\}\\}/${resultado}\\.xcresult`),
     `o job ${nome} guarda o próprio resultado quando reprova e quando é cortado no teto`);
-assert.ok(!/\n    (?:needs|if):/.test(jobApp + jobAppEtapa3 + jobAppEtapa3b + jobAppEtapa3c + jobLaudo + jobParte3 + jobEtapa3 + jobEtapa3b + jobAuditoria), 'o app, o app-etapa3, o app-etapa3-b, o app-etapa3-c, os laudos e o auditoria rodam em todo PR e em paralelo: nenhum tem if nem espera outro job');
-assert.ok(!/continue-on-error/.test(jobApp + jobAppEtapa3 + jobAppEtapa3b + jobAppEtapa3c + jobLaudo + jobParte3 + jobEtapa3 + jobEtapa3b + jobAuditoria), 'o app, o app-etapa3, o app-etapa3-b, o app-etapa3-c, os laudos e o auditoria são portão: nenhum passa com falha (continue-on-error)');
-for(const job of ['nucleo', 'app', 'app-etapa3', 'app-etapa3-b', 'app-etapa3-c', 'laudo', 'laudo-parte3', 'laudo-etapa3', 'laudo-etapa3-b', 'auditoria'])
+/* Portões por superfície (spec da etapa 4): o job portoes escolhe o nível pelo diff do PR, e cada job diz em que nível roda.
+   Um job novo sem nível reprova aqui: a tabela é a lista inteira dos jobs do app-ios.yml. Só o `if` exato de cada nível
+   passa; o de quem roda no nível tudo é escrito pela negativa, para o job rodar na dúvida (o portoes falhou ou não disse
+   nada) e só ser pulado quando o filtro disse nucleo ou telas. */
+const SE = {
+  tudo: "${{ !cancelled() && needs.portoes.outputs.nivel != 'nucleo' && needs.portoes.outputs.nivel != 'telas' }}",
+  telasETudo: "${{ !cancelled() && needs.portoes.outputs.nivel != 'nucleo' }}",
+  nucleoETelas: "${{ !cancelled() && (needs.portoes.outputs.nivel == 'nucleo' || needs.portoes.outputs.nivel == 'telas') }}",
+};
+const NIVEL_DOS_JOBS = {
+  portoes: null, nucleo: null,
+  app: 'tudo', 'app-etapa3': 'tudo', 'app-etapa3-b': 'tudo', 'app-etapa3-c': 'tudo', 'app-etapa3-d': 'tudo',
+  laudo: 'tudo', 'laudo-parte3': 'tudo', 'laudo-etapa3': 'tudo', 'laudo-etapa3-b': 'tudo', auditoria: 'tudo',
+  unidade: 'nucleoETelas',
+  'app-etapa4': 'telasETudo', 'laudo-etapa4': 'telasETudo', 'laudo-etapa4-b': 'telasETudo', 'auditoria-etapa4': 'telasETudo',
+};
+const jobsDoAppIos = [...appIosSemComentario.slice(appIosSemComentario.indexOf('\njobs:\n')).matchAll(/\n  ([\w-]+):\n/g)].map(m => m[1]);
+assert.deepStrictEqual(jobsDoAppIos.sort(), Object.keys(NIVEL_DOS_JOBS).sort(), 'todo job do app-ios.yml tem nível na tabela dos portões, e a tabela não tem job que não existe');
+for(const [nome, nivel] of Object.entries(NIVEL_DOS_JOBS)){
+  const job = jobAppIos(nome);
+  const condicoes = [...job.matchAll(/\n    (needs|if): (.*)/g)].map(m => `${m[1]}: ${m[2]}`);
+  assert.deepStrictEqual(condicoes, nivel ? ['needs: portoes', `if: ${SE[nivel]}`] : [],
+    nivel ? `o job ${nome} roda no nível ${nivel}: needs: portoes e o if exato desse nível` : `o job ${nome} roda em todo nível, sem needs nem if`);
+  assert.ok(!/continue-on-error/.test(job), `o job ${nome} é portão: nenhum passa com erro`);
+}
+// O portoes roda no Ubuntu (não ocupa vaga de macOS), lê o diff do commit de merge do PR e entrega o nível.
+assert.match(jobPortoes, /\n    runs-on: ubuntu-latest\n/, 'o portoes roda no Ubuntu');
+assert.match(jobPortoes, /\n    outputs:\n      nivel: \$\{\{ steps\.nivel\.outputs\.nivel \}\}\n/, 'o portoes entrega o nível aos outros jobs');
+assert.match(jobPortoes, /fetch-depth: 2\n/, 'o portoes precisa do 1º pai do merge do PR (HEAD^1) para o diff');
+assert.match(jobPortoes, /\n        id: nivel\n        env:\n          EVENTO: \$\{\{ github\.event_name \}\}\n          NIVEL: \$\{\{ inputs\.nivel \}\}\n/, 'o evento e o nível pedido entram por env:');
+assert.match(jobPortoes, /if \[ "\$EVENTO" = pull_request \]; then\n\s+node scripts\/portoes-app-ios\.mjs\n\s+else\n\s+node scripts\/portoes-app-ios\.mjs --nivel "\$NIVEL"\n\s+fi\n/,
+  'no PR, o nível sai do diff; no botão, do nível pedido');
+assert.ok(existsSync(join(__dirname, '..', 'scripts', 'portoes-app-ios.mjs')), 'falta o script dos portões');
+assert.match(appIos, /\n      nivel:\n(?:.*\n)*?        type: choice\n        default: tudo\n        options:\n          - tudo\n          - telas\n          - nucleo\n/, 'no botão, o nível é escolhido, e o padrão é tudo');
+// O unidade faz, nos níveis sem o app, o que o app faz além dos testes de tela: a Release sem assinatura e a unidade.
+assert.match(jobUnidade, /-configuration Release[\s\S]*CODE_SIGNING_ALLOWED=NO[\s\S]*-only-testing:CusttaTests \\\n/, 'o unidade compila a Release sem assinatura e roda os testes de unidade');
+assert.ok(!/CusttaUITests/.test(jobUnidade), 'o unidade não roda teste de tela');
+for(const job of Object.keys(NIVEL_DOS_JOBS))
   assert.match(jobAppIos(job), /\n    timeout-minutes: \d+\n/, `o job ${job} do app nativo precisa de timeout-minutes (sem ele, um job travado só cai em 6 h)`);
 // O resultado de cada job sobe com um nome só dele: no mesmo run o upload-artifact não aceita o mesmo nome duas vezes, e dois
 // jobs reprovados juntos perderiam um dos resultados.
 const artefatos = [...appIosSemComentario.matchAll(/uses: actions\/upload-artifact@[^\n]*\n\s+with:\n\s+name: (\S+)\n/g)].map(m => m[1]);
 assert.ok(artefatos.length >= 7, `os resultados que sobem: ${artefatos.length}`);
 assert.equal(new Set(artefatos).size, artefatos.length, `cada job sobe o resultado com um nome só dele: ${artefatos}`);
+/* A repetição do teste que cai (decisão do Giovani, 02/12/2026): só no app-etapa3-b, uma vez (-test-iterations 2), no mesmo
+   runner (sem -test-repetition-relaunch-enabled: a espera da 1ª abertura atrasada do Abrir.swift mora no processo do runner)
+   e só na linha de comando. Um verde com repetição diz "Passed, 0 failed" no resumo do xcresult: o passo dos repetidos
+   (scripts/testes-repetidos.mjs) lê o log e o xcresult, avisa, fica vermelho com trava do app ou 2+ repetidos e faz o
+   xcresult subir também no verde. Com tee no meio, só o pipefail deixa a queda do xcodebuild reprovar o passo. */
+const flagsDeRepeticao = /-retry-tests-on-failure|-test-iterations|-run-tests-until-failure|-test-repetition-relaunch-enabled/;
+assert.deepStrictEqual(jobsDoAppIos.filter(nome => flagsDeRepeticao.test(jobAppIos(nome))), ['app-etapa3-b'], 'só o app-etapa3-b repete o teste que cai');
+assert.match(jobAppEtapa3b, /\n            -resultBundlePath "\$RUNNER_TEMP\/testes-etapa3-b\.xcresult" \\\n            -retry-tests-on-failure \\\n            -test-iterations 2 \\\n/,
+  'o app-etapa3-b repete o teste que cai uma vez só: -retry-tests-on-failure com -test-iterations 2');
+for(const flag of ['-test-repetition-relaunch-enabled', '-run-tests-until-failure'])
+  assert.ok(!jobAppEtapa3b.includes(flag), `o app-etapa3-b não usa ${flag}: a repetição roda no mesmo runner e só quando o teste cai`);
+assert.equal((jobAppEtapa3b.match(/-test-iterations/g) || []).length, 1, 'uma linha de -test-iterations no app-etapa3-b');
+assert.match(jobAppEtapa3b, /\n        run: \|\n          set -o pipefail\n[\s\S]*?\n            CODE_SIGNING_ALLOWED=NO 2>&1 \| tee "\$RUNNER_TEMP\/testes-etapa3-b\.log"\n/,
+  'o log do xcodebuild test vai também para o arquivo que o passo dos repetidos lê, com o pipefail ligado antes');
+assert.match(jobAppEtapa3b, /\n      - name: Testes repetidos \(parte b\)\n        id: repetidos\n        if: \$\{\{ !cancelled\(\) \}\}\n        run: node scripts\/testes-repetidos\.mjs "\$RUNNER_TEMP\/testes-etapa3-b\.log" "\$RUNNER_TEMP\/testes-etapa3-b\.xcresult"\n/,
+  'o passo dos repetidos roda depois dos testes, também quando eles reprovam, com o log e o xcresult do job');
+assert.ok(jobAppEtapa3b.indexOf('tee "$RUNNER_TEMP/testes-etapa3-b.log"') < jobAppEtapa3b.indexOf('id: repetidos')
+  && jobAppEtapa3b.indexOf('id: repetidos') < jobAppEtapa3b.indexOf('uses: actions/upload-artifact'), 'testes, repetidos e upload, nessa ordem');
+assert.match(jobAppEtapa3b, /\n        if: failure\(\) \|\| cancelled\(\) \|\| steps\.repetidos\.outputs\.repetiu == 'true'\n        uses: actions\/upload-artifact@[^\n]*\n        with:\n          name: testes-etapa3-b-app-ios\n          path: \$\{\{ runner\.temp \}\}\/testes-etapa3-b\.xcresult\n/,
+  'o app-etapa3-b guarda o resultado quando reprova, quando um teste repetiu e quando é cortado no teto');
+assert.ok(existsSync(join(__dirname, '..', 'scripts', 'testes-repetidos.mjs')), 'falta o script dos testes repetidos');
+// No scheme ou num test plan, a repetição valeria também no Mac, e um RED de mutação que cai uma vez só viraria verde.
+const pastaDosSchemes = join(__dirname, '..', 'app-ios', 'Custta.xcodeproj', 'xcshareddata', 'xcschemes');
+const schemes = readdirSync(pastaDosSchemes).filter(f => f.endsWith('.xcscheme'));
+assert.ok(schemes.includes('Custta.xcscheme'), `os schemes do app nativo: ${schemes}`);
+for(const nome of schemes){
+  const xmlDoScheme = readFileSync(join(pastaDosSchemes, nome), 'utf8');
+  assert.ok(!/repetition|retry|iterations/i.test(xmlDoScheme), `${nome}: a repetição do teste que cai mora só na linha de comando do app-etapa3-b`);
+  assert.ok(!/TestPlanReference/.test(xmlDoScheme), `${nome}: um test plan novo pede esta guarda da repetição estendida a ele`);
+}
+/* Os testes refeitos no fim do job auditoria (decisão do Giovani, 04/12/2026): o -56 do começo frio derrubou o job 3 vezes em
+   2 dias (#130 t1, #130 t2 e #152 t2), e a repetição do app-etapa3-b roda logo depois da queda, na mesma janela. Quando o
+   xcodebuild cai com teste caído, um 2º xcodebuild, no mesmo passo e com as mesmas opções, roda de novo só os que caíram,
+   lidos do xcresult (scripts/testes-refeitos.mjs, que falha fechado). Num passo só, e não num passo com continue-on-error: o
+   job é portão, e nenhum passo passa com erro. O passo roda com xcodebuild falso em tests/testes-refeitos.test.mjs. */
+const passoDasAuditorias = (jobAuditoria.match(/\n      - name: [^\n]*\n        id: testes\n[\s\S]*?(?=\n      - |$)/) || [''])[0];
+assert.match(passoDasAuditorias, /\n        id: testes\n        env:\n          TEST_RUNNER_CUSTTA_VARREDURA: curta\n        run: \|\n          set -o pipefail\n          PRIMEIRA=passou\n          SEGUNDA=passou\n          DESTINO=/,
+  'o passo das auditorias liga o pipefail e começa com as duas rodadas em passou');
+const rodadasDasAuditorias = [...passoDasAuditorias.matchAll(/\n          xcodebuild test \\\n((?: {12}.*\n)+)/g)].map(m => m[1]);
+assert.equal(rodadasDasAuditorias.length, 2, 'o passo das auditorias tem duas rodadas: o job inteiro e os testes que caíram');
+const [rodada1, rodada2] = rodadasDasAuditorias;
+assert.match(rodada1, /\n            CODE_SIGNING_ALLOWED=NO 2>&1 \| tee "\$RUNNER_TEMP\/auditoria\.log" \|\| PRIMEIRA=caiu\n$/,
+  'a 1ª rodada grava o log que o script lê, e a queda dela marca PRIMEIRA=caiu sem parar o passo');
+assert.match(rodada2, /\n            "\$\{REFAZER\[@\]\}" \\\n            CODE_SIGNING_ALLOWED=NO 2>&1 \| tee "\$RUNNER_TEMP\/auditoria-refeita\.log" \|\| SEGUNDA=caiu\n$/,
+  'a 2ª rodada roda a lista dos que caíram, grava o log dela e marca SEGUNDA=caiu sem parar o passo');
+const opcoesDaRodada = rodada => rodada.split('\n').filter(l => l && !/-resultBundlePath|-(?:only|skip)-testing:|REFAZER|CODE_SIGNING_ALLOWED/.test(l));
+assert.ok(opcoesDaRodada(rodada1).length >= 7, `as opções da 1ª rodada: ${opcoesDaRodada(rodada1)}`);
+assert.deepStrictEqual(opcoesDaRodada(rodada2), opcoesDaRodada(rodada1), 'a 2ª rodada tem as mesmas opções da 1ª, menos o xcresult e os testes');
+assert.match(rodada1, /\n            -resultBundlePath "\$RUNNER_TEMP\/auditoria\.xcresult" \\\n/);
+assert.match(rodada2, /\n            -resultBundlePath "\$RUNNER_TEMP\/auditoria-refeita\.xcresult" \\\n/, 'a 2ª rodada grava noutro xcresult: o xcodebuild não grava por cima');
+assert.ok(!/-(?:only|skip)-testing:/.test(rodada2), 'a 2ª rodada roda só a lista dos que caíram');
+// Entre as rodadas, o script decide em todo job (o log contra o xcresult) e só deixa a 2ª rodar com a lista dos que caíram;
+// depois dela, confere a 2ª, e o código dele é o do passo.
+assert.match(passoDasAuditorias, /\|\| PRIMEIRA=caiu\n          node scripts\/testes-refeitos\.mjs caidos "\$PRIMEIRA" "\$RUNNER_TEMP\/auditoria\.log" "\$RUNNER_TEMP\/auditoria\.xcresult" \\\n            "\$RUNNER_TEMP\/refazer\.txt"\n          if \[ "\$PRIMEIRA" = passou \]; then exit 0; fi\n          read -r -a REFAZER < "\$RUNNER_TEMP\/refazer\.txt"\n          xcodebuild test \\\n/,
+  'depois da 1ª rodada: quem caiu, em todo job, a saída no verde e a lista lida antes da 2ª');
+assert.match(passoDasAuditorias, /\|\| SEGUNDA=caiu\n          node scripts\/testes-refeitos\.mjs conferir "\$SEGUNDA" "\$RUNNER_TEMP\/auditoria\.log" "\$RUNNER_TEMP\/auditoria\.xcresult" \\\n            "\$RUNNER_TEMP\/auditoria-refeita\.log" "\$RUNNER_TEMP\/auditoria-refeita\.xcresult"\n$/,
+  'o conferir é o último comando do passo: o código dele é o do passo');
+assert.match(jobAuditoria, /\n        if: failure\(\) \|\| cancelled\(\) \|\| steps\.testes\.outputs\.refez == 'true'\n        uses: actions\/upload-artifact@[^\n]*\n        with:\n          name: auditoria-app-ios\n          path: \$\{\{ runner\.temp \}\}\/auditoria\.xcresult\n/,
+  'o xcresult da 1ª rodada sobe quando o job reprova, quando um teste foi refeito e quando o job é cortado no teto');
+assert.match(jobAuditoria, /\n        if: always\(\) && steps\.testes\.outputs\.refez == 'true'\n        uses: actions\/upload-artifact@[^\n]*\n        with:\n          name: auditoria-refeita-app-ios\n          path: \$\{\{ runner\.temp \}\}\/auditoria-refeita\.xcresult\n/,
+  'o xcresult da 2ª rodada sobe num artefato à parte sempre que ela roda: o da 1ª fica como era');
+assert.match(jobAuditoria, /\n    timeout-minutes: 90\n/, 'o auditoria tem teto de 90 min: no #152 t2 ele levou 70 dos 75, sem os refeitos');
+assert.deepStrictEqual(jobsDoAppIos.filter(nome => jobAppIos(nome).includes('testes-refeitos.mjs')), ['auditoria'], 'só o auditoria refaz no fim os testes que caem');
+assert.ok(existsSync(join(__dirname, '..', 'scripts', 'testes-refeitos.mjs')), 'falta o script dos testes refeitos');
 const appIosTf = readFileSync(join(dir, 'app-ios-testflight.yml'), 'utf8');
 const appIosTfSemComentario = appIosTf.split('\n').filter(l => !/^\s*#/.test(l)).join('\n');
 assert.match(appIosTf, /runs-on:\s*macos-26/);
@@ -336,3 +495,16 @@ assert.match(appIosTf, /TEAM"\s*!=\s*"\$APPLE_TEAM_ID"/, 'perfil precisa compara
 assert.match(appIosTf, /ExpirationDate[\s\S]*-lt 30/, 'sem o aviso de perfil vencendo em menos de 30 dias');
 
 console.log('ok - Actions com SHA imutável e permissão mínima; build iOS sem assinatura e sob demanda; envio ao TestFlight assinado e sob demanda');
+// O simulador liga no começo de cada job que testa nele, junto da compilação, e o passo dos testes espera o boot acabar antes
+// do xcodebuild test. Ligado dentro do xcodebuild test, depois da compilação, o simulador recém-ligado instalava em 37 s e
+// abria o runner em 70 s, e o xcodebuild segurou a 1ª abertura do app por 75 s, além do prazo de 60 s do XCTest (runs
+// 45409820911, 45892167230 e 46038573604; no 46016899019, a 2ª abertura ficou 113 s sem processo).
+const comSimulador = jobsDoAppIos.filter(nome => jobAppIos(nome).includes('DESTINO="$(node scripts/simulador-ios.mjs)"'));
+assert.equal(comSimulador.length, 15, `os jobs que testam no simulador: ${comSimulador}`);
+for(const nome of comSimulador){
+  const job = jobAppIos(nome);
+  const ligar = job.indexOf('\n        run: node scripts/simulador-ios.mjs --ligar\n');
+  assert.ok(ligar > 0 && ligar < job.indexOf('xcodebuild'), `o ${nome} liga o simulador antes do primeiro xcodebuild, junto da compilação`);
+  assert.match(job, /DESTINO="\$\(node scripts\/simulador-ios\.mjs\)"\n\s+echo "Simulador: \$DESTINO"\n\s+node scripts\/simulador-ios\.mjs --esperar\n\s+xcodebuild test /,
+    `o ${nome} espera o boot do simulador acabar antes do xcodebuild test`);
+}

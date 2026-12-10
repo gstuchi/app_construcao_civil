@@ -13,13 +13,68 @@ final class GastoUITests: XCTestCase {
         return app
     }
 
-    /// + → o valor no teclado → "Avançar".
+    /// + → o valor no teclado, conferido no visor → "Avançar", conferido na linha do valor. Na VM o toque chega até 17 s
+    /// atrasado, e as esperas depois do + e do "Avançar" são de 30 s, sem repetir esses toques: um + repetido cairia na folha.
+    /// Elas não conferem antes na hora: a 1ª olhada do waitForExistence, ~1 s depois, deixa a folha acabar de trocar de passo.
+    /// Com a conferência na hora, o × do testFecharDepoisDoValorPerguntaAntes foi tocado no meio da troca e achou dois.
     private func lancarValor(_ app: XCUIApplication, _ teclas: String) {
         app.buttons["botaoMais"].tap()
-        XCTAssertTrue(app.elemento("visorDoValor").waitForExistence(timeout: 5))
-        for t in teclas { app.buttons["tecla-\(t)"].tap() }
+        let visor = app.elemento("visorDoValor"), topico = app.elemento("linhaTopico")
+        XCTAssertTrue(visor.waitForExistence(timeout: 30))
+        digitarValor(app, teclas)
         app.buttons["confirmarValor"].tap()
-        XCTAssertTrue(app.elemento("linhaTopico").waitForExistence(timeout: 5))
+        XCTAssertTrue(topico.waitForExistence(timeout: 30))
+        conferirLinhaDoValor(app, teclas)
+    }
+
+    /// Apaga o visor e digita as teclas (só dígitos) até o visor ter os dígitos delas; sem isso, apaga e digita de novo, até
+    /// 3 vezes. Na CI do iOS 26, uma tecla se perdeu no backboardd do simulador sem erro do XCTest (o toque 321 do job no run
+    /// 46689461310: "unknown digitizer", toque cancelado), e o gasto saiu com R$ 10,00 em vez de R$ 100,00: o teste do
+    /// repetido caiu longe dali, no aviso que não veio (#141). Na VM lenta o toque também chega atrasado (até 17 s): o visor
+    /// errado espera 30 s antes de apagar. O apagar no zero não faz nada, e ele vai com folga (os dígitos e mais 2), com o zero
+    /// conferido depois. A espera e cada repetição vão para o log, a repetição com um print da tela. Sem o valor certo, o
+    /// teste para aqui: seguir com outro valor só derruba o teste longe da causa.
+    private func digitarValor(_ app: XCUIApplication, _ teclas: String) {
+        let visor = app.elemento("visorDoValor"), alvo = Int(teclas)
+        let zerou = NSPredicate { _, _ in self.digitos(visor) == 0 }, certo = NSPredicate { _, _ in self.digitos(visor) == alvo }
+        for vez in 1...3 {
+            if vez > 1 {
+                let tentativa = "valor | \(vez)ª tentativa: o visor dizia \(visor.value as? String ?? "nada"), e não os dígitos \(teclas)"
+                let foto = XCTAttachment(screenshot: app.screenshot())
+                foto.name = tentativa
+                foto.lifetime = .keepAlways
+                XCTContext.runActivity(named: tentativa) { $0.add(foto) }
+                print(tentativa)
+            }
+            if let antes = digitos(visor), antes != 0 {
+                for _ in 0..<(String(antes).count + 2) { app.buttons["tecla-del"].tap() }
+                guard digitos(visor) == 0 || esperar(zerou) else { continue }
+            }
+            for t in teclas { app.buttons["tecla-\(t)"].tap() }
+            // Confere na hora antes de esperar: a espera só olha a 1ª vez ~1 s depois.
+            if digitos(visor) == alvo { return }
+            print("valor | o visor diz \(visor.value as? String ?? "nada"), e não os dígitos \(teclas): espera um toque atrasado")
+            if esperar(certo) { return }
+        }
+        continueAfterFailure = false
+        XCTFail("o visor diz \(visor.value as? String ?? "nada"), e não os dígitos \(teclas), depois de 3 tentativas")
+    }
+
+    /// Depois do "Avançar" ou do "Pronto", a linha do valor tem os dígitos das teclas. Fecha a janela entre a última leitura
+    /// do visor e o toque: um toque atrasado que entrasse ali gravaria outro valor.
+    private func conferirLinhaDoValor(_ app: XCUIApplication, _ teclas: String) {
+        let linha = app.elemento("linhaValor"), alvo = Int(teclas)
+        if digitos(linha) == alvo || esperar(NSPredicate { _, _ in self.digitos(linha) == alvo }) { return }
+        continueAfterFailure = false
+        XCTFail("a linha do valor diz \(linha.value as? String ?? "nada"), e não os dígitos \(teclas)")
+    }
+
+    /// Os dígitos do valor ("R$ 1.380,00" e "R$\u{a0}1.380,00" dão 138000), comparados aos das teclas: sem copiar a
+    /// formatação do app, que os testes de tela não importam.
+    private func digitos(_ elemento: XCUIElement) -> Int? { Int((elemento.value as? String ?? "").filter(\.isNumber)) }
+
+    private func esperar(_ condicao: NSPredicate) -> Bool {
+        XCTWaiter().wait(for: [XCTNSPredicateExpectation(predicate: condicao, object: nil)], timeout: 30) == .completed
     }
 
     private func escrever(_ app: XCUIApplication, _ texto: String, apagando: Int = 0) {
@@ -94,10 +149,10 @@ final class GastoUITests: XCTestCase {
         XCTAssertTrue(app.elemento("linhaValor").waitForExistence(timeout: 5))
         app.elemento("linhaValor").tap()
         XCTAssertTrue(app.elemento("visorDoValor").waitForExistence(timeout: 5))
-        for _ in 0..<8 { app.buttons["tecla-del"].tap() }
-        for t in "12345" { app.buttons["tecla-\(t)"].tap() }
+        digitarValor(app, "12345")
         app.buttons["confirmarValor"].tap()
         XCTAssertTrue(app.buttons["salvarGasto"].waitForExistence(timeout: 5))
+        conferirLinhaDoValor(app, "12345")
         let avisos = AvisosDaPonte()
         app.buttons["salvarGasto"].tap()
         XCTAssertTrue(app.elemento("linhaTopico").waitForNonExistence(timeout: 5), "a folha desce")
@@ -179,9 +234,9 @@ final class GastoUITests: XCTestCase {
         app.elemento("linhaValor").tap()
         XCTAssertTrue(app.elemento("visorDoValor").waitForExistence(timeout: 5))
         XCTAssertEqual(app.buttons["confirmarValor"].label, "Pronto")
-        for _ in 0..<6 { app.buttons["tecla-del"].tap() }
-        for t in "12345" { app.buttons["tecla-\(t)"].tap() }
+        digitarValor(app, "12345")
         app.buttons["confirmarValor"].tap()
+        conferirLinhaDoValor(app, "12345")
         XCTAssertEqual(app.elemento("linhaValor").value as? String, "R$\u{a0}123,45", "o valor novo volta aos detalhes")
         app.buttons["salvarGasto"].tap()
         XCTAssertTrue(app.elemento("linhaTopico").waitForNonExistence(timeout: 5))
@@ -233,10 +288,7 @@ final class GastoUITests: XCTestCase {
         let app = abrirObra()
         let linha = app.elemento("gasto-g027")
         app.rolarAte(linha)
-        linha.swipeLeft()
-        let apagar = app.buttons["apagar-g027"]
-        XCTAssertTrue(apagar.waitForExistence(timeout: 3), "arrastar para a esquerda mostra Apagar")
-        apagar.tap()
+        app.arrastarParaApagar(linha, "g027").tap()
         let alerta = app.alerts["Apagar este gasto?"]
         XCTAssertTrue(alerta.waitForExistence(timeout: 3))
         XCTAssertTrue(alerta.staticTexts["Cimento CP-II, 120 sacos · R$\u{a0}4.980,00. Não dá para desfazer."].exists)
@@ -249,8 +301,7 @@ final class GastoUITests: XCTestCase {
         let app = abrirObra()
         let linha = app.elemento("gasto-g027")
         app.rolarAte(linha)
-        linha.swipeLeft()
-        app.buttons["apagar-g027"].tap()
+        app.arrastarParaApagar(linha, "g027").tap()
         app.alerts["Apagar este gasto?"].buttons["Cancelar"].tap()
         XCTAssertTrue(app.buttons["apagar-g027"].waitForNonExistence(timeout: 3), "cancelar fecha a linha")
         XCTAssertTrue(app.elemento("gasto-g027").exists)
@@ -261,8 +312,7 @@ final class GastoUITests: XCTestCase {
         let app = abrirObra()
         let linha = app.elemento("gasto-g027")
         app.rolarAte(linha)
-        linha.swipeLeft()
-        XCTAssertTrue(app.buttons["apagar-g027"].waitForExistence(timeout: 3))
+        app.arrastarParaApagar(linha, "g027")
         let outra = app.elemento("gasto-g026")
         outra.tap()
         XCTAssertTrue(app.buttons["apagar-g027"].waitForNonExistence(timeout: 3), "o toque fecha a linha aberta")
@@ -275,8 +325,7 @@ final class GastoUITests: XCTestCase {
         let app = abrirObra()
         let linha = app.elemento("gasto-g031")
         app.rolarAte(linha)
-        linha.swipeLeft()
-        app.buttons["apagar-g031"].tap()
+        app.arrastarParaApagar(linha, "g031").tap()
         let alerta = app.alerts["Porcelanato 60×60 (4/10)"]
         XCTAssertTrue(alerta.waitForExistence(timeout: 3))
         XCTAssertTrue(alerta.buttons["Apagar só esta parcela"].exists)
@@ -289,8 +338,7 @@ final class GastoUITests: XCTestCase {
         let app = abrirObra()
         let linha = app.elemento("gasto-g031")
         app.rolarAte(linha)
-        linha.swipeLeft()
-        app.buttons["apagar-g031"].tap()
+        app.arrastarParaApagar(linha, "g031").tap()
         let alerta = app.alerts["Porcelanato 60×60 (4/10)"]
         XCTAssertTrue(alerta.waitForExistence(timeout: 3))
         alerta.buttons["Apagar só esta parcela"].tap()

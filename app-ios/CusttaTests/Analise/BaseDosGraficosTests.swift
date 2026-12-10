@@ -234,6 +234,31 @@ struct BaseDosGraficosTests {
         #expect(cantos.allSatisfy { $0[3] < 40 }, "cantos de cima da placa: \(cantos)")
     }
 
+    /// Os valores do eixo Y: de cima para baixo, os da escala, do maior para o menor. Cada um sai inteiro, com a tinta da
+    /// largura do texto medido sozinho na mesma letra (folga de 3 pt), e acaba de 4 a 7 pt antes da placa: o texto vai até a
+    /// calha menos 10 (`text-anchor="end"`, parte1.js:136). O maior começa na borda do gráfico, que é a interna do bloco: a
+    /// calha é o maior valor mais 10 (parte1.js:125-127). Fora da árvore de acessibilidade, um valor cortado ou trocado de
+    /// linha não chegaria à auditoria.
+    @Test(arguments: [DynamicTypeSize.large, .xxxLarge])
+    func valoresInteirosNaOrdem(_ letra: DynamicTypeSize) throws {
+        let escala = escalaDosGraficos(98_000, letra: letra)
+        let p = try pixels(base(letra, largura: 334))
+        let (placa, fimDaPlaca) = try bordasDaPlaca(p)
+        let linhas = faixasDeTinta(p, colunas: 0..<placa, linhas: 0..<fimDaPlaca)
+        try #require(linhas.count == escala.rotulos.count, "\(linhas)")
+        for (faixa, texto) in zip(linhas, escala.rotulos.reversed()) {
+            let tinta = gruposDeTinta(p, colunas: 0..<placa, linhas: faixa.lowerBound..<(faixa.upperBound + 1))
+            let s = try pixels(Text(texto).font(.footnote.monospacedDigit()).dynamicTypeSize(letra).fixedSize())
+            let g = gruposDeTinta(s, colunas: 0..<s.w, linhas: 0..<s.h)
+            let inteiro = (g.last?.upperBound ?? 0) - (g.first?.lowerBound ?? 0) + 1
+            let (comeco, fim) = (tinta.first?.lowerBound ?? -1, tinta.last?.upperBound ?? -1)
+            #expect(abs(fim - comeco + 1 - inteiro) <= 3, "\(texto): tinta de \(comeco) a \(fim), o texto inteiro tem \(inteiro)")
+            #expect(((placa - 7)...(placa - 4)).contains(fim), "\(texto) acaba em \(fim), e a placa começa em \(placa)")
+        }
+        let comeco = try #require(gruposDeTinta(p, colunas: 0..<placa, linhas: 0..<fimDaPlaca).first?.lowerBound)
+        #expect(comeco <= 2, "o maior valor começa em \(comeco), e não na borda do gráfico")
+    }
+
     /// Os meses crescem com a letra e param no xxxLarge, em 19 pt: a tinta deles no xxxLarge tem 1,3 vez ou mais a altura da
     /// letra padrão (19 / 13 dá 1,46), e na AX5 a mesma do xxxLarge. Fora da árvore de acessibilidade, uma letra fixa não
     /// chegaria à auditoria (o `.dynamicType`).

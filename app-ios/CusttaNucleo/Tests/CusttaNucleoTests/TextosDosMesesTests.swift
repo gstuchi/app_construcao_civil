@@ -87,7 +87,7 @@ struct TextosDosMesesTests {
 
     /// Uma série de barras, com a marca nos meses a vencer; a média e o maior são os de embaixo do gráfico.
     @Test func descritorDoGastoPorMesComMediaEMaior() {
-        let escala = escalaRedonda(50_000, divisoes: 4)
+        let escala = escalaRedonda(50_000, divisoes: 2)
         let resumo = ResumoDosMeses(media: 26_635.13, maior: mensal[2], meses: 3)
         let dados = descritorDoGastoPorMes(mensal, resumo: resumo, referencia: "2026-12", vendida: false, escala: escala)
         #expect(dados == DadosDoDescritor(
@@ -114,7 +114,7 @@ struct TextosDosMesesTests {
 
     /// Duas linhas, o gasto e o corrigido, sem marca; o resumo diz o último ponto.
     @Test func descritorDaEvolucaoComAsDuasLinhas() {
-        let escala = escalaRedonda(812_345.67, divisoes: 4)
+        let escala = escalaRedonda(812_345.67, divisoes: 2)
         #expect(descritorDaEvolucao(evolucao, vendida: false, escala: escala) == DadosDoDescritor(
             titulo: "Evolução da obra",
             resumo: "Evolução da obra, de agosto de 2026 a outubro de 2026, até hoje: gasto R$\u{00A0}777.000,00; no banco já "

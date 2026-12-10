@@ -74,6 +74,8 @@ struct TextosDosMesesTests {
         #expect(leituraDaEvolucao([evolucao[0]], indice: 0, vendida: false).rotulo == "agosto de 2026 · até hoje")
         // O índice velho (a série encurtou com um dado novo) lê o último mês, sem derrubar o app.
         #expect(leituraDaEvolucao(evolucao, indice: 7, vendida: false).rotulo == "outubro de 2026 · até hoje")
+        // Abaixo de 0, o 1º mês.
+        #expect(leituraDaEvolucao(evolucao, indice: -1, vendida: false).rotulo == "agosto de 2026")
     }
 
     @Test func passoDoAjustavelTrocaUmMesEParaNasPontas() {

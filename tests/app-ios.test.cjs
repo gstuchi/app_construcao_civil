@@ -1136,6 +1136,20 @@ test('Gráficos de mês: o arrasto para o fundo, e cada mês novo vibra', () => 
                'a vibração de seleção a cada mês novo');
 });
 
+test('gasto por mês: o dedo compara com a escolha lida na hora, sem depender do arrasto na VM', () => {
+  // Durante o arrasto, o pan do UIKit segue com a closure de quando ele começou (GestoNosMeses.swift). O `escolher` do bloco
+  // compara o mês sob o dedo com o mês aceso da escolha lida do binding na hora da chamada, e não com o `aceso` do `body`
+  // nem com uma cópia da escolha: senão, o arrasto que termina no mês que estava aceso deixa aceso o vizinho (o conserto do
+  // 4b). O teste de tela desse arrasto passa sem provar nada quando o arrasto se perde na VM do iOS 26; esta guarda não
+  // depende dela. A comparação também deixa de gravar o mês que já está aceso: o toque no mês padrão não vibra.
+  const texto = ler('app-ios/Custta/Analise/GastoPorMes.swift').replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/.*$/gm, '');
+  const escolher = texto.match(/let escolher: \(Int\) -> Void = \{ mes in\n([\s\S]*?)\n {8}\}\n/);
+  assert.ok(escolher, 'o escolher do bloco');
+  assert.match(escolher[1], /^\s*guard serie\.indices\.contains\(mes\) else \{ return \}\s+if mes != mesAceso\(serie, escolhido: escolhido, referencia: referencia\) \{\s*escolhido = serie\[mes\]\.mes\s*\}\s*$/,
+               'o mês sob o dedo contra o aceso da escolha lida na hora, e só o mês novo vira a escolha');
+  assert.match(texto, /\baoEscolher: escolher\)/, 'a base recebe esse escolher');
+});
+
 test('Gráficos de mês: o VoiceOver ouve um aviso só por dado novo, o da tela', () => {
   // Com dado novo, a tela dos Gráficos avisa o VoiceOver uma vez (plano do marco 2, PR 2b). Um aviso por gráfico cortaria o outro:
   // os gráficos de mês não avisam por conta própria.

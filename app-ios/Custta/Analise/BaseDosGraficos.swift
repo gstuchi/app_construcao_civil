@@ -8,7 +8,9 @@ import CusttaNucleo
    - Todo texto é `Text`, e nunca vai desenhado num `Canvas`; a guarda Node está em tests/app-ios.test.cjs (spec "Texto
      sempre em view").
    - Os rótulos param em 19 pt: são a letra do rodapé (13 pt na letra padrão), parada no xxxLarge.
-   - Um mês fixo que chegaria a menos de 8 pt de outro some (`rotulosQueAparecem`); o primeiro e o último ficam.
+   - O mês escolhido ganha o rótulo dele, em negrito e na cor do texto (`.eixo-x.sel`, parte1.css:293), se não for um fixo.
+   - Um mês que chegaria a menos de 8 pt de outro some (`rotulosQueAparecem`). Fica o escolhido, depois o primeiro e o
+     último, depois os do meio: o fixo colado no escolhido some, como no mockup (parte1.js:229-233).
    - Quando os rótulos param nos 19 pt, do xxxLarge em diante, a base fica grande (`baseGrande`): a grade passa a 2
      linhas, os meses fixos a 3 e o gráfico vai de 190 a 230 pt de altura (spec `:477`: "param em 19 pt, com 2 linhas e 3
      meses"; parte1.js:112). Com 4 meses em 19 pt, os do meio encostariam já em 334 pt.
@@ -80,7 +82,7 @@ struct GeometriaDaBase: Equatable {
 }
 
 /// Os rótulos de mês que aparecem. Cada um fica a 8 pt ou mais de todo outro que aparece, o vão que o mockup deixa entre o
-/// mês escolhido e os fixos (parte1.js:229-231). Na disputa, ganha quem vem antes em `prioridade`: o primeiro e o último,
+/// mês escolhido e os fixos (parte1.js:229-233). Na disputa, ganha quem vem antes em `prioridade`: o primeiro e o último,
 /// depois os do meio, da esquerda para a direita. Na maior letra de um iPhone de 375 pt, os três meses de uma série com
 /// ano em todos não cabem, e o do meio some.
 func rotulosQueAparecem(_ faixas: [ClosedRange<Double>], prioridade: [Int]) -> Set<Int> {
@@ -97,8 +99,8 @@ enum PecaDaBase: Equatable {
     case placa, miolo
     /// O valor da linha `n` da grade, de 1 a `divisoes`.
     case valor(Int)
-    /// O rótulo do mês `i` da série.
-    case mes(Int)
+    /// O rótulo do mês `i` da série; `escolhido`, o do mês aceso.
+    case mes(Int, escolhido: Bool = false)
 }
 
 private struct PecaDaBaseChave: LayoutValueKey { static let defaultValue = PecaDaBase.miolo }
@@ -126,17 +128,20 @@ struct EixosDoGrafico: Layout {
                                 disposicao: disposicao,
                                 maiorValor: valores.map { $0.sizeThatFits(.unspecified).width }.max() ?? 0)
         // Os meses, na ordem da série: a peça de cada um (k), o índice do mês (i) e a faixa que o rótulo ocupa.
-        var meses: [(k: Int, i: Int)] = []
+        var meses: [(k: Int, i: Int, escolhido: Bool)] = []
         for k in subviews.indices {
-            if case .mes(let i) = subviews[k][PecaDaBaseChave.self] { meses.append((k, i)) }
+            if case .mes(let i, let escolhido) = subviews[k][PecaDaBaseChave.self] { meses.append((k, i, escolhido)) }
         }
         meses.sort { $0.i < $1.i }
         let faixas = meses.map { m -> ClosedRange<Double> in
             let largura = subviews[m.k].sizeThatFits(.unspecified).width, inicio = g.inicioDoMes(m.i, larguraDoRotulo: largura)
             return inicio...(inicio + largura)
         }
-        let pontas = meses.count > 1 ? [0, meses.count - 1] : Array(meses.indices)
-        let aparecem = rotulosQueAparecem(faixas, prioridade: pontas + meses.indices.filter { !pontas.contains($0) })
+        // Na disputa do vão de 8 pt, ganha o escolhido, depois o primeiro e o último, depois os do meio.
+        let escolhidos = meses.indices.filter { meses[$0].escolhido }
+        let pontas = (meses.count > 1 ? [0, meses.count - 1] : Array(meses.indices)).filter { !escolhidos.contains($0) }
+        let meio = meses.indices.filter { !escolhidos.contains($0) && !pontas.contains($0) }
+        let aparecem = rotulosQueAparecem(faixas, prioridade: escolhidos + pontas + meio)
         let escondidos = Set(meses.indices.filter { !aparecem.contains($0) }.map { meses[$0].k })
         for (k, peca) in zip(subviews.indices, subviews) {
             let d = peca.dimensions(in: .unspecified)
@@ -146,7 +151,7 @@ struct EixosDoGrafico: Layout {
             case .miolo: (canto, proposta) = (g.miolo.origin, ProposedViewSize(g.miolo.size))
             case .valor(let n):
                 (canto, proposta) = (CGPoint(x: g.calha - 10 - d.width, y: g.baseDoValor(n) - d[.firstTextBaseline]), .unspecified)
-            case .mes(let i):
+            case .mes(let i, _):
                 (canto, proposta) = (CGPoint(x: g.inicioDoMes(i, larguraDoRotulo: d.width), y: g.baseDoMes - d[.firstTextBaseline]),
                                      escondidos.contains(k) ? ProposedViewSize(width: 0, height: 0) : .unspecified)
             }
@@ -156,11 +161,13 @@ struct EixosDoGrafico: Layout {
 }
 
 /// A base de um gráfico de mês: a placa, a grade, os valores e os meses fixos (o primeiro, o último e os do meio, por
-/// igual: `rotulosDoEixoX`). As marcas vêm por cima, no miolo, desenhadas pelo gráfico.
+/// igual: `rotulosDoEixoX`), mais o do mês escolhido. As marcas vêm por cima, no miolo, desenhadas pelo gráfico.
 struct BaseDoGrafico<Marcas: View>: View {
     let meses: [String]
     let escala: EscalaDoEixo
     let disposicao: DisposicaoDosMeses
+    /// O mês aceso (o índice na série), com o rótulo em negrito.
+    var escolhido: Int? = nil
     @ViewBuilder let marcas: Marcas
     @Environment(\.paleta) private var paleta
     @Environment(\.vidro) private var vidro
@@ -179,22 +186,32 @@ struct BaseDoGrafico<Marcas: View>: View {
             ForEach(Array(escala.rotulos.enumerated()), id: \.offset) { n, texto in
                 rotulo(texto).pecaDaBase(.valor(n + 1))
             }
-            ForEach(rotulosDoEixoX(meses, quantos: grande ? 3 : 4), id: \.indice) { r in
+            ForEach(rotulosDosMeses(grande), id: \.indice) { r in
                 // Sem largura proposta, sobra o vazio: é assim que o `EixosDoGrafico` esconde o mês que encostaria em outro.
                 ViewThatFits(in: .horizontal) {
-                    rotulo(r.texto)
+                    rotulo(r.texto, escolhido: r.indice == escolhido)
                     Color.clear.frame(width: 0, height: 0)
                 }
-                .pecaDaBase(.mes(r.indice))
+                .pecaDaBase(.mes(r.indice, escolhido: r.indice == escolhido))
             }
         }
         .frame(height: grande ? 230 : 190)
     }
 
-    private func rotulo(_ texto: String) -> some View {
+    /// Os rótulos dos meses: os fixos e, se o escolhido não for um deles, o dele (`rotuloDoMes`, com o ano só em janeiro).
+    private func rotulosDosMeses(_ grande: Bool) -> [(indice: Int, texto: String)] {
+        let fixos = rotulosDoEixoX(meses, quantos: grande ? 3 : 4)
+        var rotulos = fixos.map { (indice: $0.indice, texto: $0.texto) }
+        if let e = escolhido, meses.indices.contains(e), !fixos.contains(where: { $0.indice == e }) {
+            rotulos.append((indice: e, texto: rotuloDoMes(meses, indice: e, fixos: fixos)))
+        }
+        return rotulos
+    }
+
+    private func rotulo(_ texto: String, escolhido: Bool = false) -> some View {
         Text(texto)
-            .font(.footnote.monospacedDigit())
-            .foregroundStyle(paleta.cor(vidro.secundario))
+            .font(escolhido ? .footnote.monospacedDigit().bold() : .footnote.monospacedDigit())
+            .foregroundStyle(paleta.cor(escolhido ? .texto : vidro.secundario))
             .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
             .fixedSize()
             .accessibilityHidden(true)

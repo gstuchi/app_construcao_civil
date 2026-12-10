@@ -1,0 +1,151 @@
+import Testing
+import SwiftUI
+@testable import Custta
+import CusttaNucleo
+
+/* O gasto por mês (etapa 4, PR 2b, tarefa 3): a conta das barras do mockup (parte1.js:179-189), a forma de topo redondo, o
+   estado de cada barra e o desenho por camada, medido por pixel, no escuro, a 1x; e os números curtos de baixo, numa linha
+   na coluna deles. */
+@MainActor
+struct GastoPorMesTests {
+    /// 12 meses no miolo de 254 × 153 pt (o 18 Pro na letra padrão), com o topo de R$ 120 mil: a coluna tem 254/12 pt e a
+    /// barra 62% dela, centrada; a de R$ 60 mil tem metade da altura; a zerada é o traço de 2 pt na base; a que passa do
+    /// topo para no alto do miolo.
+    @Test func colunasNaContaDoMockup() {
+        let c = ColunasDoMes(largura: 254, altura: 153, meses: 12, topo: 120_000)
+        #expect(abs(c.coluna - 254.0 / 12) < 1e-9 && abs(c.barra - 254.0 / 12 * 0.62) < 1e-9)
+        let r = c.retangulo(0, valor: 60_000)
+        #expect(abs(r.midX - 254.0 / 24) < 1e-9 && abs(r.height - 76.5) < 1e-9 && abs(r.maxY - 153) < 1e-9)
+        let zero = c.retangulo(3, valor: 0)
+        #expect(abs(zero.midX - c.coluna * 3.5) < 1e-9 && zero.minY == 151 && zero.height == 2 && zero.width == c.barra)
+        #expect(c.retangulo(4, valor: 999_999).minY == 0)
+    }
+
+    /// Com poucos meses, a barra para em 26 pt (parte1.js:179).
+    @Test func barraParaEm26() {
+        #expect(ColunasDoMes(largura: 254, altura: 153, meses: 3, topo: 1).barra == 26)
+    }
+
+    /// O canto de cima é uma curva de até 4 pt, que nunca passa da metade da barra nem da altura dela: a forma fica no
+    /// retângulo da barra, e o canto de cima à esquerda fica de fora. A curva do canto de raio r passa onde √x + √y = √r, a
+    /// contar do canto: o ponto a 0,9 pt dos dois lados fica de fora com 4 pt (e dentro com 3), e o a 1,21 pt fica dentro
+    /// (e de fora com 6).
+    @Test func formaComCantoDeAte4() {
+        let alta = FormaDasBarras(barras: [CGRect(x: 0, y: 0, width: 20, height: 40)]).path(in: .zero)
+        #expect(alta.boundingRect == CGRect(x: 0, y: 0, width: 20, height: 40))
+        #expect(!alta.contains(CGPoint(x: 0.5, y: 0.5)) && alta.contains(CGPoint(x: 10, y: 0.5))
+                && alta.contains(CGPoint(x: 0.5, y: 4.5)))
+        #expect(!alta.contains(CGPoint(x: 0.9, y: 0.9)) && alta.contains(CGPoint(x: 1.21, y: 1.21)), "o canto de 4 pt")
+        // O espelho, no canto de cima à direita.
+        #expect(!alta.contains(CGPoint(x: 19.1, y: 0.9)) && alta.contains(CGPoint(x: 18.79, y: 1.21)), "o canto da direita")
+        let baixa = FormaDasBarras(barras: [CGRect(x: 0, y: 37, width: 20, height: 3)]).path(in: .zero)
+        #expect(baixa.boundingRect == CGRect(x: 0, y: 37, width: 20, height: 3))
+        // A barra de 6 pt (24 meses numa tela estreita): o canto para nos 3 pt, a metade dela, e o ponto a 0,9 pt fica dentro.
+        let estreita = FormaDasBarras(barras: [CGRect(x: 0, y: 0, width: 6, height: 40)]).path(in: .zero)
+        #expect(estreita.boundingRect == CGRect(x: 0, y: 0, width: 6, height: 40))
+        #expect(estreita.contains(CGPoint(x: 0.9, y: 0.9)) && !estreita.contains(CGPoint(x: 0.5, y: 0.5)), "o canto na barra estreita")
+    }
+
+    /// De janeiro a junho de 2026, com o mês de referência em março: o mês zerado é o traço, mesmo a vencer; depois de março,
+    /// a vencer; março é pago (spec `:218`).
+    @Test func estadoDeCadaBarra() {
+        #expect(serie.map { estadoDaBarra($0, referencia: "2026-03") } == [.paga, .zerada, .paga, .aVencer, .zerada, .aVencer])
+    }
+
+    /// O desenho por camada, no escuro, numa caixa de 240 × 100 pt (6 colunas de 40, barras de 24,8): a paga na cor da
+    /// barra; a acesa (março) no verde do destaque; a zerada, só o traço de 2 pt na base; a a vencer hachurada, com pixels da
+    /// barra e vazios na mesma linha; a linha da base, na cor do eixo, entre as barras.
+    @Test func barrasPorCamada() throws {
+        let p = try pixels(BarrasDoMes(serie: serie, referencia: "2026-03", topo: 100, aceso: 2).frame(width: 240, height: 100))
+        let barra = [94, 102, 98, 102], destaque = [58, 209, 126, 255]
+        #expect(perto(p.em(20, 50), barra), "a paga: \(p.em(20, 50))")
+        #expect(perto(p.em(100, 50), destaque), "a acesa: \(p.em(100, 50))")
+        for x in [60, 180] {
+            #expect(p.em(x, 50)[3] == 0 && p.em(x, 99)[3] > 60, "a zerada em \(x): \(p.em(x, 50)), \(p.em(x, 99))")
+        }
+        let linha = (130...150).map { p.em($0, 50)[3] }
+        #expect(linha.contains { $0 >= 90 } && linha.contains { $0 <= 20 }, "a hachura: \(linha)")
+        #expect((40...90).contains(p.em(2, 99)[3]), "a linha da base: \(p.em(2, 99))")
+        // O aceso zerado (fevereiro) fica no traço cinza, como no mockup (parte1.js:197), e março volta ao cinza.
+        let zerado = try pixels(BarrasDoMes(serie: serie, referencia: "2026-03", topo: 100, aceso: 1).frame(width: 240, height: 100))
+        #expect(perto(zerado.em(60, 98), barra), "o aceso zerado: \(zerado.em(60, 98))")
+        #expect(perto(zerado.em(100, 50), barra), "março sem o aceso: \(zerado.em(100, 50))")
+        // O aceso a vencer (abril, de 127,6 a 152,4 pt) guarda a hachura e ganha o contorno tracejado no verde (parte1.js:197):
+        // na coluna do contorno da esquerda há pixels do destaque, e no miolo, só a hachura. Sem ele aceso, o contorno é cinza.
+        let aVencer = try pixels(BarrasDoMes(serie: serie, referencia: "2026-03", topo: 100, aceso: 3).frame(width: 240, height: 100))
+        let noContorno = { (em: (Int, Int) -> [Int]) in (10...90).contains { self.perto(em(127, $0), destaque) } }
+        #expect(noContorno(aVencer.em) && !noContorno(p.em), "o contorno verde só no aceso a vencer")
+        let miolo = (131...149).map { aVencer.em($0, 50) }
+        #expect(!miolo.contains { perto($0, destaque) } && miolo.contains { $0[3] >= 90 } && miolo.contains { $0[3] <= 20 },
+                "a hachura do aceso a vencer: \(miolo)")
+        #expect(perto(aVencer.em(100, 50), barra), "março sem o aceso: \(aVencer.em(100, 50))")
+    }
+
+    /// Os números curtos do resumo, na coluna de um terço do bloco, em toda letra fora das de acessibilidade (nelas, vão um
+    /// embaixo do outro, na largura toda), num iPhone de 402 e num de 375 pt: o bloco tem a tela menos os 16 pt da borda e
+    /// o recuo da grade de cada lado, e as três colunas, 8 pt entre elas. O que não cabe encolhe por inteiro, sem cortar nem
+    /// partir: fica na coluna, com a altura do tamanho natural vezes o que encolheu, e sem chegar ao piso de 11 pt. Do
+    /// "R$ 777 mil" ao de 11 letras.
+    @Test(arguments: [402.0, 375.0]) func numeroCurtoNumaLinhaNaColuna(tela: Double) {
+        let coluna: CGFloat = (CGFloat(tela) - 32 - 2 * Grade.recuo - 16) / 3
+        var encolhidos = 0
+        for letra in DynamicTypeSize.allCases where !letra.isAccessibilitySize {
+            let tamanho = TamanhoDoNumero.linha.medidas(corpo: corpoDoTexto(letra)).numero
+            for texto in ["R$ 777 mil", "R$ 1,38 mi", "R$ 123,5 mi"] {
+                let numero = NumeroCurto(texto: texto).dynamicTypeSize(letra)
+                let natural = UIHostingController(rootView: numero.fixedSize()).sizeThatFits(in: CGSize(width: 10_000, height: 10_000))
+                let naColuna = UIHostingController(rootView: numero).sizeThatFits(in: CGSize(width: coluna, height: 10_000))
+                let fator = min(1, coluna / natural.width)
+                let onde = "\(texto), \(letra), tela de \(Int(tela)): \(naColuna) na coluna de \(coluna), \(natural) ao natural"
+                let cabe = naColuna.width <= coluna + 0.5 && fator >= 11 / tamanho
+                #expect(cabe, "cabe sem chegar ao piso: \(onde)")
+                let encolhe = abs(naColuna.height - natural.height * fator) <= 1.5
+                #expect(encolhe, "encolhe por inteiro, sem cortar nem partir: \(onde)")
+                if fator < 0.9 { encolhidos += 1 }
+            }
+        }
+        #expect(encolhidos > 0, "ao menos um número encolhe mais de 10%: sem isso, o teste não prova o encolher")
+    }
+
+    /// Sem largura para o número, ele para nos 11 pt do `.cabe` do mockup (parte1.js:399-404): fica com a altura do mesmo
+    /// texto em 11 pt, e não menos.
+    @Test func numeroCurtoParaEm11Pt() {
+        let texto = "R$ 123,5 mi"
+        let apertado = UIHostingController(rootView: NumeroCurto(texto: texto)).sizeThatFits(in: CGSize(width: 30, height: 10_000))
+        let em11 = UIHostingController(rootView: Text(texto).font(.system(size: 11, weight: .semibold, design: .monospaced)).fixedSize())
+            .sizeThatFits(in: CGSize(width: 10_000, height: 10_000))
+        let noPiso = abs(apertado.height - em11.height) < 1
+        #expect(noPiso, "\(apertado) contra \(em11)")
+    }
+
+    // MARK: Auxiliares
+
+    /// Os gastos de 100 em janeiro, março, abril e junho de 2026: a série vai de janeiro a junho, com fevereiro e maio zerados.
+    private var serie: [PontoMensal] {
+        let gastos = ["2026-01-05", "2026-03-05", "2026-04-05", "2026-06-05"].enumerated().map { i, data in
+            ValorJSON.objeto(["id": .texto("g\(i)"), "valor": .numero(100), "topico": .texto("t"), "descricao": .texto(""),
+                              "data": .texto(data), "pagamento": .texto("pix")])
+        }
+        let obra = Obra(arvore: ["id": .texto("o"), "nome": .texto("Casa"), "fase": .texto("construcao"),
+                                 "dataInicio": .texto("2026-01-01"), "gastos": .lista(gastos)])
+        return serieMensal(obra.gastos)
+    }
+
+    private func perto(_ pixel: [Int], _ esperado: [Int]) -> Bool { zip(pixel, esperado).allSatisfy { abs($0 - $1) <= 3 } }
+
+    /// Os pixels RGBA (pré-multiplicados) de uma vista, no escuro, a 1x: a largura, a altura e o pixel em (x, y).
+    private func pixels(_ conteudo: some View) throws -> (w: Int, h: Int, em: (Int, Int) -> [Int]) {
+        let r = ImageRenderer(content: conteudo.environment(\.paleta, Paleta()).environment(\.colorScheme, .dark))
+        r.scale = 1
+        let imagem = try #require(r.cgImage)
+        let (w, h) = (imagem.width, imagem.height)
+        var rgba = [UInt8](repeating: 0, count: w * h * 4)
+        rgba.withUnsafeMutableBytes { bytes in
+            CGContext(data: bytes.baseAddress, width: w, height: h, bitsPerComponent: 8, bytesPerRow: w * 4,
+                      space: CGColorSpace(name: CGColorSpace.sRGB)!, bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)?
+                .draw(imagem, in: CGRect(x: 0, y: 0, width: w, height: h))
+        }
+        let copia = rgba
+        return (w, h, { x, y in (0..<4).map { Int(copia[(y * w + x) * 4 + $0]) } })
+    }
+}

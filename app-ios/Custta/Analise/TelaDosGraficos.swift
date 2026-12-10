@@ -5,8 +5,9 @@ import CusttaNucleo
    "Gráficos" solto em mono, a cápsula com o nome da obra e o bloco "Gastos por tópico", com quantos tópicos no cabeçalho, o
    anel, a leitura do pedaço escolhido (só na letra de acessibilidade), a lista e as parcelas a vencer. Sem gastos, o bloco
    traz o trilho vazio e a frase do site (`vazioGraficos`, parte1.js:338-342), que só se alcança apagando o último gasto pela
-   folha do tópico. A evolução e o gasto por mês chegam no 2b; o "Exportar PDF", no marco 3. Ainda sem porta: só a abertura
-   de Debug chega aqui, até a barra empilhada da obra abrir os Gráficos (2b). */
+   folha do tópico. Embaixo, o bloco "Gasto por mês" (2b, tarefa 3; GastoPorMes.swift). A evolução entra entre os dois no
+   2c, e o "Exportar PDF", no marco 3. Ainda sem porta: só a abertura de Debug chega aqui, até a barra empilhada da obra
+   abrir os Gráficos (2c). */
 
 /// A tela dos Gráficos de uma obra, empurrada sobre ela no caminho de Obras (pelo `DestinoDaAnalise`, que a tira do caminho
 /// quando a obra some).
@@ -42,9 +43,13 @@ struct TelaDosGraficos: View {
                     .padding(.top, 4)
                 Group {
                     if let obra, !gastos.isEmpty {
-                        BlocoDoAnel(obra: obra, gastos: gastos, topicos: topicos, entrada: $entradaDoAnel,
-                                    escolhido: $pedacoEscolhido) {
-                            folhas.aberta = .topico(obraId: obraId, topicoId: $0)
+                        // Os blocos com 12 pt entre eles (a margem de baixo do .bloco, parte1.css:165).
+                        VStack(alignment: .leading, spacing: 12) {
+                            BlocoDoAnel(obra: obra, gastos: gastos, topicos: topicos, entrada: $entradaDoAnel,
+                                        escolhido: $pedacoEscolhido) {
+                                folhas.aberta = .topico(obraId: obraId, topicoId: $0)
+                            }
+                            BlocoDoGastoPorMes(obra: obra, hoje: dataLocalISO(.now, fuso: .current))
                         }
                     } else {
                         VazioDosGraficos()
@@ -122,7 +127,8 @@ private struct BlocoDoAnel: View {
         // O "Ver gastos ›" abre a folha do tópico do pedaço, como a linha da lista.
         let verGastos = { (pedaco: PedacoDoAnel) in if let topico = pedaco.topicos.first { abrir(topico.id) } }
         BlocoDeVidro {
-            CabecalhoDoAnel(contagem: contagemDeTopicos(gastos.count))
+            CabecalhoDosGraficos(titulo: "Gastos por tópico", contagem: contagemDeTopicos(gastos.count),
+                                 identificador: "cabecalhoDoAnel")
             // Para o VoiceOver, um contêiner com o resumo no rótulo e um item por pedaço, e o "Ver gastos" ao alcance dele e
             // do Controle por Voz (spec `:392-394`).
             AnelParado(pedacos: pedacos, topicos: topicos, entrada: $entrada, escolhido: $escolhido, verGastos: verGastos)
@@ -177,10 +183,13 @@ private struct CapsulaDaObra: View {
     }
 }
 
-/// O alto do bloco: "Gastos por tópico" e, à direita, quantos tópicos (o `.cab-bloco` do mockup, parte1.css:170-171); na
-/// letra de acessibilidade, a contagem embaixo do título (:331). Sem gastos, só o título. Um cabeçalho só para o VoiceOver.
-private struct CabecalhoDoAnel: View {
+/// O alto de um bloco dos Gráficos: o título e, à direita, a contagem, se houver ("14 tópicos", no bloco do anel com gastos;
+/// o `.cab-bloco` do mockup, parte1.css:170-171); na letra de acessibilidade, a contagem embaixo do título (:331). Um
+/// cabeçalho só para o VoiceOver.
+struct CabecalhoDosGraficos: View {
+    let titulo: String
     var contagem: String? = nil
+    let identificador: String
     @Environment(\.paleta) private var paleta
     @Environment(\.vidro) private var vidro
     @Environment(\.dynamicTypeSize) private var letra
@@ -189,7 +198,7 @@ private struct CabecalhoDoAnel: View {
         let grande = letra.isAccessibilitySize
         let layout = grande ? AnyLayout(VStackLayout(alignment: .leading, spacing: 8)) : AnyLayout(HStackLayout(spacing: 10))
         layout {
-            Text("Gastos por tópico")
+            Text(titulo)
                 .font(.body.weight(.semibold))
                 .foregroundStyle(paleta.cor(.texto))
                 .frame(maxWidth: grande ? nil : .infinity, alignment: .leading)
@@ -202,7 +211,7 @@ private struct CabecalhoDoAnel: View {
         .fixedSize(horizontal: false, vertical: true)
         .accessibilityElement(children: .combine)
         .accessibilityAddTraits(.isHeader)
-        .accessibilityIdentifier("cabecalhoDoAnel")
+        .accessibilityIdentifier(identificador)
         .padding(.bottom, 8)
     }
 }
@@ -215,7 +224,7 @@ private struct VazioDosGraficos: View {
 
     var body: some View {
         BlocoDeVidro {
-            CabecalhoDoAnel()
+            CabecalhoDosGraficos(titulo: "Gastos por tópico", identificador: "cabecalhoDoAnel")
             TrilhoDoAnel(furos: [])
                 .fill(paleta.cor(.texto).opacity(0.14))
                 .frame(width: 200, height: 200)

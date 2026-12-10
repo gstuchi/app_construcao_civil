@@ -525,9 +525,11 @@ test('texto cresce com a letra: lineLimit e minimumScaleFactor só no botão do 
   // sistema, em vez de empurrar os botões). Na etapa 3, o primeiro pendente na linha dos afazeres da obra para em duas
   // linhas (quatro na maior letra), como no mockup: o texto inteiro está na tela Afazeres, e o VoiceOver o lê inteiro pela linha.
   // Na etapa 4, o nome do pedaço escolhido no meio do anel fica numa linha, com reticências, como o `.cr` do mockup: no furo,
-  // em mais linhas, ele cairia no traço; o nome inteiro está na linha acesa da lista e na voz.
+  // em mais linhas, ele cairia no traço; o nome inteiro está na linha acesa da lista e na voz. Os números curtos do gasto por
+  // mês (`NumeroCurto`: "R$ 777 mil", "R$ 1,38 mi") ficam numa linha e encolhem até 11 pt, como o `.cabe` do mockup.
   const fixos = new Set(['BotaoGoogle', 'IndicadorDeSincronizacao', 'ValorEmDinheiro', 'VisorDoValor', 'TituloPequenoDaBarra',
-    'TituloPequenoMono', 'TituloDaFolha', 'BarraDasTeclas', 'PrimeiroPendente', 'ValorDoMeioDoAnel', 'NomeDoMeioDoAnel']);
+    'TituloPequenoMono', 'TituloDaFolha', 'BarraDasTeclas', 'PrimeiroPendente', 'ValorDoMeioDoAnel', 'NomeDoMeioDoAnel',
+    'NumeroCurto']);
   for(const f of arquivosSwift('app-ios/Custta')){
     const t = ler(f);
     for(const m of t.matchAll(/\.(lineLimit|minimumScaleFactor)\(/g)){

@@ -8,6 +8,7 @@ import CusttaNucleo
    - a grade, com uma linha por divisão e nenhuma no zero;
    - os meses na linha de base do mockup, e o mês que encostaria em outro escondido;
    - os rótulos crescendo com a letra e parados em 19 pt, e os meses fixos inteiros, sem corte;
+   - o mês escolhido em negrito, na cor do texto, e o fixo colado nele escondido, em toda letra e nas duas telas;
    - em toda letra, no 18 Pro (402 pt) e num iPhone de 375 pt (o SE, o 12 e o 13 mini), nas duas disposições: os meses e os
      valores cabem sem encostar uns nos outros nem na placa, e o primeiro e o último mês ficam sempre.
    Os rótulos ficam fora da árvore de acessibilidade, e a auditoria não os vê: estes testes ficam no lugar dela (conselho de
@@ -145,6 +146,58 @@ struct BaseDosGraficosTests {
         for (g, inteiro) in zip(grupos, inteiros) { #expect(g.count >= inteiro - 3, "\(g) contra \(inteiro)") }
     }
 
+    /// O mês escolhido (o "mar" de 2026, que não é fixo) ganha o rótulo dele, centrado no mês, em negrito e na cor do texto:
+    /// a tinta mais forte da linha dos meses. O fixo colado nele (o "jun/26", a menos de 8 pt) some, e os outros ficam.
+    @Test func mesEscolhidoEmNegritoNaCorDoTexto() throws {
+        let p = try pixels(base(.large, largura: 334, escolhido: 12))
+        let (placa, fim) = try bordasDaPlaca(p)
+        let grupos = gruposDeTinta(p, colunas: 0..<p.w, linhas: (fim + 1)..<p.h)
+        let centro = centroDoMes(12, calha: placa + 6, direita: 334 - 8)
+        let escolhido = try #require(grupos.firstIndex { abs(Double($0.lowerBound + $0.upperBound) / 2 - centro) <= 4 },
+                                     "nenhum mês em \(centro): \(grupos)")
+        let fortes = grupos.map { forca(p, $0, linhas: (fim + 1)..<p.h) }
+        #expect(fortes.indices.allSatisfy { $0 == escolhido || fortes[escolhido] - fortes[$0] >= 30 }, "\(fortes)")
+        #expect(grupos.count == 4, "o mar/25, o nov, o escolhido e o fev/27: \(grupos)")
+        // O negrito: a tinta do escolhido passa de 1,2 vez a do mesmo texto sem negrito, desenhado à parte.
+        let solto = try pixels(Text("mar").font(.footnote.monospacedDigit()).foregroundStyle(.white).fixedSize())
+        let tintaSolta = (0..<solto.w).flatMap { x in (0..<solto.h).map { solto.em(x, $0)[3] } }.reduce(0, +)
+        let tintaDoEscolhido = grupos[escolhido].flatMap { x in ((fim + 1)..<p.h).map { p.em(x, $0)[3] } }.reduce(0, +)
+        #expect(Double(tintaDoEscolhido) >= 1.2 * Double(tintaSolta), "o negrito: \(tintaDoEscolhido) e \(tintaSolta)")
+        for (a, b) in zip(grupos, grupos.dropFirst()) { #expect(b.lowerBound - a.upperBound >= 8, "\(a) e \(b)") }
+    }
+
+    /// O escolhido colado no primeiro mês (o "abr", ao lado do "mar/25" preso à borda): o fixo some, e o primeiro rótulo da
+    /// linha é o do escolhido, centrado no mês dele.
+    @Test func mesEscolhidoColadoNoPrimeiro() throws {
+        let p = try pixels(base(.large, largura: 334, escolhido: 1))
+        let (placa, fim) = try bordasDaPlaca(p)
+        let grupos = gruposDeTinta(p, colunas: 0..<p.w, linhas: (fim + 1)..<p.h)
+        let primeiro = try #require(grupos.first)
+        let centro = centroDoMes(1, calha: placa + 6, direita: 334 - 8)
+        #expect(abs(Double(primeiro.lowerBound + primeiro.upperBound) / 2 - centro) <= 4, "\(grupos), o abr em \(centro)")
+    }
+
+    /// Em toda letra, nas duas telas e com o escolhido nas pontas, colado nelas ou no meio: nenhum rótulo a menos de 8 pt de
+    /// outro, e o do escolhido sempre à vista (a tinta mais forte da linha). O escolhido esconde todo fixo que encostaria
+    /// nele, também o primeiro e o último (parte1.js:229-233): em 375 pt, na letra de acessibilidade, o mês do meio escolhido
+    /// encosta nos 3 fixos e fica sozinho na linha.
+    @Test(arguments: DynamicTypeSize.allCases, [402, 375])
+    func mesEscolhidoSemEncostarEmTodaLetra(_ letra: DynamicTypeSize, _ tela: Int) throws {
+        let largura = tela - 32 - (letra.isAccessibilitySize ? 48 : 36)
+        for escolhido in [0, 1, 12, 22, 23] {
+            let p = try pixels(base(letra, largura: largura, escolhido: escolhido))
+            let fim = try bordasDaPlaca(p).fim
+            let grupos = gruposDeTinta(p, colunas: 0..<p.w, linhas: (fim + 1)..<p.h)
+            let sozinho = tela == 375 && letra.isAccessibilitySize && escolhido == 12
+            #expect(sozinho ? grupos.count == 1 : grupos.count >= 2, "escolhido \(escolhido): \(grupos)")
+            for (a, b) in zip(grupos, grupos.dropFirst()) {
+                #expect(b.lowerBound - a.upperBound >= 8, "escolhido \(escolhido): \(a) e \(b)")
+            }
+            let fortes = grupos.map { forca(p, $0, linhas: (fim + 1)..<p.h) }
+            #expect(fortes.filter { $0 >= 705 }.count == 1, "escolhido \(escolhido): \(fortes)")
+        }
+    }
+
     /// A grade: uma linha pontilhada por divisão, a de cima no topo do miolo (10 pt) e nenhuma no zero (parte1.js:133).
     /// Lida no miolo, longe dos cantos da placa: as linhas em que 10 pixels ou mais deixam de ser só a placa. Entre os
     /// pontos de cada linha, aparece a placa. Cada valor fica no meio da sua linha, com a linha de base 0,36 do corpo
@@ -198,11 +251,23 @@ struct BaseDosGraficosTests {
     // MARK: Auxiliares
 
     /// A base da série de 24 meses, com 2 divisões a partir do xxxLarge e 4 antes, como o bloco vai pedir.
-    private func base(_ letra: DynamicTypeSize, largura: Int, disposicao: DisposicaoDosMeses = .colunas) -> some View {
+    private func base(_ letra: DynamicTypeSize, largura: Int, disposicao: DisposicaoDosMeses = .colunas,
+                      escolhido: Int? = nil) -> some View {
         BaseDoGrafico(meses: meses, escala: escalaRedonda(98_000, divisoes: letra >= .xxxLarge ? 2 : 4),
-                      disposicao: disposicao) { EmptyView() }
+                      disposicao: disposicao, escolhido: escolhido) { EmptyView() }
             .frame(width: CGFloat(largura))
             .dynamicTypeSize(letra)
+    }
+
+    /// A tinta mais clara de um rótulo, no escuro: a maior soma de R, G e B. O texto (#EAFFF6) dá 735; o secundário do vidro
+    /// (#D6E8E0), 670.
+    private func forca(_ p: (w: Int, h: Int, em: (Int, Int) -> [Int]), _ grupo: ClosedRange<Int>, linhas: Range<Int>) -> Int {
+        grupo.flatMap { x in linhas.map { y in p.em(x, y)[0...2].reduce(0, +) } }.max() ?? 0
+    }
+
+    /// O centro do mês `i` da série de 24, nas colunas, na conta do mockup (parte1.js:179 e :186).
+    private func centroDoMes(_ i: Int, calha: Int, direita: Int) -> Double {
+        Double(calha) + (Double(i) + 0.5) * Double(direita - calha) / Double(meses.count)
     }
 
     /// A placa do escuro (#04100C a 58%) sobre o vazio, pré-multiplicada.

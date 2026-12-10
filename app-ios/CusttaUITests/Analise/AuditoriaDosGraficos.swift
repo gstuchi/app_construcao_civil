@@ -14,7 +14,16 @@ extension AuditoriaDaAnaliseUITests {
 
     /// Os Gráficos na maior letra, com a Casa Alphaville (14 tópicos): o alto, com a contagem embaixo do cabeçalho e o anel
     /// sem o meio; a leitura da Estrutura escolhida, embaixo do anel, com o "Ver gastos ›" de 72 pt; e a lista em três linhas
-    /// por tópico, rolada até o "a vencer". Também com "Aumentar contraste" e com "Reduzir transparência".
+    /// por tópico, em 4 paradas. Também com "Aumentar contraste" e com "Reduzir transparência".
+    ///
+    /// Nesta letra, as paradas não chegam ao fim da lista, e a auditoria não mede o que a rolagem deixa na tela: ela troca o
+    /// tamanho da letra enquanto mede, nos menores o conteúdo fica mais curto que a rolagem, e a tela salta (como na obra,
+    /// AuditoriaUITests.swift). Medido em 10/12 nos dois iOS (2b): a 1ª parada deixa o "a vencer" a ~2.380 pt do alto da
+    /// tela; depois de cada auditoria com a tela rolada ele está a 2.867 pt, de onde quer que os deslizes o tivessem
+    /// deixado, e os dois deslizes seguintes o levam a ~1.500. Com a frase trazida para a faixa antes da auditoria, a letra
+    /// fixa e o texto cortado nela passaram nas três opções; na letra padrão, os dois reprovam
+    /// (`testGraficosNaLetraPadrao`). O fim da lista é auditado na letra padrão, e o laudo mede a leitura dele na maior
+    /// (LeituraDosGraficos.swift).
     @MainActor func testGraficosNoMaiorTamanho() throws {
         for opcao in [[], ["-custta.aumentarContraste", "YES"], solido] {
             let app = abrirApp(conta: "senha", dados: "analise", abrir: "graficos:v1", argumentos: maiorLetra + parado + opcao)
@@ -32,14 +41,15 @@ extension AuditoriaDaAnaliseUITests {
 
     /// Os Gráficos na letra padrão, onde o anel tem o meio (na letra de acessibilidade ele some, e a leitura vem embaixo): o
     /// alto, com o total no meio; a Estrutura escolhida, com o nome, o valor e o "% da obra" num elemento só e o "Ver gastos ›"
-    /// de 44 pt; e a lista, rolada. O valor solto no meio dava "Label not human-readable".
+    /// de 44 pt; e o fim da lista, com o "a vencer" na faixa (e o gasto por mês, que cabe na mesma tela). O valor solto no meio
+    /// dava "Label not human-readable".
     @MainActor func testGraficosNaLetraPadrao() throws {
         let app = abrirApp(conta: "senha", dados: "analise", abrir: "graficos:v1", argumentos: parado)
         XCTAssertTrue(app.elemento("anelDosGraficos").waitForExistence(timeout: 10))
         try auditar(app, tiposDeAuditoria)
         escolherAEstrutura(app)
         try auditar(app, tiposDeAuditoria)
-        rolar(app)
+        rolarAteOAVencer(app)
         try auditar(app, tiposDeAuditoria)
         app.terminate()
     }
@@ -54,10 +64,9 @@ extension AuditoriaDaAnaliseUITests {
             try auditar(app, [.contrast])
             escolherAEstrutura(app)
             try auditar(app, [.contrast])
-            for _ in 0..<2 {
-                rolar(app)
-                try auditar(app, [.contrast])
-            }
+            // Uma parada: os dois passos de antes paravam os dois no fim da tela, que era o da lista.
+            rolarAteOAVencer(app)
+            try auditar(app, [.contrast])
             app.terminate()
         }
     }

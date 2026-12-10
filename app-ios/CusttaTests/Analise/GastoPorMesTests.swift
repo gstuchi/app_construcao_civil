@@ -140,32 +140,43 @@ struct GastoPorMesTests {
     /// (parte1-graf-mes-futuro.png, a 2x: cada listra soma 2,8 px de tinta na horizontal; a da amostra da legenda, de 1,5 pt,
     /// 4). O `pattern` do mockup traça uma linha de 2 pt no x 0 do ladrilho de 5 (parte1.js:196), e o ladrilho corta a
     /// metade de fora. A 4x, em cinco linhas do miolo de abril (de 130 a 150 pt, longe do contorno), cada listra inteira
-    /// soma √2 pt de tinta na horizontal, e a tinta mais forte dela é a da barra.
+    /// soma √2 pt de tinta na horizontal, e a tinta mais forte dela é a da barra. De uma listra inteira à seguinte, o
+    /// centro anda 5 pt de través, 7,07 na horizontal: as 3 listras por linha do teste de cima só barram o passo largo.
     @Test func hachuraComListraDeUmPonto() throws {
         let p = try pixels(BarrasDoMes(serie: serie, referencia: "2026-03", topo: 100, aceso: 2).frame(width: 240, height: 100),
                            escala: 4)
         let (x0, x1) = (520, 600), linhas = Array(stride(from: 80, through: 320, by: 60))
         let forte = try #require(linhas.flatMap { y in (x0..<x1).map { p.em($0, y) } }.max { $0[3] < $1[3] })
         #expect(perto(forte, [94, 102, 98, 102]), "a tinta mais forte da hachura: \(forte)")
-        var larguras: [Double] = []
+        var larguras: [Double] = [], passos: [Double] = []
         for y in linhas {
-            var comeco: Int?, soma = 0.0
+            var comeco: Int?, soma = 0.0, momento = 0.0, centroAnterior: Double?
             for x in x0...x1 {
                 let a = x < x1 ? Double(p.em(x, y)[3]) : 0
                 if a > 8 {
                     comeco = comeco ?? x
                     soma += a
+                    momento += a * Double(x)
                 } else if let c = comeco {
                     // A listra cortada pela borda da janela fica de fora.
-                    if c > x0 && x < x1 { larguras.append(soma / Double(forte[3]) / 4) }
+                    if c > x0 && x < x1 {
+                        larguras.append(soma / Double(forte[3]) / 4)
+                        let centro = momento / soma / 4
+                        if let anterior = centroAnterior { passos.append(centro - anterior) }
+                        centroAnterior = centro
+                    }
                     comeco = nil
                     soma = 0
+                    momento = 0
                 }
             }
         }
-        try #require(larguras.count >= 3, "as listras inteiras: \(larguras)")
+        try #require(larguras.count >= 3 && passos.count >= 3, "as listras inteiras: \(larguras); os passos: \(passos)")
         for l in larguras {
             #expect(abs(l - 2.squareRoot()) < 0.35, "uma listra com \(l) pt de tinta na horizontal: \(larguras)")
+        }
+        for d in passos {
+            #expect(abs(d - 5 * 2.squareRoot()) < 0.25, "de uma listra à seguinte, \(d) pt na horizontal: \(passos)")
         }
     }
 

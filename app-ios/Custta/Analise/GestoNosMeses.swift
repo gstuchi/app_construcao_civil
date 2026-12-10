@@ -12,6 +12,9 @@ import CusttaNucleo
      iOS 26"). Ele não guarda os 20 pt da borda esquerda, como o `ArrastoParaApagar`: o gráfico fica dentro do bloco, longe
      da borda, e o toque que começa nela não chega a ele.
    - Durante o arrasto, o fundo para, como na rolagem (`PausasDoFundo.mudou`).
+   - Durante o arrasto, o gesto segue com as closures de quando ele começou: o SwiftUI só entrega o `ArrastoNosMeses` novo
+     entre um gesto e outro (medido no iOS 26.5 e no 27). Quem recebe o mês lê o estado na hora da chamada, e não o valor
+     que o `body` guardou na closure.
    A vibração de seleção a cada mês novo fica com o bloco, que sabe qual é o mês aceso. */
 
 /// O mês sob o dedo, com `x` no espaço da base e o miolo medido nela. No gasto por mês, é a coluna que contém o dedo; na

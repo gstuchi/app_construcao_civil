@@ -156,9 +156,12 @@ struct BlocoDoGastoPorMes: View {
         let serie = serieMensal(obra.gastos), referencia = mesDeReferencia(obra, hoje: hoje)
         let vendida = obra.fase == .vendida
         let aceso = mesAceso(serie, escolhido: escolhido, referencia: referencia)
-        // Só um mês novo troca a escolha: o dedo parado no mês aceso não vibra de novo.
+        // Só um mês novo troca a escolha: o dedo parado no mês aceso não vibra de novo. O mês aceso se lê do binding na
+        // hora da chamada, e não do `aceso` deste `body`: durante o arrasto, o gesto segue com a closure de quando ele
+        // começou (GestoNosMeses.swift), e com o `aceso` dela o dedo que voltava ao mês do começo deixava aceso o vizinho.
         let escolher: (Int) -> Void = { mes in
-            if mes != aceso, serie.indices.contains(mes) { escolhido = serie[mes].mes }
+            guard serie.indices.contains(mes) else { return }
+            if mes != mesAceso(serie, escolhido: escolhido, referencia: referencia) { escolhido = serie[mes].mes }
         }
         let escala = escalaDosGraficos(serie.map(\.total).max() ?? 0, letra: letra)
         let leitura = aceso.map { leituraDoGastoPorMes(serie[$0], referencia: referencia, vendida: vendida) }

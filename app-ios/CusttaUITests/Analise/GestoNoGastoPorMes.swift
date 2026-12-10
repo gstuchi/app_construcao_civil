@@ -5,6 +5,7 @@ import XCTest
    - o toque e o arrasto na horizontal escolhem o mês sob o dedo, sem rolar a tela e sem voltar para a obra;
    - o arrasto na vertical que começa no gráfico rola a tela e não troca o mês;
    - o voltar pela borda esquerda, na altura do gráfico, segue com o sistema.
+   Fora da sonda, o arrasto que termina no mês que estava aceso quando ele começou acende esse mês.
 
    O mês sob o dedo se confere no print: a barra acesa, no verde do destaque, fica na coluna do dedo. Os rótulos dos meses
    estão fora da árvore de acessibilidade, e as datas da obra andam com o dia: o teste não sabe de antemão que mês há em
@@ -141,6 +142,42 @@ extension AnaliseUITests {
         XCTAssertTrue(acesaSobODedo(ate.x, grafico, app: app), "o arrasto acende a barra sob o dedo ao soltar: \(String(describing: barraAcesa(grafico, app: app))), dedo em \(ate.x)")
         XCTAssertNotEqual(grafico.value as? String, padrao, "a leitura trocou")
         XCTAssertEqual(grafico.frame.minY, y, accuracy: 1, "a tela não rolou")
+    }
+
+    /// O arrasto que termina no mês que estava aceso quando ele começou acende esse mês. Durante o arrasto, o gesto do UIKit
+    /// segue com a closure do começo dele: com o mês aceso guardado nela, o dedo que voltava a esse mês deixava aceso o
+    /// vizinho. São dois arrastos: o que termina no mês padrão, aceso desde que a tela abriu (a barra verde do print diz
+    /// onde ele está), e o que termina no mês aceso pelo toque.
+    /// O arrasto não se repete: o segundo já começaria com o vizinho aceso e daria certo mesmo com o defeito. Um arrasto
+    /// que se perde deixa aceso o mês de antes, e o teste passa sem provar nada (o estado certo é o de antes do gesto).
+    @MainActor func testArrastoNoGastoPorMesTerminaNoMesQueEstavaAceso() {
+        continueAfterFailure = false
+        let (app, grafico) = abrirNoGastoPorMes()
+        defer { app.terminate() }
+        let padrao = grafico.value as? String
+        guard let barra = barraAcesa(grafico, app: app) else { return XCTFail("a barra do mês padrão, acesa no print") }
+        let fracao = ((barra.lowerBound + barra.upperBound) / 2 - grafico.frame.minX) / grafico.frame.width
+        // O outro dedo fica a 35% da largura (ou a 80%, se o mês padrão estiver na metade esquerda), longe do padrão.
+        let noPadrao = dedo(grafico, fracao), longe = dedo(grafico, fracao > 0.55 ? 0.35 : 0.8)
+        let espera = { (x: CGFloat) in
+            let limite = Date.now.addingTimeInterval(10)
+            while !self.acesaSobODedo(x, grafico, app: app), Date.now < limite { usleep(200_000) }
+        }
+
+        longe.ponto.press(forDuration: 0.05, thenDragTo: noPadrao.ponto, withVelocity: 400, thenHoldForDuration: 0.1)
+        espera(noPadrao.x)
+        XCTAssertTrue(app.navigationBars["Gráficos"].exists, "o arrasto no gráfico não volta para a obra")
+        XCTAssertTrue(acesaSobODedo(noPadrao.x, grafico, app: app), "o arrasto que termina no mês padrão acende a barra sob o dedo: \(String(describing: barraAcesa(grafico, app: app))), dedo em \(noPadrao.x)")
+        XCTAssertEqual(grafico.value as? String, padrao, "a leitura é a do mês padrão, em que o arrasto terminou")
+
+        self.ate(app, "toque longe do padrão", { self.acesaSobODedo(longe.x, grafico, app: app) }) { longe.ponto.tap() }
+        XCTAssertTrue(acesaSobODedo(longe.x, grafico, app: app), "o toque acende a barra sob o dedo: \(String(describing: barraAcesa(grafico, app: app))), dedo em \(longe.x)")
+        let tocado = grafico.value as? String
+        XCTAssertNotEqual(tocado, padrao, "a leitura trocou para o mês tocado")
+        noPadrao.ponto.press(forDuration: 0.05, thenDragTo: longe.ponto, withVelocity: 400, thenHoldForDuration: 0.1)
+        espera(longe.x)
+        XCTAssertTrue(acesaSobODedo(longe.x, grafico, app: app), "o arrasto que termina no mês do toque acende a barra sob o dedo: \(String(describing: barraAcesa(grafico, app: app))), dedo em \(longe.x)")
+        XCTAssertEqual(grafico.value as? String, tocado, "a leitura é a do mês do toque, em que o arrasto terminou")
     }
 
     /// O arrasto na vertical que começa no gráfico rola a tela e não troca o mês.

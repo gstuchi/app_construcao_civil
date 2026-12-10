@@ -150,7 +150,9 @@ extension AnaliseUITests {
     /// onde ele está), e o que termina no mês aceso pelo toque.
     /// O arrasto não se repete: o segundo já começaria com o vizinho aceso e daria certo mesmo com o defeito. Um arrasto
     /// que se perde deixa aceso o mês de antes, e o teste passa sem provar nada (o estado certo é o de antes do gesto).
-    @MainActor func testArrastoNoGastoPorMesTerminaNoMesQueEstavaAceso() {
+    /// Por isso o nome o põe depois dos outros arrastos na ordem alfabética: eles se repetem até dar efeito e gastam os
+    /// primeiros toques depois do boot, que a VM do iOS 26 já perdeu.
+    @MainActor func testArrastoVoltaAoMesQueEstavaAcesoNoGastoPorMes() {
         continueAfterFailure = false
         let (app, grafico) = abrirNoGastoPorMes()
         defer { app.terminate() }

@@ -147,7 +147,7 @@ struct BarrasDoMes: View {
 struct BlocoDoGastoPorMes: View {
     let obra: Obra
     let hoje: String
-    /// O mês escolhido pelo toque ou pelo arrasto (AAAA-MM), que mora na tela e zera ao sair (spec `:235`); nil, o padrão.
+    /// O mês escolhido pelo toque ou pelo arrasto (AAAA-MM), que mora na tela e zera ao sair (spec `:236`); nil, o padrão.
     @Binding var escolhido: String?
     @Environment(\.paleta) private var paleta
     @Environment(\.vidro) private var vidro

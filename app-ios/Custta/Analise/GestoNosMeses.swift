@@ -9,8 +9,8 @@ import CusttaNucleo
    - O arrasto só assume quando o dedo anda na horizontal, por `UIGestureRecognizerRepresentable`, como o
      `ArrastoParaApagar`. Assim a tela rola quando o dedo começa no gráfico e anda na vertical, e o voltar pela borda segue
      com o sistema. A sonda S1 provou os três na CI do iOS 26, antes de a tela existir (plano do marco 2, "Sondas na CI do
-     iOS 26"). Ele não guarda os 20 pt da borda esquerda, como o `ArrastoParaApagar`: o gráfico fica dentro do bloco, longe
-     da borda, e o toque que começa nela não chega a ele.
+     iOS 26"). Ao contrário do `ArrastoParaApagar`, ele não guarda os 20 pt da borda esquerda: o gráfico fica dentro do
+     bloco, longe da borda, e o toque que começa nela não chega a ele.
    - Durante o arrasto, o fundo para, como na rolagem (`PausasDoFundo.mudou`).
    - Durante o arrasto, o gesto segue com as closures de quando ele começou: o SwiftUI só entrega o `ArrastoNosMeses` novo
      entre um gesto e outro (medido no iOS 26.5 e no 27). Quem recebe o mês lê o estado na hora da chamada, e não o valor

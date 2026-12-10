@@ -175,12 +175,21 @@ test('texto dos gráficos em view: nenhum Text desenhado num Canvas', () => {
 });
 
 test('gráficos de mês: a escala só pela função da base, com a letra', () => {
-  // A regra das 4 divisões, ou 2 na base grande (spec :477), mora na `escalaDosGraficos` (BaseDosGraficos.swift). Um bloco
-  // que chame o `escalaRedonda` direto passa pelos testes de unidade, que não montam o bloco inteiro, e pela tela, em que os
-  // rótulos do eixo ficam fora da árvore. Vale para a evolução, no 2c.
-  const fora = arquivosSwift('app-ios/Custta')
-    .filter(f => f !== 'app-ios/Custta/Analise/BaseDosGraficos.swift' && /\bescalaRedonda\s*\(/.test(ler(f)));
-  assert.deepEqual(fora, [], 'escalaRedonda fora da base: o bloco pede a escalaDosGraficos(_:letra:)');
+  // A regra das 4 divisões, ou 2 na base grande (spec :477), mora na `escalaDosGraficos` (BaseDosGraficos.swift), e o bloco
+  // a pede com a letra do ambiente, a mesma com que a base decide a altura e os meses fixos. Um bloco que chame o
+  // `escalaRedonda` direto, ou a `escalaDosGraficos` com uma letra fixa, passa pelos testes de unidade, que não montam o
+  // bloco inteiro, e pela tela, em que os rótulos do eixo ficam fora da árvore. Vale para a evolução, no 2c.
+  const chamadas = (texto, nome) => [...texto.matchAll(new RegExp(`\\b${nome}\\s*\\(`, 'g'))].map(m => {
+    let i = m.index + m[0].length, abertos = 1;
+    while(abertos && i < texto.length) abertos += { '(': 1, ')': -1 }[texto[i++]] ?? 0;
+    return texto.slice(m.index, i).replace(/\s+/g, ' ');
+  });
+  const fora = arquivosSwift('app-ios/Custta').filter(f => f !== 'app-ios/Custta/Analise/BaseDosGraficos.swift').flatMap(f => {
+    const texto = ler(f).replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/.*$/gm, ''); // sem os comentários
+    return [...chamadas(texto, 'escalaRedonda'), ...chamadas(texto, 'escalaDosGraficos').filter(c => !/\bletra: letra\)$/.test(c))]
+      .map(c => `${f}: ${c}`);
+  });
+  assert.deepEqual(fora, [], 'o bloco pede a escala à escalaDosGraficos(_:letra:), com a letra do ambiente');
 });
 
 test('catálogo de cores em dia com scripts/cores-app-ios.mjs e com os tokens da Paleta', async () => {

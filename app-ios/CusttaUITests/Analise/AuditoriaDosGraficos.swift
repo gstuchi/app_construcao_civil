@@ -91,18 +91,22 @@ extension AuditoriaDaAnaliseUITests {
     /// - O alto do bloco, pelo gancho do laudo (`-custta.blocoNoAlto`): o cabeçalho, a leitura e o gráfico inteiros na faixa,
     ///   e o começo do aviso.
     /// - O fim da tela, pela rolagem fixa (`-custta.rolagem 99999`): o aviso e os números.
+    /// - A legenda, que só aparece com parcela a vencer, e a Casa Morumbi não tem: o fim da tela da Casa Alphaville (v1).
     ///
     /// Medido em 10/12 nos dois iOS, com letra fixa e texto cortado postos de propósito: o alto pega a leitura e o aviso, e o
     /// fim, o aviso e os rótulos dos números; no deslize, os quatro passavam.
     @MainActor func testGastoPorMesNoMaiorTamanho() throws {
+        let fim = ["-custta.rolagem", "99999"]
         let posicoes = [("o alto do bloco", ["-custta.blocoNoAlto", "gastoPorMes"],
                          ["cabecalhoDoGastoPorMes", "leituraDoGastoPorMes", "gastoPorMes"]),
-                        ("o fim da tela", ["-custta.rolagem", "99999"], ["avisoDos24MesesDoGastoPorMes", "numerosDoGastoPorMes"])]
+                        ("o fim da tela", fim, ["avisoDos24MesesDoGastoPorMes", "numerosDoGastoPorMes"])]
         for opcao in [[], ["-custta.aumentarContraste", "YES"], solido] {
             for (cena, posicao, pecas) in posicoes {
                 try auditarOGastoPorMes("maior letra, \(cena)", maiorLetra + opcao + posicao, pecas: pecas, tiposDeAuditoria)
             }
         }
+        try auditarOGastoPorMes("maior letra, a legenda", maiorLetra + fim, obra: "v1",
+                                pecas: ["legendaDoGastoPorMes", "numerosDoGastoPorMes"], tiposDeAuditoria)
     }
 
     /// O gasto por mês na letra padrão, na Casa Morumbi: o bloco inteiro cabe no fim da tela, com o aviso dos 24 meses. E o
@@ -117,11 +121,12 @@ extension AuditoriaDaAnaliseUITests {
         }
     }
 
-    /// Abre os Gráficos da Casa Morumbi com a tela parada na posição dos argumentos, espera as peças pedidas assentarem
-    /// inteiras na faixa, audita e confere que elas ficaram onde estavam: a tela que salta durante a auditoria não foi medida.
-    @MainActor private func auditarOGastoPorMes(_ cena: String, _ argumentos: [String], pecas: [String],
+    /// Abre os Gráficos da obra (a Casa Morumbi, se não vier outra) com a tela parada na posição dos argumentos, espera as
+    /// peças pedidas assentarem inteiras na faixa, audita e confere que elas ficaram onde estavam: a tela que salta durante
+    /// a auditoria não foi medida.
+    @MainActor private func auditarOGastoPorMes(_ cena: String, _ argumentos: [String], obra: String = "a7", pecas: [String],
                                                 _ tipos: XCUIAccessibilityAuditType) throws {
-        let app = abrirApp(conta: "senha", dados: "analise", abrir: "graficos:a7", argumentos: parado + argumentos)
+        let app = abrirApp(conta: "senha", dados: "analise", abrir: "graficos:\(obra)", argumentos: parado + argumentos)
         defer { app.terminate() }
         let elementos = pecas.map { app.elemento($0) }
         XCTAssertTrue(elementos[0].waitForExistence(timeout: 30), "\(cena): o gasto por mês")

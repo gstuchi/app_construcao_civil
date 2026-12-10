@@ -19,6 +19,7 @@ struct TextosDosMesesTests {
         #expect(mesPorExtenso("2026-03") == "março de 2026")
         #expect(mesPorExtenso("2026-12") == "dezembro de 2026")
         #expect(mesPorExtenso("2026-13") == "2026-13")
+        #expect(mesPorExtenso("2026-00") == "2026-00")
     }
 
     @Test func titulosELegendasDosBlocos() {
@@ -37,6 +38,9 @@ struct TextosDosMesesTests {
         #expect(leituraDoGastoPorMes(mensal[1], referencia: "2026-12", vendida: false)
                 == LeituraDoMes(rotulo: "novembro de 2026", valor: "R$\u{00A0}0", noBanco: nil,
                                 falado: "novembro de 2026, R$\u{00A0}0,00"))
+        // Cortado, e não arredondado: R$ 29.905,60 fica R$ 29.905.
+        let comCentavos = PontoMensal(mes: "2026-10", total: 29_905.6)
+        #expect(leituraDoGastoPorMes(comCentavos, referencia: "2026-12", vendida: false).valor == "R$\u{00A0}29.905")
     }
 
     @Test func leituraDoGastoPorMesNesteMesEDepoisDele() {
@@ -92,7 +96,7 @@ struct TextosDosMesesTests {
             series: [SerieDoDescritor(nome: "Gasto por mês", continua: false, valores: [29_905.4, 0, 50_000, 12_000],
                                       marcas: [nil, nil, nil, "a vencer"])]))
         let vendida = descritorDoGastoPorMes(mensal, resumo: resumo, referencia: "2026-12", vendida: true, escala: escala)
-        #expect(vendida.series[0].marcas == [nil, nil, nil, "depois da venda"])
+        #expect(vendida.series.map(\.marcas) == [[nil, nil, nil, "depois da venda"]])
         #expect(DadosDoDescritor.eixoX == "Mês")
         #expect(DadosDoDescritor.eixoY == "Valor")
     }
@@ -103,7 +107,7 @@ struct TextosDosMesesTests {
         let dados = descritorDoGastoPorMes(fevereiro, resumo: ResumoDosMeses(media: 0, maior: nil, meses: 0),
                                            referencia: "2026-12", vendida: false, escala: escalaRedonda(1_000, divisoes: 4))
         #expect(dados.resumo == "Gasto por mês, em fevereiro de 2027.")
-        #expect(dados.series[0].marcas == ["a vencer"])
+        #expect(dados.series.map(\.marcas) == [["a vencer"]])
     }
 
     /// Duas linhas, o gasto e o corrigido, sem marca; o resumo diz o último ponto.

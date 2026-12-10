@@ -84,9 +84,10 @@ struct BaseDosGraficosTests {
         #expect(corpoDoEixo(letra) == corpo)
     }
 
-    /// A base no miolo do bloco, que é a tela menos as bordas de 16 e o recuo do bloco, de 18, ou de 24 na letra de
-    /// acessibilidade (parte1.js:111): no 18 Pro (402 pt), 334 ou 322; num iPhone de 375 pt, 307 ou 295. Em toda letra, nas
-    /// duas telas e nas duas disposições:
+    /// A base no miolo do bloco: a tela menos as bordas de 16 e o recuo de 18 do bloco, 334 pt no 18 Pro (402) e 307 num
+    /// iPhone de 375 pt. Na letra de acessibilidade, 322 e 295, a largura do SVG do mockup (parte1.js:111), 12 pt menor que
+    /// a do app, que guarda o recuo de 18 em toda letra (Blocos.swift:14, spec `:44`). A largura do app fica com o xxxLarge,
+    /// que tem os mesmos rótulos de 19 pt e a mesma base grande. Em toda letra, nas duas telas e nas duas disposições:
     /// - a altura é a do mockup: 190 pt, ou 230 quando os rótulos param nos 19 pt, do xxxLarge em diante (a base grande);
     /// - os meses fixos não encostam uns nos outros: o vão entre eles tem 8 pt ou mais;
     /// - o primeiro mês começa no começo do miolo (a placa mais 6) e o último acaba 8 pt antes da borda direita: os dois
@@ -179,8 +180,9 @@ struct BaseDosGraficosTests {
 
     /// Em toda letra, nas duas telas e com o escolhido nas pontas, colado nelas ou no meio: nenhum rótulo a menos de 8 pt de
     /// outro, e o do escolhido sempre à vista (a tinta mais forte da linha). O escolhido esconde todo fixo que encostaria
-    /// nele, também o primeiro e o último (parte1.js:229-233): em 375 pt, na letra de acessibilidade, o mês do meio escolhido
-    /// encosta nos 3 fixos e fica sozinho na linha.
+    /// nele, também o primeiro e o último (parte1.js:229-233). As larguras são as do teste de cima: na letra de
+    /// acessibilidade, as do SVG do mockup. Em 375 pt, com 295, o mês do meio escolhido encosta nos 3 fixos e fica sozinho na
+    /// linha. No app, com 307, isso não acontece: a linha sai nos mesmos pixels da do xxxLarge.
     @Test(arguments: DynamicTypeSize.allCases, [402, 375])
     func mesEscolhidoSemEncostarEmTodaLetra(_ letra: DynamicTypeSize, _ tela: Int) throws {
         let largura = tela - 32 - (letra.isAccessibilitySize ? 48 : 36)

@@ -52,9 +52,10 @@ public func leituraDoGastoPorMes(_ ponto: PontoMensal, referencia: String, vendi
 /// A leitura da evolução (parte1.js:216-218; spec `:484`). O rótulo é o mês por extenso, com " · até hoje" no último ponto
 /// (" · até a venda", na vendida). O número é o gasto até o fim do mês, e embaixo vem o "no banco já seria", com centavos.
 /// A voz diz as duas séries pelo nome: "outubro de 2026, até hoje, gasto R$ 777.000,00, no banco já seria R$ 812.345,67".
+/// O índice fica preso às pontas, como no passo: um índice de antes de a série encurtar lê o último mês.
 public func leituraDaEvolucao(_ serie: [PontoEvolucao], indice: Int, vendida: Bool) -> LeituraDoMes {
-    let ponto = serie[indice], nome = mesPorExtenso(ponto.mes)
-    let ate = indice == serie.count - 1 ? [vendida ? "até a venda" : "até hoje"] : []
+    let i = max(0, min(serie.count - 1, indice)), ponto = serie[i], nome = mesPorExtenso(ponto.mes)
+    let ate = i == serie.count - 1 ? [vendida ? "até a venda" : "até hoje"] : []
     let falado = [nome] + ate + ["gasto " + moeda(ponto.bruto), "no banco já seria " + moeda(ponto.corrigido)]
     return LeituraDoMes(rotulo: ([nome] + ate).joined(separator: " · "), valor: moeda(ponto.bruto),
                         noBanco: moeda(ponto.corrigido), falado: falado.joined(separator: ", "))

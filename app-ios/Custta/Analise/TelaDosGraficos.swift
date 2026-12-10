@@ -23,6 +23,8 @@ struct TelaDosGraficos: View {
     @State private var barra = BarraDaObra()
     @State private var entradaDoAnel: Date?
     @State private var pedacoEscolhido: Int?
+    // Sonda S1 do 2b, só no proto/ (GastoPorMesDaSonda.swift).
+    @State private var mesDaSonda: Int?
 
     var body: some View {
         let estado = modelo.sincronizador.estado
@@ -51,6 +53,10 @@ struct TelaDosGraficos: View {
                     }
                 }
                 .padding(.top, 16)
+                if let obra, !obra.gastos.isEmpty {
+                    GastoPorMesDaSonda(serie: serieMensal(obra.gastos), escolhido: $mesDaSonda)
+                        .padding(.top, 24)
+                }
             }
             .padding(.horizontal, Grade.externa)
             .espacoDoFimDaPilha()

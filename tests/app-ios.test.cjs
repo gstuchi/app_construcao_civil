@@ -163,6 +163,17 @@ test('cores só por tokens: nenhuma cor solta no código do app', () => {
   for(const f of arquivosSwift('app-ios/Custta')) assert.doesNotMatch(ler(f), solta, `${f}: use paleta.cor(.token)`);
 });
 
+/* Spec da etapa 4, "Texto sempre em view": rótulo de eixo, leitura e legenda dos gráficos são Text em view, que cresce com
+   a letra, e nunca texto desenhado num Canvas. Os rótulos de eixo param em 19 pt e ficam fora da árvore de acessibilidade
+   (o gráfico é um ajustável só, com o descritor); a leitura e a legenda chegam a ela. A guarda barra o `draw` ou o
+   `resolve` de um Text escrito na chamada e o Text levado ao Canvas como símbolo (`symbols:`). Um Text guardado numa
+   variável e desenhado depois escapa dela, e fica para a revisão. O Canvas segue valendo para o resto: a aurora, o globo,
+   o logo escrito e o padrão do orçamento. */
+test('texto dos gráficos em view: nenhum Text desenhado num Canvas', () => {
+  const desenhado = /\b(?:draw|resolve)\s*\(\s*Text\s*\(|\bsymbols\s*:\s*\{/;
+  for(const f of arquivosSwift('app-ios/Custta')) assert.doesNotMatch(ler(f), desenhado, `${f}: Text em view, e não no Canvas`);
+});
+
 test('catálogo de cores em dia com scripts/cores-app-ios.mjs e com os tokens da Paleta', async () => {
   execFileSync(process.execPath, ['scripts/cores-app-ios.mjs', '--conferir'], { cwd: RAIZ, stdio: 'pipe' });
   const paleta = ler('app-ios/Custta/Identidade/Paleta.swift');

@@ -212,6 +212,20 @@ struct GastoPorMesTests {
         }
     }
 
+    /// Em toda letra, num iPhone de 402 e num de 375 pt, nas duas fases: a legenda cabe na largura do bloco (a tela menos a
+    /// borda de 16 e o recuo da grade de cada lado). Lado a lado, se couber; senão, um embaixo do outro, com o nome quebrando
+    /// em linhas, como o `flex-wrap` do mockup (parte1.css:295).
+    @Test(arguments: DynamicTypeSize.allCases, [402.0, 375.0])
+    func legendaCabeNoBloco(_ letra: DynamicTypeSize, _ tela: Double) {
+        let largura = CGFloat(tela) - 32 - 2 * Grade.recuo
+        for vendida in [false, true] {
+            let tamanho = UIHostingController(rootView: LegendaDoGastoPorMes(vendida: vendida).dynamicTypeSize(letra))
+                .sizeThatFits(in: CGSize(width: largura, height: 10_000))
+            #expect(tamanho.width <= largura + 0.5,
+                    "\(vendida ? "vendida" : "em obra"), \(letra), tela de \(Int(tela)): \(tamanho) em \(largura)")
+        }
+    }
+
     // MARK: Auxiliares
 
     /// A obra com gastos de 100 em janeiro, março, abril e junho de 2026.

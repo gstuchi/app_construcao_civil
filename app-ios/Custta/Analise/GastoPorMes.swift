@@ -235,7 +235,7 @@ struct LegendaDoGastoPorMes: View {
     private func item<Amostra: View>(_ nome: String, @ViewBuilder amostra: () -> Amostra) -> some View {
         HStack(spacing: 6) {
             amostra().frame(width: 12, height: 12).accessibilityHidden(true)
-            Text(nome).fixedSize()
+            Text(nome).fixedSize(horizontal: false, vertical: true)
         }
     }
 }

@@ -5,7 +5,9 @@ import CusttaNucleo
 
 /* O gasto por mês (etapa 4, PR 2b, tarefa 3): a conta das barras do mockup (parte1.js:179-189), a forma de topo redondo, o
    estado de cada barra e o desenho por camada, medido por pixel, no escuro, a 1x; e os números curtos de baixo, numa linha
-   na coluna deles. */
+   na coluna deles. Também o que o mockup fixa e a tela não mede: o contorno tracejado, o passo da hachura, a linha da base
+   sob as barras, o número curto no mono e na cor do texto, as três colunas dos números com o fio em cima, e as amostras e
+   a largura da legenda. */
 @MainActor
 struct GastoPorMesTests {
     /// 12 meses no miolo de 254 × 153 pt (o 18 Pro na letra padrão), com o topo de R$ 120 mil: a coluna tem 254/12 pt e a
@@ -118,18 +120,115 @@ struct GastoPorMesTests {
         #expect(noPiso, "\(apertado) contra \(em11)")
     }
 
+    /// O contorno do a vencer vai tracejado, 3 pt de traço e 2 de vão (o `stroke-dasharray` do mockup, parte1.js:197): na
+    /// coluna do contorno da esquerda de abril (127), a tinta cheia volta a cada 5 pt, e não numa faixa só. A hachura tem uma
+    /// listra de 2 pt a cada 5 de través (parte1.js:196), 7,07 na horizontal: 3 ou mais por linha nos 22 pt de dentro da
+    /// barra. A linha da base fica sob as barras (no mockup, vem antes delas, parte1.js:198): embaixo da acesa, opaca, só o
+    /// verde.
+    @Test func contornoTracejadoHachuraELinhaSobAsBarras() throws {
+        let p = try pixels(BarrasDoMes(serie: serie, referencia: "2026-03", topo: 100, aceso: 2).frame(width: 240, height: 100))
+        let contorno = (10...90).map { p.em(127, $0)[3] }
+        #expect(faixas(contorno.map { $0 >= 90 }) >= 8, "o contorno de abril: \(contorno)")
+        for y in [30, 50, 70] {
+            let linha = (129...150).map { p.em($0, y)[3] }
+            #expect(faixas(linha.map { $0 >= 90 }) >= 3, "a hachura de abril na linha \(y): \(linha)")
+        }
+        #expect(perto(p.em(100, 99), [58, 209, 126, 255]), "a linha da base sob a acesa: \(p.em(100, 99))")
+    }
+
+    /// O número curto vai no mono semibold da linha e na cor do texto, como o `.num` do mockup (parte1.css:150 e :303): no
+    /// mono, "iiiiii" e "MMMMMM" têm a mesma largura; no escuro, a tinta mais clara é a do texto (#EAFFF6, 735 na soma de R,
+    /// G e B), e não a do secundário do vidro (#D6E8E0, 670).
+    @Test func numeroCurtoNoMonoNaCorDoTexto() throws {
+        let largura = { (texto: String) in
+            UIHostingController(rootView: NumeroCurto(texto: texto).fixedSize())
+                .sizeThatFits(in: CGSize(width: 10_000, height: 10_000)).width
+        }
+        #expect(abs(largura("iiiiii") - largura("MMMMMM")) < 0.5, "\(largura("iiiiii")) e \(largura("MMMMMM"))")
+        let p = try pixels(NumeroCurto(texto: "R$ 52 mil").fixedSize())
+        let forte = (0..<p.w).flatMap { x in (0..<p.h).map { p.em(x, $0)[0...2].reduce(0, +) } }.max() ?? 0
+        #expect(forte >= 705, "a tinta mais clara: \(forte)")
+    }
+
+    /// Os números (.stats, parte1.css:301-304), numa largura de 1.500 pt: o fio da grade em cima, de ponta a ponta; fora da
+    /// letra de acessibilidade, três colunas iguais com 8 pt entre elas, cada uma com a tinta desde o começo dela (0, 502,7
+    /// e 1.005,3 pt); na de acessibilidade, um embaixo do outro, e nada passa do primeiro terço.
+    @Test(arguments: DynamicTypeSize.allCases) func numerosEmTresColunasOuUmEmbaixoDoOutro(_ letra: DynamicTypeSize) throws {
+        let p = try pixels(NumerosDoGastoPorMes(numeros: resumoDosMeses(obra, hoje: "2026-06-15").numeros)
+            .frame(width: 1_500).dynamicTypeSize(letra))
+        #expect((0..<p.w).allSatisfy { perto(p.em($0, 0), [33, 36, 35, 36]) }, "o fio: \(p.em(0, 0)), \(p.em(1_499, 0))")
+        let coluna = (1_500.0 - 16) / 3, comecos = [0, coluna + 8, 2 * (coluna + 8)]
+        let tinta = comecos.map { c in
+            (Int(c)..<min(p.w, Int(c) + 490)).first { x in (2..<p.h).contains { p.em(x, $0)[3] > 40 } }
+        }
+        if letra.isAccessibilitySize {
+            #expect(tinta[0] != nil && tinta[1] == nil && tinta[2] == nil, "um embaixo do outro: \(tinta)")
+        } else {
+            for (c, x) in zip(comecos, tinta) {
+                #expect(x.map { abs(Double($0) - c) <= 3 } == true, "a coluna de \(c), com tinta desde \(x ?? -1)")
+            }
+        }
+    }
+
+    /// A legenda (.leg-graf, parte1.css:299-300): o quadrado do pago, cheio, e o do a vencer, hachurado, cada um ao lado do
+    /// nome. Lidos nas três linhas do meio, com o que fica a menos de 5 pt junto: o quadrado, o nome, o quadrado e o nome.
+    @Test func legendaComOPagoCheioEOAVencerHachurado() throws {
+        let p = try pixels(LegendaDoGastoPorMes(vendida: false).fixedSize())
+        let meio = p.h / 2
+        var grupos: [ClosedRange<Int>] = []
+        for x in 0..<p.w where ((meio - 1)...(meio + 1)).contains(where: { p.em(x, $0)[3] > 40 }) {
+            if let u = grupos.last, x - u.upperBound < 5 {
+                grupos[grupos.count - 1] = u.lowerBound...x
+            } else {
+                grupos.append(x...x)
+            }
+        }
+        try #require(grupos.count >= 4, "o quadrado, o nome, o quadrado e o nome: \(grupos)")
+        let dentro = { (g: ClosedRange<Int>) in
+            ((g.lowerBound + 2)...(g.upperBound - 2)).flatMap { x in ((meio - 3)...(meio + 3)).map { p.em(x, $0)[3] } }
+        }
+        #expect((11...13).contains(grupos[0].count) && dentro(grupos[0]).allSatisfy { $0 >= 90 }, "o pago: \(grupos[0])")
+        let aVencer = dentro(grupos[2])
+        #expect((11...13).contains(grupos[2].count) && aVencer.contains { $0 <= 20 } && aVencer.contains { $0 >= 60 },
+                "o a vencer: \(grupos[2]), \(aVencer)")
+    }
+
+    /// Lado a lado só se a legenda cabe numa linha; senão, um embaixo do outro, e não lado a lado com os nomes
+    /// quebrados (o `flex-wrap` do mockup, parte1.css:295). Em toda letra, em 402 e 375 pt, nas duas fases: na coluna
+    /// dos quadrados (x de 2 a 9), um quadrado só, ou os dois, um embaixo do outro, quando a largura ideal passa da do
+    /// bloco. O caso a menos de 1 pt da borda fica de fora.
+    @Test(arguments: DynamicTypeSize.allCases, [402.0, 375.0])
+    func legendaUmEmbaixoDoOutroQuandoNaoCabe(_ letra: DynamicTypeSize, _ tela: Double) throws {
+        let largura = CGFloat(tela) - 32 - 2 * Grade.recuo
+        for vendida in [false, true] {
+            let legenda = LegendaDoGastoPorMes(vendida: vendida).dynamicTypeSize(letra)
+            let ideal = UIHostingController(rootView: legenda)
+                .sizeThatFits(in: CGSize(width: 10_000, height: 10_000)).width
+            guard abs(ideal - largura) >= 1 else { continue }
+            let p = try pixels(legenda.frame(width: largura, alignment: .leading))
+            let coluna = (0..<p.h).map { y in (2...9).contains { p.em($0, y)[3] > 40 } }
+            #expect(faixas(coluna) == (ideal > largura ? 2 : 1),
+                    "\(vendida ? "vendida" : "em obra"), \(letra), tela de \(Int(tela)): ideal \(ideal) em \(largura)")
+        }
+    }
+
     // MARK: Auxiliares
 
-    /// Os gastos de 100 em janeiro, março, abril e junho de 2026: a série vai de janeiro a junho, com fevereiro e maio zerados.
-    private var serie: [PontoMensal] {
+    /// A obra com gastos de 100 em janeiro, março, abril e junho de 2026.
+    private var obra: Obra {
         let gastos = ["2026-01-05", "2026-03-05", "2026-04-05", "2026-06-05"].enumerated().map { i, data in
             ValorJSON.objeto(["id": .texto("g\(i)"), "valor": .numero(100), "topico": .texto("t"), "descricao": .texto(""),
                               "data": .texto(data), "pagamento": .texto("pix")])
         }
-        let obra = Obra(arvore: ["id": .texto("o"), "nome": .texto("Casa"), "fase": .texto("construcao"),
-                                 "dataInicio": .texto("2026-01-01"), "gastos": .lista(gastos)])
-        return serieMensal(obra.gastos)
+        return Obra(arvore: ["id": .texto("o"), "nome": .texto("Casa"), "fase": .texto("construcao"),
+                             "dataInicio": .texto("2026-01-01"), "gastos": .lista(gastos)])
     }
+
+    /// A série da obra vai de janeiro a junho, com fevereiro e maio zerados.
+    private var serie: [PontoMensal] { serieMensal(obra.gastos) }
+
+    /// Quantas faixas de verdadeiros seguidos há na lista.
+    private func faixas(_ marcas: [Bool]) -> Int { zip([false] + marcas, marcas).filter { !$0 && $1 }.count }
 
     private func perto(_ pixel: [Int], _ esperado: [Int]) -> Bool { zip(pixel, esperado).allSatisfy { abs($0 - $1) <= 3 } }
 

@@ -46,7 +46,13 @@ extension AnaliseUITests {
         let dentro = arvore(retrato).filter { $0.identifier != "gastoPorMes" && $0.frame.intersects(grafico.frame.insetBy(dx: 1, dy: 1))
                                               && !$0.label.isEmpty }
         XCTAssertEqual(dentro.map(\.label), [], "nada da árvore no quadro do gráfico")
-        XCTAssertEqual(app.elemento("legendaDoGastoPorMes").label, "Pago, A vencer")
+        let legenda = app.elemento("legendaDoGastoPorMes")
+        XCTAssertEqual(legenda.label, "Pago, A vencer")
+        // O ritmo do bloco, o do mockup: a leitura 10 pt acima do gráfico (.leitura, parte1.css:286), a legenda 8 abaixo dele
+        // (.leg-graf, :295) e o fio dos números 14 abaixo dela (.stats, :301).
+        XCTAssertEqual(grafico.frame.minY - leitura.frame.maxY, 10, accuracy: 1, "a leitura 10 pt acima do gráfico")
+        XCTAssertEqual(legenda.frame.minY - grafico.frame.maxY, 8, accuracy: 1, "a legenda 8 pt abaixo do gráfico")
+        XCTAssertEqual(numeros.frame.minY - legenda.frame.maxY, 14, accuracy: 1, "o fio dos números 14 pt abaixo da legenda")
         XCTAssertFalse(app.elemento("avisoDos24MesesDoGastoPorMes").exists, "21 meses: sem o aviso dos 24")
         let rotulos = numeros.descendants(matching: .any).allElementsBoundByIndex.map(\.label).filter { !$0.isEmpty }
         XCTAssertTrue(rotulos.contains { $0.hasPrefix("Média por mês") } && rotulos.contains { $0.hasPrefix("Maior · ") }
@@ -78,8 +84,10 @@ extension AnaliseUITests {
             XCTAssertEqual(aviso.exists, cena.aviso, "\(cena.obra): o aviso dos 24 meses")
             if cena.aviso {
                 XCTAssertEqual(aviso.label, "Mostrando os últimos 24 meses.")
-                XCTAssertTrue(aviso.frame.minY >= grafico.frame.maxY && aviso.frame.maxY <= numeros.frame.minY,
-                              "\(cena.obra): o aviso entre o gráfico e os números: \(grafico.frame), \(aviso.frame), \(numeros.frame)")
+                // O aviso 10 pt abaixo do gráfico (.nota-fora, parte1.css:305) e o fio dos números 14 abaixo dele (.stats,
+                // :301).
+                XCTAssertEqual(aviso.frame.minY - grafico.frame.maxY, 10, accuracy: 1, "\(cena.obra): o aviso 10 abaixo do gráfico")
+                XCTAssertEqual(numeros.frame.minY - aviso.frame.maxY, 14, accuracy: 1, "\(cena.obra): os números 14 abaixo do aviso")
             }
             XCTAssertEqual(legenda.exists ? legenda.label : nil, cena.legenda, "\(cena.obra): a legenda")
             if let meses = cena.meses {

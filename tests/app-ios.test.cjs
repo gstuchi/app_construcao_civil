@@ -1136,6 +1136,17 @@ test('Gráficos de mês: o arrasto para o fundo, e cada mês novo vibra', () => 
                'a vibração de seleção a cada mês novo');
 });
 
+test('Gráficos de mês: o VoiceOver ouve um aviso só por dado novo, o da tela', () => {
+  // Com dado novo, a tela dos Gráficos avisa o VoiceOver uma vez (plano do marco 2, PR 2b). Um aviso por gráfico cortaria o outro:
+  // os gráficos de mês não avisam por conta própria.
+  const tela = ler('app-ios/Custta/Analise/TelaDosGraficos.swift');
+  assert.equal((tela.match(/AccessibilityNotification\.|UIAccessibility\.post/g) || []).length, 1, 'a tela avisa num lugar só');
+  for(const arquivo of ['BaseDosGraficos', 'GastoPorMes', 'GestoNosMeses', 'DescritorDoGrafico']){
+    assert.doesNotMatch(ler(`app-ios/Custta/Analise/${arquivo}.swift`), /AccessibilityNotification\.|UIAccessibility\.post/,
+                        `${arquivo}.swift não avisa o VoiceOver por conta própria`);
+  }
+});
+
 test('scripts dos testes locais do app: emuladores e conferência cruzada', () => {
   const s = JSON.parse(ler('package.json')).scripts;
   for(const nome of ['test:app-ios:emuladores', 'test:app-ios:cruzado']){

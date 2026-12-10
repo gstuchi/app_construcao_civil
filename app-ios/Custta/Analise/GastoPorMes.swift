@@ -19,7 +19,8 @@ import CusttaNucleo
      no traço cinza, como no mockup (lá, a regra `.zero` vem depois da `.on` e ganha dela, parte1.js:197).
    Há uma camada por estado (spec, "Gráficos de mês"): as pagas, as zeradas, as a vencer e a acesa. O mês aceso é o que o
    toque ou o arrasto escolheu (tarefa 5; o gesto é da base, GestoNosMeses.swift) e, sem escolha, o padrão do núcleo
-   (`mesPadraoDoGastoPorMes`). A voz é da tarefa 6. */
+   (`mesPadraoDoGastoPorMes`). Para o VoiceOver, o gráfico é um elemento ajustável só, com o descritor
+   (DescritorDoGrafico.swift): o passo dele escolhe o mês como o dedo. */
 
 /// O mês aceso do gasto por mês (o índice na série): o escolhido, enquanto ele está na série; senão, o padrão do núcleo. A
 /// escolha fica guardada pelo mês (AAAA-MM), e não pelo índice: com dado novo, ou quando a janela dos 24 meses anda, o
@@ -165,6 +166,7 @@ struct BlocoDoGastoPorMes: View {
         }
         let escala = escalaDosGraficos(serie.map(\.total).max() ?? 0, letra: letra)
         let leitura = aceso.map { leituraDoGastoPorMes(serie[$0], referencia: referencia, vendida: vendida) }
+        let resumo = resumoDosMeses(obra, hoje: hoje)
         BlocoDeVidro {
             CabecalhoDosGraficos(titulo: tituloDoGastoPorMes, identificador: "cabecalhoDoGastoPorMes")
             if let leitura {
@@ -189,8 +191,8 @@ struct BlocoDoGastoPorMes: View {
             }
             // Cada mês novo dá uma vibração de seleção (spec, "Toque e arrasto nos meses").
             .sensoryFeedback(.selection, trigger: escolhido)
-            // Para o VoiceOver, o gráfico é um elemento só, com o título e a leitura (o ajustável da tarefa 6), e os rótulos
-            // dos eixos ficam fora da árvore. O elemento vem de uma representação sem filhos: um `.accessibilityElement` posto
+            // Para o VoiceOver, o gráfico é um elemento só, ajustável, com o título e a leitura, e os rótulos dos eixos
+            // ficam fora da árvore. O elemento vem de uma representação sem filhos: um `.accessibilityElement` posto
             // sobre a base, com `.ignore` ou `.contain`, devolve à árvore do XCUITest e da auditoria os rótulos escondidos
             // (sonda de 09/12 no iOS 26.5: os 8 rótulos voltavam com `.ignore`, e a auditoria os reprovava pelo tipo
             // dinâmico).
@@ -200,6 +202,13 @@ struct BlocoDoGastoPorMes: View {
                     .accessibilityLabel(tituloDoGastoPorMes)
                     .accessibilityValue(leitura?.falado ?? "")
                     .accessibilityIdentifier("gastoPorMes")
+                    // Deslizar para cima é o mês seguinte, e para baixo, o anterior, presos às pontas da série.
+                    .accessibilityAdjustableAction { direcao in
+                        guard let aceso, let passo = passoDoAjustavel(direcao) else { return }
+                        escolher(mesDepoisDoPasso(aceso, passo: passo, meses: serie.count))
+                    }
+                    .accessibilityChartDescriptor(DescritorDoGrafico(dados: descritorDoGastoPorMes(
+                        serie, resumo: resumo, referencia: referencia, vendida: vendida, escala: escala)))
             }
             if serie.contains(where: { mesAVencer($0.mes, referencia: referencia) }) {
                 LegendaDoGastoPorMes(vendida: vendida).padding(.top, 8)
@@ -212,7 +221,7 @@ struct BlocoDoGastoPorMes: View {
                     .accessibilityIdentifier("avisoDos24MesesDoGastoPorMes")
                     .padding(.top, 10)
             }
-            NumerosDoGastoPorMes(numeros: resumoDosMeses(obra, hoje: hoje).numeros)
+            NumerosDoGastoPorMes(numeros: resumo.numeros)
                 .padding(.top, 14)
         }
     }

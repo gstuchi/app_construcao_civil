@@ -9,12 +9,12 @@
 
 App de iPhone e PWA offline-first para acompanhar quanto cada obra custou, quanto o dinheiro renderia no banco no mesmo período (valor corrigido) e o lucro real na venda — bruto e acima do banco.
 
-O site está em produção; o app de iPhone está sendo refeito em SwiftUI nativo, em teste no TestFlight, com a mesma conta e os mesmos dados.
+O site está em produção. O app de iPhone está sendo refeito em SwiftUI nativo, por etapas, e cada uma vai ao TestFlight; ele usa a mesma conta e os mesmos dados.
 
-![Status](https://img.shields.io/badge/status-em%20produ%C3%A7%C3%A3o-2ecc71)
+![Site](https://img.shields.io/badge/site-em%20produ%C3%A7%C3%A3o-2ecc71)
 ![PWA](https://img.shields.io/badge/PWA-offline--first-3ad17e)
 ![Stack](https://img.shields.io/badge/stack-vanilla%20JS-f7df1e)
-![iOS](https://img.shields.io/badge/iOS-SwiftUI-0a84ff)
+![iPhone](https://img.shields.io/badge/iPhone-TestFlight-0a84ff)
 ![Deploy](https://img.shields.io/badge/deploy-Vercel-black)
 
 https://github.com/user-attachments/assets/7c2f952a-e6cd-4389-88f7-c39ecff4bedb
@@ -88,8 +88,8 @@ Fluxo de dados, globais, segurança e camada nativa: **[docs/ARQUITETURA.md](doc
 | `sw.js`, `manifest.json` | service worker e manifesto do PWA |
 | `firestore.rules` | as regras que de fato protegem os dados |
 | `vendor/` | SDKs do Firebase e do Sentry, versionados em vez de vindos de CDN |
-| `app-ios/` | app nativo de iPhone em SwiftUI e o núcleo em Swift (`CusttaNucleo`); falta só a análise (gráficos, relatório e PDF) |
-| `ios/` | projeto Capacitor do app para iPhone (o atual, até o nativo substituí-lo) |
+| `app-ios/` | app nativo em SwiftUI e o núcleo em Swift (`CusttaNucleo`); etapas 1–3 prontas, a 4 (análise) em andamento |
+| `ios/` | app Capacitor (site embrulhado); envio à loja suspenso, só manutenção até o nativo |
 | `api/`, `notificacoes/` | função de cron e o job de notificações — não fazem parte do app web |
 | `tests/` | unidade, rules e suítes de browser |
 | `docs/` | arquitetura, specs e planos |

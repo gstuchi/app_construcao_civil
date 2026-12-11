@@ -31,6 +31,7 @@ https://github.com/user-attachments/assets/7c2f952a-e6cd-4389-88f7-c39ecff4bedb
 - [Arquitetura](#arquitetura)
 - [Estrutura do projeto](#estrutura-do-projeto)
 - [Por que a raiz tem tantos arquivos](#por-que-a-raiz-tem-tantos-arquivos)
+- [Como rodar](#como-rodar)
 - [Documentação](#documentação)
 - [Licença](#licença)
 
@@ -98,7 +99,18 @@ Fluxo de dados, globais, segurança e camada nativa: **[docs/ARQUITETURA.md](doc
 
 ## Por que a raiz tem tantos arquivos
 
-O app não tem bundler nem etapa de build: os arquivos da raiz são exatamente o que o navegador baixa. `index.html` carrega cada script na ordem declarada, `styles.css` traz todo o CSS e `sw.js` lista esses mesmos arquivos no precache. `package.json` serve a testes, SDK local (`vendor/`), Capacitor e ao cron de `api/`; nada dele vai ao navegador. Os dois apps de iPhone ficam fora da raiz: o nativo em `app-ios/` e o Capacitor em `ios/`, que embrulha o site a partir de `www/`, gerado por `npm run build:www` e não versionado.
+Sem bundler nem build: os arquivos da raiz são o que o navegador baixa, na ordem do `index.html`, e o `sw.js` lista os mesmos no precache. `package.json` não vai ao navegador. Os apps de iPhone ficam em `app-ios/` (nativo) e `ios/` (Capacitor, a partir de `www/`, gerado e não versionado).
+
+## Como rodar
+
+```bash
+npm ci
+node tests/browser/servidor.cjs  # site em localhost:8123
+npm run test:unit                # testes sem rede
+npm run test:nucleo              # núcleo Swift
+```
+
+Demais testes e o que quebra produção: [AGENTS.md](AGENTS.md).
 
 ## Documentação
 

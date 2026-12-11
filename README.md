@@ -59,16 +59,14 @@ O produto é pensado para um usuário não técnico, com foco em **clareza em 5 
 
 ## Arquitetura
 
-Aplicação **vanilla**: HTML, CSS e JavaScript servidos como arquivos estáticos,
-sem framework e sem etapa de build no deploy. O estado do usuário é um único
-documento no Firestore, sincronizado em tempo real e disponível offline pelo
-IndexedDB do próprio SDK. `calc.js` concentra os cálculos financeiros e não toca
-no DOM, o que o torna testável em Node; `cloud.js` é o único ponto de contato
-com o Firebase; `sw.js` é network-first, então o cache só serve como retrato
-para o modo offline.
+**Site (PWA).** HTML, CSS e JavaScript vanilla servidos como arquivos estáticos,
+sem framework e sem build. O estado do usuário é um único documento no
+Firestore, sincronizado em tempo real e offline pelo IndexedDB do SDK.
+`calc.js` concentra os cálculos e não toca no DOM; `cloud.js` é o único ponto
+de contato com o Firebase; `sw.js` é network-first.
 
-O app nativo usa o mesmo documento. As regras dele ficam em `CusttaNucleo`,
-cópia em Swift do `calc.js` e do `dados.js`; os vetores de
+**App de iPhone (SwiftUI).** Lê e grava o mesmo documento. As regras ficam em
+`CusttaNucleo`, cópia em Swift do `calc.js` e do `dados.js`; os vetores de
 `tests/vetores/calc.json` fazem a CI falhar se os dois lados divergem.
 
 Fluxo de dados, globais, segurança e camada nativa: **[docs/ARQUITETURA.md](docs/ARQUITETURA.md)**.

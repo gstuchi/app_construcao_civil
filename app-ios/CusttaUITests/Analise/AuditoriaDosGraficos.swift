@@ -100,9 +100,12 @@ extension AuditoriaDaAnaliseUITests {
         let posicoes = [("o alto do bloco", ["-custta.blocoNoAlto", "gastoPorMes"],
                          ["cabecalhoDoGastoPorMes", "leituraDoGastoPorMes", "gastoPorMes"]),
                         ("o fim da tela", fim, ["avisoDos24MesesDoGastoPorMes", "numerosDoGastoPorMes"])]
-        for opcao in [[], ["-custta.aumentarContraste", "YES"], solido] {
+        // A opção vai no nome da cena: numa queda na CI, o log diz qual das 3 passadas caiu.
+        let opcoes = [("", [String]()), (" com Aumentar contraste", ["-custta.aumentarContraste", "YES"]),
+                      (" com Reduzir transparência", solido)]
+        for (nome, opcao) in opcoes {
             for (cena, posicao, pecas) in posicoes {
-                try auditarOGastoPorMes("maior letra, \(cena)", maiorLetra + opcao + posicao, pecas: pecas, tiposDeAuditoria)
+                try auditarOGastoPorMes("maior letra\(nome), \(cena)", maiorLetra + opcao + posicao, pecas: pecas, tiposDeAuditoria)
             }
         }
         try auditarOGastoPorMes("maior letra, a legenda", maiorLetra + fim, obra: "v1",

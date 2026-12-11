@@ -195,6 +195,7 @@ struct BaseDoGrafico<Marcas: View>: View {
             ZStack {
                 GradeDoGrafico(divisoes: escala.divisoes)
                     .stroke(paleta.cor(.gradeGrafico), style: StrokeStyle(lineWidth: 1.5, lineCap: .round, dash: [1, 5]))
+                    .opacity(gradeApagadaNoLaudo ? 0 : 1)
                 marcas
             }
             .onGeometryChange(for: CGRect.self) { $0.frame(in: .named(espacoDaBase)) } action: { miolo = $0 }
@@ -241,6 +242,15 @@ struct BaseDoGrafico<Marcas: View>: View {
             .accessibilityHidden(true)
     }
 }
+
+#if DEBUG
+/// O laudo das marcas (spec da etapa 4, "Laudo das marcas"; só Debug): com `-custta.gradeApagada YES`, a grade e a linha
+/// da base saem dos dois prints, e o fundo de cada barra é a placa, como o de cada pedaço do anel. Sem o argumento, e no
+/// Release, as duas ficam.
+let gradeApagadaNoLaudo = UserDefaults.standard.bool(forKey: "custta.gradeApagada")
+#else
+let gradeApagadaNoLaudo = false
+#endif
 
 /// As linhas pontilhadas da grade, uma por divisão da escala. A de cima fica no topo do miolo, e não há linha no zero
 /// (parte1.js:133).

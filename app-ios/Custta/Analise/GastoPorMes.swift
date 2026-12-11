@@ -115,6 +115,7 @@ struct BarrasDoMes: View {
                     p.addLine(to: CGPoint(x: caixa.size.width, y: caixa.size.height))
                 }
                 .stroke(paleta.cor(.eixoGrafico), lineWidth: 1.5)
+                .opacity(gradeApagadaNoLaudo ? 0 : 1)
                 Group {
                     FormaDasBarras(barras: de(.paga)).fill(paleta.cor(.barraApagada))
                     FormaDasBarras(barras: de(.zerada), zeradas: true).fill(paleta.cor(.barraApagada))

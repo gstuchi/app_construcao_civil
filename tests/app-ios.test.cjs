@@ -1124,6 +1124,36 @@ test('Gráficos: o gancho do bloco no alto só em DEBUG, só com o argumento do 
                'sem o bloco pedido, a tela fica sem o .scrollPosition');
 });
 
+test('Gráficos de mês: a grade e a linha da base fora dos prints do laudo das marcas, só em DEBUG e com o argumento', () => {
+  // O laudo das marcas do gasto por mês mede cada barra contra a placa: com `-custta.gradeApagada YES`, nos dois prints, a
+  // grade e a linha da base somem, como o fundo de cada pedaço do anel é a placa. Onde a barra cobre uma linha, o fundo
+  // medido seria a linha (sonda de 10/12). Sem o argumento, e no Release, nada some; com ele, só as duas.
+  const base = ler('app-ios/Custta/Analise/BaseDosGraficos.swift');
+  assert.match(base, /\n#if DEBUG\n(?:\/\/\/[^\n]*\n)*let gradeApagadaNoLaudo = UserDefaults\.standard\.bool\(forKey: "custta\.gradeApagada"\)\n#else\nlet gradeApagadaNoLaudo = false\n#endif\n/,
+               'a grade apagada só em DEBUG e só com o argumento; no Release, nunca');
+  assert.match(base, /GradeDoGrafico\(divisoes: escala\.divisoes\)\n\s*\.stroke\(paleta\.cor\(\.gradeGrafico\),[^\n]*\n\s*\.opacity\(gradeApagadaNoLaudo \? 0 : 1\)\n/,
+               'a grade some com o argumento');
+  assert.match(ler('app-ios/Custta/Analise/GastoPorMes.swift'),
+               /\.stroke\(paleta\.cor\(\.eixoGrafico\), lineWidth: 1\.5\)\n\s*\.opacity\(gradeApagadaNoLaudo \? 0 : 1\)\n/,
+               'a linha da base some com o argumento');
+  const usos = arquivosSwift('app-ios/Custta').flatMap(f => ler(f).match(/gradeApagadaNoLaudo/g) || []);
+  assert.equal(usos.length, 4, 'o argumento apaga só a grade e a linha da base (os 2 usos e as 2 definições)');
+  assert.match(ler('app-ios/CusttaUITests/Analise/MarcasDoGastoPorMes.swift'),
+               /let argumentos = \[[^\]]*"-custta\.gradeApagada", "YES"\] \+ piorMomento\n/,
+               'o laudo das marcas passa o argumento nos dois prints');
+});
+
+test('Gráficos de mês: o laudo das marcas conta a série da Casa Alphaville do primeiro ao último gasto da vitrine', () => {
+  // A v1 data os gastos em dias a partir de hoje, e a série dela muda com o dia: o laudo das marcas conta os meses antes e
+  // depois deste pelo primeiro e pelo último dia da vitrine. Se a vitrine mudar, a conta do laudo tem de mudar junto.
+  const vitrine = ler('app-ios/Custta/Falsos/VitrineDaObra.swift');
+  const dias = [...vitrine.matchAll(/\n\s*\("g\d+", (-?\d+), /g)].map(m => Number(m[1]));
+  assert.equal(dias.length, 46, 'os 46 gastos da Casa Alphaville');
+  assert.match(ler('app-ios/CusttaUITests/Analise/MarcasDoGastoPorMes.swift'),
+               new RegExp(`obra == "v1" \\? Self\\.mesesDaSerie\\(primeiro: ${Math.min(...dias)}, ultimo: ${Math.max(...dias)}\\)`),
+               'o primeiro e o último dia da vitrine na conta da série da v1');
+});
+
 test('Gráficos de mês: o arrasto para o fundo, e cada mês novo vibra', () => {
   // O XCUITest não sente a vibração nem vê o fundo parar (spec, "Toque e arrasto nos meses"). O arrasto segura o fundo como
   // a rolagem, do começo ao fim dele, e a vibração é a de seleção, a cada troca do mês escolhido.

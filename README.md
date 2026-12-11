@@ -82,13 +82,17 @@ Fluxo de dados, globais, segurança e camada nativa: **[docs/ARQUITETURA.md](doc
 | `dados.js`, `cadastro.js` | regras do documento e do cadastro — sem DOM |
 | `cloud.js`, `auth.js` | Firebase (Auth + Firestore) e a tela de login |
 | `nativo.js`, `push.js`, `share.js`, `ui-confirm.js` | camada nativa, notificações, exportação e diálogos |
-| `gestos.js`, `teclado.js`, `tema.js`, `icons.js` | gestos, teclado de valor, tema e ícones |
-| `sw.js`, `manifest.json` | service worker e manifesto do PWA |
+| `gestos.js`, `teclado.js`, `tema.js`, `icons.js`, `globe.js` | gestos, teclado de valor, tema, ícones e o globo |
+| `splash.js`, `splash-pre.js`, `splash/` | tela de abertura |
+| `sentry.js`, `sentry-config.js` | diagnóstico remoto, sem dado de conta |
+| `sw.js`, `pwa.js`, `manifest.json` | service worker, registro dele e manifesto do PWA |
 | `firestore.rules` | as regras que de fato protegem os dados |
-| `vendor/` | SDKs do Firebase e do Sentry, versionados em vez de vindos de CDN |
+| `vendor/`, `fontes/` | SDKs do Firebase e do Sentry e a fonte, versionados em vez de vindos de CDN |
 | `app-ios/` | app nativo em SwiftUI e o núcleo em Swift (`CusttaNucleo`); etapas 1–3 prontas, a 4 (análise) em andamento |
 | `ios/` | app Capacitor (site embrulhado); envio à loja suspenso, só manutenção até o nativo |
-| `api/`, `notificacoes/` | função de cron e o job de notificações — não fazem parte do app web |
+| `api/`, `notificacoes/` | função de cron e o job de notificações — fora do app |
+| `corte/` | função que corta o gasto do Firebase ao passar do orçamento ([README](corte/README.md)) |
+| `scripts/` | vendor, vetores, capturas, simulador e guardas da CI |
 | `tests/` | unidade, rules e suítes de browser |
 | `docs/` | arquitetura, specs e planos |
 

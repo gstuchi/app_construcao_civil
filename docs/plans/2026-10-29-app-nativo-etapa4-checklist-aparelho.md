@@ -188,3 +188,47 @@ No 2a, a tela só abre pelo gancho dos testes. Confira estes itens quando ela ab
   Terreno. Diga se ele pergunta entre a linha e o pedaço do anel.
 - [ ] No escuro e no claro, nos vidros Transparente e Fosco, as cores do anel se distinguem da placa e entre si; com
   Aumentar contraste também.
+
+**Os Gráficos: o gasto por mês** (PR 2b; mockup aprovado, parte 1)
+
+No 2b, a tela ainda só abre pelo gancho dos testes: a porta chega no 2c. Confira estes itens na sessão no iPhone, com o
+VoiceOver e o Controle por Voz, depois do merge do 2b e antes do 1º push do 2c; sem ela, quando a tela abrir pela obra,
+no fecho do marco.
+
+- [ ] Embaixo do anel, o bloco "Gasto por mês": uma barra por mês, do 1º gasto ao último, com o mês sem gasto num traço
+  na base. Abre aceso, em verde, este mês (na obra vendida, o da venda). Acima das barras, o mês por extenso ("outubro
+  de 2026 · este mês") e o valor com centavos; embaixo, "Média por mês", "Maior · mês" e "Meses".
+- [ ] Toque numa barra: ela acende, a leitura passa ao mês dela, e o iPhone dá uma vibração leve. Arraste o dedo de lado
+  sobre o gráfico: o mês aceso segue o dedo, com uma vibração a cada mês novo, e para no primeiro e no último. Comece o
+  arrasto na vertical: a tela rola, e o mês não muda. Com o gráfico na tela, volte pela borda esquerda: o voltar segue
+  normal.
+- [ ] Numa obra com parcelas a vencer, os meses depois deste vêm hachurados e tracejados, com a legenda "Pago" e "A
+  vencer" embaixo do gráfico; na obra vendida, "Depois da venda". Com mais de 24 meses de gastos, o gráfico mostra os
+  últimos 24, com "Mostrando os últimos 24 meses." em âmbar.
+- [ ] Com um mês escolhido, lance no site um gasto noutro mês da série: as barras mudam, e o mês escolhido continua o
+  mesmo. Saia dos Gráficos e volte: o mês aceso volta a este mês.
+- [ ] Toque num mês sem gasto: a leitura mostra "R$ 0,00", e o traço do mês fica cinza, sem o verde, como no mockup.
+  Diga se faz falta ver no gráfico qual mês está escolhido.
+
+**Texto Maior no máximo**
+
+- [ ] O gráfico cresce, com 2 divisões no eixo dos valores e 3 meses no de baixo; a média, o maior e os meses ficam um
+  embaixo do outro, e a legenda pode ir para duas linhas. Num iPhone de 375 pt, cada mês tem ~8 pt: diga se dá para
+  escolher um mês com o dedo.
+
+**Acessibilidade**
+
+- [ ] VoiceOver no gráfico: ele fala "Gasto por mês", o mês aceso com o valor ("outubro de 2026, R$ 29.905,40, este
+  mês"; nos meses depois deste, "…, a vencer") e que dá para ajustar. Deslize para cima e para baixo: o mês anda um por
+  vez, a leitura de cima muda junto, e ele para no primeiro e no último.
+- [ ] VoiceOver, toque duplo no gráfico: diga se o mês muda. O gráfico não tem ação de ativar, e o toque duplo vira um
+  toque no centro dele, que pode acender o mês do meio. Se acender, o conserto é uma linha: uma ação de ativar vazia.
+- [ ] VoiceOver, no rotor, o gráfico em áudio: os detalhes do gráfico (o título, o resumo com o período, a média e o
+  maior, e os dois eixos, o mês e o valor) e o som, que sobe e desce com as barras. Diga em qual iOS conferiu.
+- [ ] VoiceOver, com os Gráficos abertos, lance no site um gasto: ele fala uma vez só, o resumo do anel, sem um segundo
+  aviso do gasto por mês.
+- [ ] Controle por Voz ("Mostrar nomes"): "Tocar Gasto por mês" toca o centro do gráfico e acende o mês do meio. Na
+  maior letra, num iPhone de 375 pt, diga se dá para escolher um mês pela grade ("Mostrar grade"), com ~8 pt por mês.
+  Se não der, o 2c ganha botões de mês anterior e de mês seguinte.
+- [ ] No escuro e no claro, nos vidros Transparente e Fosco, as barras pagas, as a vencer (com a hachura e o tracejado),
+  o traço do mês sem gasto e a barra acesa se distinguem da placa; com Aumentar contraste também.

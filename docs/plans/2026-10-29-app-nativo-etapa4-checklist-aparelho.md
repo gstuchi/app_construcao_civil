@@ -196,8 +196,9 @@ VoiceOver e o Controle por Voz, depois do merge do 2b e antes do 1º push do 2c;
 no fecho do marco.
 
 - [ ] Embaixo do anel, o bloco "Gasto por mês": uma barra por mês, do 1º gasto ao último, com o mês sem gasto num traço
-  na base. Abre aceso, em verde, este mês (na obra vendida, o da venda). Acima das barras, o mês por extenso ("outubro
-  de 2026 · este mês") e o valor com centavos; embaixo, "Média por mês", "Maior · mês" e "Meses".
+  na base. Abre aceso, em verde, este mês (na obra vendida, o da venda; sem gasto deste mês em diante, o último mês com
+  gasto). Acima das barras, o mês por extenso ("outubro de 2026 · este mês") e o valor com centavos; embaixo, "Média
+  por mês", "Maior · mês" e "Meses".
 - [ ] Toque numa barra: ela acende, a leitura passa ao mês dela, e o iPhone dá uma vibração leve. Arraste o dedo de lado
   sobre o gráfico: o mês aceso segue o dedo, com uma vibração a cada mês novo, e para no primeiro e no último. Comece o
   arrasto na vertical: a tela rola, e o mês não muda. Com o gráfico na tela, volte pela borda esquerda: o voltar segue

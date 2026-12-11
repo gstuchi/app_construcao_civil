@@ -15,13 +15,15 @@ import CusttaNucleo
    quê. */
 @MainActor
 struct VozDoGastoPorMesTests {
-    /// O bloco com o mês escolhido guardado fora dele, como na tela.
+    /// O bloco com o mês escolhido guardado fora dele, como na tela, na letra padrão: a escala da grade, e a do descritor,
+    /// depende da letra.
     private struct Peca: View {
         let obra: Obra
         @State private var escolhido: String?
 
         var body: some View {
             BlocoDoGastoPorMes(obra: obra, hoje: "2026-02-20", escolhido: $escolhido).environment(\.paleta, Paleta())
+                .dynamicTypeSize(.large)
         }
     }
 
@@ -95,6 +97,15 @@ struct VozDoGastoPorMesTests {
         #expect(no.accessibilityLabel == "Gasto por mês")
         let d = try #require(descritor(no), "o descritor do gráfico")
         #expect(d.title == "Gasto por mês")
+        // O resumo e a escala que o bloco passa ao descritor: os da obra, com a média e o maior até este mês, e os da
+        // grade, na letra da peça.
+        let escala = escalaDosGraficos(2500.5, letra: .large)
+        let resumo = descritorDoGastoPorMes(serie, resumo: resumoDosMeses(obra, hoje: "2026-02-20"), referencia: "2026-02",
+                                            vendida: false, escala: escala).resumo
+        #expect(resumo.hasPrefix("Gasto por mês, de janeiro de 2026 a abril de 2026: média de "))
+        #expect(d.summary == resumo)
+        #expect(d.yAxis?.range == 0...escala.topo)
+        #expect(d.yAxis?.gridlinePositions == escala.linhas)
         #expect((d.xAxis as? AXCategoricalDataAxisDescriptor)?.categoryOrder
                 == ["janeiro de 2026", "fevereiro de 2026", "março de 2026", "abril de 2026"])
         #expect(d.series.count == 1)

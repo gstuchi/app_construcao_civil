@@ -3,8 +3,9 @@ import XCTest
 /* A rolagem das auditorias dos Gráficos (2b, tarefa 3). Com o gasto por mês embaixo do anel, a lista deixou de ser o fim
    da tela. Antes de auditar o fim da lista, a auditoria confere que o "Inclui R$ … a vencer.", o último texto do bloco do
    anel, está inteiro na faixa: abaixo da barra de navegação e 10 pt acima da cápsula de abas. É a folga da cápsula do
-   `conferirAssunto` do laudo, sem a borda de 140 pt, que é do print dele. A classe da auditoria não adota o laudo
-   (`LaudoDeLeitura`), e a conferência fica aqui. */
+   `conferirAssunto` do laudo, sem a borda de 140 pt, que é do print dele e também do filtro de contraste do `auditar`:
+   as cenas de contraste do gasto por mês conferem também a faixa do contraste (AuditoriaDosGraficos.swift). A classe da
+   auditoria não adota o laudo (`LaudoDeLeitura`), e a conferência fica aqui. */
 
 extension XCUIApplication {
     /// O elemento inteiro entre a barra de navegação e 10 pt acima da cápsula de abas.

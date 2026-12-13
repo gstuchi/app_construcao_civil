@@ -8,14 +8,18 @@ import XCTest
 extension LeituraDosGraficosUITests {
     /// O alto dos Gráficos: a cápsula com o nome da obra, o cabeçalho do bloco e o anel (o meio dele, na letra padrão).
     private static let altoDosGraficos = ["obraDaAnalise", "cabecalhoDoAnel", "anelDosGraficos"]
-    /// Na letra padrão, as linhas da lista do 4º tópico ao fim e o "Inclui R$ … a vencer.": a 4ª linha começa nos 140 pt de
-    /// cima (a linha da Cerâmica, cortada pela borda, fica fora), e a frase termina 38 pt acima da faixa de baixo.
-    private static let rolagemDaListaDoAnel = 510
+    /// Na letra padrão, o fim da lista e o "Inclui R$ … a vencer.": a linha da Cerâmica, a 3ª, fica no corte dos 140 pt de
+    /// cima, e a frase termina 8 pt acima da faixa de baixo. Até o 2b eram 510, que passavam do fim do conteúdo: a rolagem
+    /// parava em 480 pt (medido em 10/12 nos dois iOS). Com o gasto por mês embaixo, os 510 passariam a valer, e a lista
+    /// subiria 30 pt; os 480 guardam a tela que o laudo sempre mediu.
+    private static let rolagemDaListaDoAnel = 480
     /// Na maior letra, com a Estrutura escolhida: o anel inteiro abaixo da barra (para o toque) e a leitura embaixo dele, do
     /// nome ao "Ver gastos ›" de 72 pt, inteira na faixa medida.
     private static let rolagemDaLeituraNaMaiorLetra = 370
-    /// Na maior letra, o fim da lista, em três linhas por tópico, e o "Inclui R$ … a vencer.", 31 pt acima da faixa de baixo.
-    private static let rolagemDaListaNaMaiorLetra = 2930
+    /// Na maior letra, o fim da lista, em três linhas por tópico, e o "Inclui R$ … a vencer.", 14 pt acima da faixa de baixo.
+    /// Até o 2b eram 2930, também além do fim do conteúdo: a rolagem parava em 2.912,67 pt (medido em 10/12 nos dois iOS). Com
+    /// os 2930 valendo, a lista subia 17 pt, e do "2%" do corte de cima sobrava só a lasca de baixo, a 1,65:1 no laudo.
+    private static let rolagemDaListaNaMaiorLetra = 2913
 
     /// Uma cena dos Gráficos de uma obra dos falsos da análise (a Casa Alphaville, v1, com 14 tópicos e parcelas a vencer).
     private func cenaDosGraficos(_ nome: String, _ argumentos: [String], obra: String = "v1", espera: String = "anelDosGraficos",

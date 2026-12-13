@@ -11,7 +11,7 @@ let passosRedondos: [Double] = [1, 1.2, 1.5, 2, 2.5, 3, 4, 5, 6, 8, 10]
 public struct EscalaDoEixo: Equatable, Sendable {
     /// A distância entre as linhas da grade.
     public let passo: Double
-    /// Quantas linhas a grade tem acima do zero: 4 na letra padrão, 2 na máxima.
+    /// Quantas linhas a grade tem acima do zero: 4 na base comum, 2 na base grande (do xxxLarge em diante, no app).
     public let divisoes: Int
     public var topo: Double { passo * Double(divisoes) }
     /// As linhas da grade, de baixo para cima, sem o zero.

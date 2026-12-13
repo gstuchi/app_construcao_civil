@@ -88,18 +88,18 @@ extension AnaliseUITests {
     }
 
     /// O fim do contêiner da pilha, de um retrato só da árvore: o filho de primeiro nível da rolagem que não tem a altura dela.
-    /// Ele leva o espaço do fim (vai até o indicador de início), então só diz quando a rolagem parou; o fim do bloco sai do
-    /// "a vencer", o último texto dele.
+    /// Ele leva o espaço do fim (vai até o indicador de início), então só diz quando a rolagem parou; o fim do último bloco
+    /// sai dos números do gasto por mês, o último elemento dele.
     @MainActor private func fimDaPilha(_ app: XCUIApplication) throws -> CGFloat {
         let retrato = try app.scrollViews.firstMatch.snapshot()
         let filhos = retrato.children.filter { $0.frame.height > 0 && abs($0.frame.height - retrato.frame.height) > 1 }
         return filhos.map(\.frame.maxY).max() ?? 0
     }
 
-    /// No fim da rolagem, 48 pt de ar entre o fim do bloco e o topo da cápsula de abas, na letra padrão e na maior (o
-    /// `fimDaPilhaAcimaDaCapsula(ar: 48)`, como no "Vale a pena?"). O fim do bloco é o do "a vencer" mais o recuo de baixo
-    /// do bloco: 16 pt, 22 na letra de acessibilidade (o `Grade.recuoVertical` do app, que o alvo dos testes de tela não
-    /// enxerga). O topo da cápsula, 4 pt acima dos botões das abas, como no FolgaDaCapsulaUITests.
+    /// No fim da rolagem, 48 pt de ar entre o fim do último bloco, o do gasto por mês, e o topo da cápsula de abas, na letra
+    /// padrão e na maior (o `fimDaPilhaAcimaDaCapsula(ar: 48)`, como no "Vale a pena?"). O fim do bloco é o dos números
+    /// mais o recuo de baixo do bloco: 16 pt, 22 na letra de acessibilidade (o `Grade.recuoVertical` do app, que o alvo dos
+    /// testes de tela não enxerga). O topo da cápsula, 4 pt acima dos botões das abas, como no FolgaDaCapsulaUITests.
     @MainActor func testFimDosGraficosAcimaDaCapsulaNasDuasLetras() throws {
         let maiorLetra = ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"]
         for (letra, extra, recuo) in [("letra padrão", [String](), 16.0), ("maior letra", maiorLetra, 22)] {
@@ -119,7 +119,7 @@ extension AnaliseUITests {
                 antes = agora
             }
             XCTAssertEqual(parados, 2, "\(letra): a rolagem parou no fim")
-            let ar = app.buttons["aba-obras"].frame.minY - 4 - (app.elemento("aVencerDoAnel").frame.maxY + recuo)
+            let ar = app.buttons["aba-obras"].frame.minY - 4 - (app.elemento("numerosDoGastoPorMes").frame.maxY + recuo)
             print(String(format: "folga | gráficos, %@ | ar %.1f (pedido 48)", letra, ar))
             XCTAssertEqual(ar, 48, accuracy: 2, "\(letra): o ar entre o fim do bloco e a cápsula")
             app.terminate()

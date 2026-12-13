@@ -60,7 +60,7 @@ extension XCTestCase {
     }
 
     /// Toca e espera o efeito; sem ele, toca de novo, até 4 toques. Na CI do iOS 26, o toque sintético chegou 17 s atrasado
-    /// ou se perdeu no backboardd do simulador, sem erro do XCTest (o `tocar` da AuditoriaDaAnaliseUITests). No anel, o 2º
+    /// ou se perdeu no backboardd do simulador, sem erro do XCTest (o `tocar` do AuditoriaDoValeAPena.swift). No anel, o 2º
     /// toque desfaz o 1º (solta o pedaço): o toque atrasado que chega depois da repetição desfaz o efeito. Por isso, depois
     /// de repetir, a conferência olha de novo por 5 s e, se o efeito sumiu, toca outra vez, dentro dos 4. Cada repetição vai
     /// para o log, com um print da tela, e com a `cena` no rótulo.

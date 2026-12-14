@@ -13,7 +13,7 @@ import {
 } from '@firebase/rules-unit-testing';
 import {
   doc, getDoc, setDoc, deleteDoc, collection, getDocs, updateDoc,
-  collectionGroup, query, where, documentId,
+  collectionGroup, query, where, documentId, serverTimestamp,
 } from 'firebase/firestore';
 
 const ANA  = { uid: 'ana',  email: 'ana@exemplo.com' };
@@ -378,5 +378,50 @@ describe('atalhos para dado alheio — injeção de caminho e de consulta', () =
     await assertFails(setDoc(doc(comoAna(), 'perfis', BENTO.uid), {
       email: ANA.email, criado: '2026-10-05T00:00:00.000Z',
     }));
+  });
+});
+
+/* listaEspera/{id} — o formulário da página de apresentação, sem conta. */
+describe('listaEspera/{id} — só cria, no formato do site', () => {
+  const ID = 'Ab3dEf6hIj9kLm2oPq5s';
+  const inscricao = (extra = {}) => ({
+    nome: 'Maria Souza', email: 'maria@exemplo.com', querTestar: true,
+    criadoEm: serverTimestamp(), ...extra,
+  });
+
+  test('deslogado cria a inscrição no formato do site', async () => {
+    await assertSucceeds(setDoc(doc(deslogado(), 'listaEspera', ID), inscricao()));
+  });
+
+  test('ninguém lê, lista, altera ou apaga inscrição', async () => {
+    await semeia(db => setDoc(doc(db, 'listaEspera', ID), inscricao({ criadoEm: new Date() })));
+    for (const db of [deslogado(), comoAna()]) {
+      await assertFails(getDoc(doc(db, 'listaEspera', ID)));
+      await assertFails(getDocs(collection(db, 'listaEspera')));
+      await assertFails(updateDoc(doc(db, 'listaEspera', ID), { querTestar: false }));
+      await assertFails(deleteDoc(doc(db, 'listaEspera', ID)));
+    }
+  });
+
+  test('campo a mais ou faltando é rejeitado', async () => {
+    await assertFails(setDoc(doc(deslogado(), 'listaEspera', ID), inscricao({ telefone: '11999999999' })));
+    const { querTestar, ...semQuer } = inscricao();
+    await assertFails(setDoc(doc(deslogado(), 'listaEspera', ID), semQuer));
+  });
+
+  test('nome curto, longo ou e-mail inválido são rejeitados', async () => {
+    await assertFails(setDoc(doc(deslogado(), 'listaEspera', ID), inscricao({ nome: 'M' })));
+    await assertFails(setDoc(doc(deslogado(), 'listaEspera', ID), inscricao({ nome: 'x'.repeat(81) })));
+    await assertFails(setDoc(doc(deslogado(), 'listaEspera', ID), inscricao({ email: 'maria' })));
+    await assertFails(setDoc(doc(deslogado(), 'listaEspera', ID), inscricao({ email: 'a@b.c' + 'x'.repeat(260) })));
+  });
+
+  test('criadoEm inventado pelo cliente é rejeitado', async () => {
+    await assertFails(setDoc(doc(deslogado(), 'listaEspera', ID), inscricao({ criadoEm: new Date('2020-01-01') })));
+  });
+
+  test('id fora do formato de 20 letras e números é rejeitado', async () => {
+    await assertFails(setDoc(doc(deslogado(), 'listaEspera', 'curto'), inscricao()));
+    await assertFails(setDoc(doc(deslogado(), 'listaEspera', 'Ab3dEf6hIj9kLm2oPq5-'), inscricao()));
   });
 });

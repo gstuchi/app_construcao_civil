@@ -248,20 +248,66 @@ struct LinhaOuPilha: Layout {
     }
 }
 
+/// A conta da série da evolução: no app, a do núcleo, e só o SerieDaEvolucaoTests a troca, para contar quantas vezes ela
+/// roda. Ela vai numa struct, como o `PedidoDeFechar`. Com o closure solto, o `@Entry` avisa que quem lê a chave pode se
+/// refazer a cada body novo de quem a define, já que closure não se compara, e o teste mediu mais: com ele definido uma
+/// só vez, na raiz da janela, o bloco fazia 3 séries ao abrir, e com a struct, 1. O app não define a chave, e o teste a
+/// define uma vez, na raiz.
+struct ContaDaSerieDaEvolucao {
+    let calcular: (Obra, Double, String) -> [PontoEvolucao]
+    func callAsFunction(_ obra: Obra, _ taxa: Double, _ hoje: String) -> [PontoEvolucao] { calcular(obra, taxa, hoje) }
+}
+
+extension EnvironmentValues {
+    /// A conta da série (`ContaDaSerieDaEvolucao`). Ela vem pela Environment, e não pelo init do bloco, para o app não
+    /// ganhar um parâmetro que só o teste usa. Guardada no bloco também serviria: a sonda M5 do #170 a guardou, com o
+    /// mesmo closure a cada body, e o SerieDaEvolucaoTests não caiu.
+    @Entry var serieDaEvolucao = ContaDaSerieDaEvolucao { serieEvolucao($0, taxa: $1, hoje: $2) }
+}
+
 /// O bloco "Evolução da obra" de uma obra com gasto (parte1.js:146-173 e :354).
+///
+/// Esta casca existe para a série sair uma vez por dado novo, e não a cada mês escolhido: o body dela calcula só o que
+/// depende dos dados e não lê o mês, e um mês novo refaz só o conteúdo (`ConteudoDaEvolucao`). Com a série no body que
+/// lia o mês, a obra pesada (566 gastos) perdia de 263 a 293 quadros em 10 arrastos, com 18 a 19 ms de `serieEvolucao`
+/// em média (Debug) a cada mês novo (#170, "A medida de quadros"). O SerieDaEvolucaoTests prende isso: não junte as
+/// duas de novo.
 struct BlocoDaEvolucao: View {
     let obra: Obra
     /// A taxa mensal do banco (a da config), que corrige o gasto na linha tracejada.
     let taxa: Double
     let hoje: String
-    /// O mês escolhido (AAAA-MM), que mora na tela e zera ao sair, como o do gasto por mês; nil, o último ponto.
+    /// O mês escolhido (AAAA-MM), que mora na tela e zera ao sair, como o do gasto por mês; nil, o último ponto. A casca
+    /// só o passa ao conteúdo, sem ler. Depois de um mês novo, o 1º body da tela ainda refaz a casca uma vez: o binding
+    /// chega com o valor novo, e o SwiftUI o compara (o (c) do SerieDaEvolucaoTests).
+    @Binding var escolhido: String?
+    /// A conta da série (a da Environment; no app, a do núcleo).
+    @Environment(\.serieDaEvolucao) private var serieDaObra
+
+    var body: some View {
+        ConteudoDaEvolucao(serie: serieDaObra(obra, taxa, hoje), vendida: obra.fase == .vendida,
+                           semGasto: evolucaoSemGasto(obra, hoje: hoje), fora: fraseForaDaEvolucao(obra, hoje: hoje),
+                           cortada: evolucaoFoiCortada(obra, hoje: hoje), escolhido: $escolhido)
+    }
+}
+
+/// O conteúdo do bloco da evolução, com os dados que a casca (`BlocoDaEvolucao`) calculou: o mês escolhido refaz só
+/// este body.
+private struct ConteudoDaEvolucao: View {
+    let serie: [PontoEvolucao]
+    let vendida: Bool
+    /// Sem gasto até hoje, ou até a venda (`evolucaoSemGasto`): o vazio do mockup.
+    let semGasto: Bool
+    /// A frase do que ficou fora do gráfico (`fraseForaDaEvolucao`), em âmbar.
+    let fora: String?
+    /// A série passou dos 24 meses (`evolucaoFoiCortada`): o aviso, em âmbar.
+    let cortada: Bool
     @Binding var escolhido: String?
     @Environment(\.paleta) private var paleta
     @Environment(\.vidro) private var vidro
     @Environment(\.dynamicTypeSize) private var letra
 
     var body: some View {
-        let serie = serieEvolucao(obra, taxa: taxa, hoje: hoje), vendida = obra.fase == .vendida
         let aceso = mesAcesoDaEvolucao(serie, escolhido: escolhido)
         let escala = escalaDosGraficos(serie.map { max($0.bruto, $0.corrigido) }.max() ?? 0, letra: letra)
         // Só um mês novo troca a escolha: o dedo parado no mês aceso não vibra de novo. O mês aceso se lê do binding na
@@ -276,7 +322,7 @@ struct BlocoDaEvolucao: View {
         }
         BlocoDeVidro {
             CabecalhoDosGraficos(titulo: tituloDaEvolucao, identificador: "cabecalhoDaEvolucao")
-            if evolucaoSemGasto(obra, hoje: hoje) {
+            if semGasto {
                 // O .vazio do mockup: no meio, no subtítulo e no secundário do vidro, com 14 pt em cima e 6 embaixo. A frase
                 // do que ficou fora vem embaixo, como na obra com gráfico.
                 Text(gastoVazioDosGraficos)
@@ -316,10 +362,10 @@ struct BlocoDaEvolucao: View {
                 }
                 LegendaDaEvolucao().padding(.top, 8)
             }
-            if let frase = fraseForaDaEvolucao(obra, hoje: hoje) {
-                notaEmAmbar(frase, identificador: "foraDaEvolucao")
+            if let fora {
+                notaEmAmbar(fora, identificador: "foraDaEvolucao")
             }
-            if evolucaoFoiCortada(obra, hoje: hoje) {
+            if cortada {
                 notaEmAmbar(avisoDos24Meses, identificador: "avisoDos24MesesDaEvolucao")
             }
         }

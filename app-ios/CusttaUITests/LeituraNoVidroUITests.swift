@@ -50,6 +50,13 @@ struct CenaDoLaudo {
     /// parte de baixo dele é medida no degradê da borda de rolagem (2c: o "R$ 500 mil" do eixo da evolução, a 4,41:1, nas
     /// cenas do gasto por mês). O bloco de cima é medido no laudo dele.
     var foraAcimaDe: String? = nil
+    /// O espelho de `foraAcimaDe`, para o bloco que tem outro embaixo dele na tela: o identificador da última peça dele. O
+    /// que fica abaixo do pé dela, mais 8 pt, sai da conta e aparece na tabela e no print como fora. O corte tem de cair num
+    /// vão (um pixel de letra a até 2 pt dele reprova) e acima da faixa de baixo, que já fica fora: ali a borda cortaria um
+    /// texto sem guarda, e a cena reprova, em vez de o corte sumir calado. A cena sem a peça falha. 2c: a evolução, que tem
+    /// o gasto por mês embaixo (na letra padrão, um texto do eixo dele cruza a borda de baixo). O bloco de baixo é medido
+    /// no laudo dele.
+    var foraAbaixoDe: String? = nil
 }
 
 extension LaudoDeLeitura {
@@ -84,7 +91,8 @@ extension LaudoDeLeitura {
     static var excecoes: [String: String] { ["obra com orçamento por tópico, na maior letra": "iconeDoAviso"] }
 
     @MainActor func fotografar(_ cena: Cena, textoApagado: Bool)
-        -> (XCUIScreenshot, [CGRect], CGFloat, [CGRect], [CGRect], [(texto: String, faixa: CGRect)], CGFloat?) {
+        -> (XCUIScreenshot, [CGRect], CGFloat, [CGRect], [CGRect], [(texto: String, faixa: CGRect)],
+            (acima: CGFloat?, abaixo: CGFloat?)) {
         let excecao = Self.excecoes[cena.nome].map { ["-custta.foraDoLaudo", $0] } ?? []
         let app = abrirApp(conta: cena.conta, dados: cena.dados, abrir: cena.abrir, folha: cena.folha,
                            argumentos: cena.argumentos + excecao + (textoApagado ? ["-custta.textoApagado", cena.escopo] : []))
@@ -103,9 +111,10 @@ extension LaudoDeLeitura {
         let doVoltar = app.navigationBars.buttons.matching(identifier: "BackButton").allElementsBoundByIndex.filter(\.exists)
             .map { $0.frame.insetBy(dx: -4, dy: -4) }
         let (doSair, faixas) = sairDoTopo(app, cena, conferirVizinhos: !textoApagado && cena.escopo == "tudo")
-        let corte = textoApagado ? nil : corteAcimaDoBloco(app, cena)
+        let cortes: (acima: CGFloat?, abaixo: CGFloat?) =
+            textoApagado ? (nil, nil) : (corteAcimaDoBloco(app, cena), corteAbaixoDoBloco(app, cena))
         app.terminate()
-        return (foto, abas, largura, informativo, doVoltar + doSair, faixas, corte)
+        return (foto, abas, largura, informativo, doVoltar + doSair, faixas, cortes)
     }
 
     /// A linha do corte da cena (`foraAcimaDe`), 8 pt acima do alto da peça; nil sem ela. Sem a peça na tela, a cena falha:
@@ -118,6 +127,18 @@ extension LaudoDeLeitura {
             return nil
         }
         return peca.frame.minY - 8
+    }
+
+    /// A linha do corte de baixo da cena (`foraAbaixoDe`), 8 pt abaixo do pé da peça; nil sem ela. Sem a peça na tela, a
+    /// cena falha: ela não mede o bloco de baixo calada.
+    @MainActor func corteAbaixoDoBloco(_ app: XCUIApplication, _ cena: Cena) -> CGFloat? {
+        guard let id = cena.foraAbaixoDe else { return nil }
+        let peca = app.elemento(id)
+        guard peca.exists else {
+            XCTFail("\(cena.nome): \(id), o pé do bloco medido, não existe; sem ele, a cena mediria também o bloco de baixo")
+            return nil
+        }
+        return peca.frame.maxY + 8
     }
 
     /// O sair do topo (`BotaoSairDoTopo`, na barra de Obras, de Ajustes e do "Vale a pena?") fica fora como o voltar: é só o
@@ -216,7 +237,7 @@ extension LaudoDeLeitura {
 
     /// Mede uma cena, anexa o print anotado e a tabela e devolve as palavras abaixo do portão.
     @MainActor func conferir(_ cena: Cena) throws -> [String] {
-        let (normal, abas, largura, informativo, botoes, faixas, corte) = fotografar(cena, textoApagado: false)
+        let (normal, abas, largura, informativo, botoes, faixas, cortes) = fotografar(cena, textoApagado: false)
         let (semTexto, _, _, _, _, _, _) = fotografar(cena, textoApagado: true)
         let imagem = normal.image.cgImage!
         let escala = CGFloat(imagem.width) / largura
@@ -244,15 +265,17 @@ extension LaudoDeLeitura {
         let borda = cena.rolada ? [CGRect(x: 0, y: 0, width: largura, height: 140)] : []
         // O bloco de cima (`foraAcimaDe`) fica fora da conta até a linha do corte, que tem de cair num vão.
         let foraDaConta = (cena.escopo == "tudo" ? abaixo : []) + indicador + botoes + borda + informativo
-        let corteQueConta = corte.flatMap { $0 > (cena.rolada ? 140 : Self.barraDeStatus) ? $0 : nil }
+        let corteQueConta = cortes.acima.flatMap { $0 > (cena.rolada ? 140 : Self.barraDeStatus) ? $0 : nil }
         let acima = corteQueConta.map { [CGRect(x: 0, y: 0, width: largura, height: $0)] } ?? []
+        // O bloco de baixo (`foraAbaixoDe`) também, da linha do corte até o pé da tela.
+        let abaixoDoCorte = cortes.abaixo.map { [CGRect(x: 0, y: $0, width: largura, height: max(0, altura - $0))] } ?? []
         let palavras = try LaudoDeContraste.medir(normal: retrato, semTexto: retratoSemTexto,
                                                   escala: escala, topo: Self.barraDeStatus,
                                                   somenteEm: cena.escopo == "navegacao" ? regiao : nil,
-                                                  ignorar: foraDaConta + acima)
+                                                  ignorar: foraDaConta + acima + abaixoDoCorte)
         XCTAssertFalse(palavras.isEmpty, "\(cena.nome): nenhum texto medido")
         var fora: [LaudoDeContraste.Palavra] = []
-        var doCorte: (y: CGFloat, motivo: String)?
+        var doCorte: [(y: CGFloat, motivo: String)] = []
         if let corteQueConta, let id = cena.foraAcimaDe {
             let letra = LaudoDeContraste.pixelsDeLetra(em: CGRect(x: 0, y: corteQueConta - 2, width: largura, height: 4),
                                                        normal: retrato, semTexto: retratoSemTexto, escala: escala)
@@ -262,9 +285,26 @@ extension LaudoDeLeitura {
                                               somenteEm: acima, ignorar: foraDaConta)
             Swift.print("leitura | \(cena.nome) | corte acima de \(id) em \(Int(corteQueConta)) pt, \(letra) pixels de letra a até "
                         + "2 pt dele, \(fora.count) palavras fora")
-            doCorte = (corteQueConta, "8 pt acima de \(id); o bloco de cima fica fora da conta e é medido no laudo dele")
+            doCorte.append((corteQueConta, "8 pt acima de \(id); o bloco de cima fica fora da conta e é medido no laudo dele"))
         }
-        anexar(cena.nome, normal.image, palavras, escala, fora: fora, corte: doCorte)
+        if let corteDeBaixo = cortes.abaixo, let id = cena.foraAbaixoDe {
+            // Ao contrário do de cima, o corte de baixo não some calado: na faixa de baixo ou abaixo dela, a borda é que
+            // cortaria, sem guarda, um texto do bloco de baixo.
+            let fim = (cena.escopo == "tudo" ? abaixo.first?.minY : nil) ?? altura - 34
+            XCTAssertTrue(corteDeBaixo < fim, "\(cena.nome): o corte abaixo de \(id), em \(Int(corteDeBaixo)) pt, cai na faixa de "
+                          + "baixo, que começa em \(Int(fim)) pt; a cena tem de deixar o pé de \(id) mais acima")
+            let letra = LaudoDeContraste.pixelsDeLetra(em: CGRect(x: 0, y: corteDeBaixo - 2, width: largura, height: 4),
+                                                       normal: retrato, semTexto: retratoSemTexto, escala: escala)
+            XCTAssertTrue(letra == 0, "\(cena.nome): o corte abaixo de \(id), em \(Int(corteDeBaixo)) pt, passa por \(letra) "
+                          + "pixels de letra; ele tem de cair num vão")
+            let deBaixo = try LaudoDeContraste.medir(normal: retrato, semTexto: retratoSemTexto, escala: escala,
+                                                     topo: Self.barraDeStatus, somenteEm: abaixoDoCorte, ignorar: foraDaConta)
+            fora += deBaixo
+            Swift.print("leitura | \(cena.nome) | corte abaixo de \(id) em \(Int(corteDeBaixo)) pt, \(letra) pixels de letra a até "
+                        + "2 pt dele, \(deBaixo.count) palavras fora")
+            doCorte.append((corteDeBaixo, "8 pt abaixo de \(id); o bloco de baixo fica fora da conta e é medido no laudo dele"))
+        }
+        anexar(cena.nome, normal.image, palavras, escala, fora: fora, cortes: doCorte)
         Swift.print(String(format: "leitura | %@ | %d palavras, %d abaixo | pior nota %.2f", cena.nome, palavras.count,
                            palavras.filter { $0.nota < Self.portao }.count, palavras.map(\.nota).min() ?? 0))
         return palavras.filter { $0.nota < Self.portao }.map { p in
@@ -275,11 +315,11 @@ extension LaudoDeLeitura {
 
     /// As marcas saem com o prefixo "marcas" e o portão delas: o comparador do laudo (`scripts/compara-laudo.mjs`) lê só as
     /// tabelas "leitura — …", com o portão de 4,5.
-    /// As palavras `fora` (acima do corte de `foraAcimaDe`) saem em cinza no print, com a linha do corte, e na tabela com o
-    /// motivo, em linhas que começam por "fora" e "corte", que o comparador não lê.
+    /// As palavras `fora` (acima do corte de `foraAcimaDe` e abaixo do de `foraAbaixoDe`) saem em cinza no print, com as
+    /// linhas dos cortes, e na tabela com o motivo, em linhas que começam por "fora" e "corte", que o comparador não lê.
     @MainActor func anexar(_ nome: String, _ imagem: UIImage, _ palavras: [LaudoDeContraste.Palavra], _ escala: CGFloat,
                                    portao: Double = Self.portao, tipo: String = "leitura", fora: [LaudoDeContraste.Palavra] = [],
-                                   corte: (y: CGFloat, motivo: String)? = nil) {
+                                   cortes: [(y: CGFloat, motivo: String)] = []) {
         let formato = UIGraphicsImageRendererFormat()
         formato.scale = 1
         let tamanho = CGSize(width: imagem.size.width * imagem.scale, height: imagem.size.height * imagem.scale)
@@ -307,7 +347,7 @@ extension LaudoDeLeitura {
                                           withAttributes: [.font: UIFont.boldSystemFont(ofSize: 30), .foregroundColor: UIColor.systemGray,
                                                            .backgroundColor: UIColor.black.withAlphaComponent(0.6)])
             }
-            if let corte {
+            for corte in cortes {
                 UIColor.systemYellow.setStroke()
                 ctx.cgContext.setLineWidth(4)
                 ctx.cgContext.setLineDash(phase: 0, lengths: [24, 12])
@@ -324,12 +364,11 @@ extension LaudoDeLeitura {
             String(format: "%@  %4.0f,%4.0f  %4.0f×%3.0f pt  nota %5.2f  pior %5.2f", p.corHex,
                    p.caixa.minX, p.caixa.minY, p.caixa.width, p.caixa.height, p.nota, p.minimo)
         }
-        let doCorte = corte.map { c in
-            [String(format: "corte em %.0f pt: %@", c.y, c.motivo)] + fora.map { p in
-                String(format: "fora  %@  %4.0f,%4.0f  %4.0f×%3.0f pt  nota %5.2f  pior %5.2f", p.corHex,
-                       p.caixa.minX, p.caixa.minY, p.caixa.width, p.caixa.height, p.nota, p.minimo)
-            }
-        } ?? []
+        // As palavras fora só vêm de um corte (o conferir), e saem depois das linhas dos cortes.
+        let doCorte: [String] = cortes.map { c in String(format: "corte em %.0f pt: %@", c.y, c.motivo) } + fora.map { p in
+            String(format: "fora  %@  %4.0f,%4.0f  %4.0f×%3.0f pt  nota %5.2f  pior %5.2f", p.corHex,
+                   p.caixa.minX, p.caixa.minY, p.caixa.width, p.caixa.height, p.nota, p.minimo)
+        }
         let tabela = XCTAttachment(string: "\(tipo == "leitura" ? "Leitura" : "Marcas") — \(nome) (portão \(portao):1)\n"
                                    + (linhas + doCorte).joined(separator: "\n"))
         tabela.name = "\(tipo) — \(nome) (tabela)"

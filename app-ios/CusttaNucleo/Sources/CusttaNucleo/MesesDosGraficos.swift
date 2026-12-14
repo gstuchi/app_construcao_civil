@@ -27,6 +27,15 @@ public func foraDaEvolucao(_ obra: Obra, hoje: String) -> Double {
     return obra.gastos.filter { menorJS(fim, $0.data) }.reduce(0) { $0 + $1.valor }
 }
 
+/// A evolução sem gasto até o fim da correção: todo gasto tem data depois de hoje (ou da venda), e o bloco fica vazio, com
+/// a frase do que ficou fora embaixo (plano, nota de 09/12 da tarefa 4). A comparação é a do `foraDaEvolucao`: o gasto do
+/// dia do fim conta. Sem o vazio, a série teria um ponto só, o mês do 1º gasto, com R$ 0,00 "até hoje". Sem gasto nenhum,
+/// dá true, mas a tela nem mostra o bloco: ela traz o vazio dos Gráficos (`VazioDosGraficos`, TelaDosGraficos.swift).
+public func evolucaoSemGasto(_ obra: Obra, hoje: String) -> Bool {
+    let fim = fimCorrecao(obra, hoje: hoje)
+    return obra.gastos.allSatisfy { menorJS(fim, $0.data) }
+}
+
 /// A frase embaixo da evolução: "Fora do gráfico: R$ … a vencer (depois de hoje)." ou, na vendida, "Fora do gráfico: R$ …
 /// com data depois da venda."; nil sem nada fora.
 public func fraseForaDaEvolucao(_ obra: Obra, hoje: String) -> String? {

@@ -4,6 +4,8 @@ import CusttaNucleo
 /* A evolução da obra (etapa 4, PR 2c, tarefa 4; mockup aprovado, parte 1, `evoHtml`, parte1.js:146-173; spec `:66` e
    `:70`). O bloco fica entre o anel e o gasto por mês e tem, de cima para baixo:
    - o título "Evolução da obra";
+   - sem gasto até hoje (ou até a venda), o vazio do mockup, "Sem gastos ainda.", no lugar da leitura, do gráfico e da
+     legenda (`evolucaoSemGasto`, do núcleo; parte1.js:354 e parte1.css:238);
    - a leitura do mês aceso (`leituraDaEvolucao`, do núcleo): o mês por extenso, com " · até hoje" no último ponto (" · até
      a venda", na vendida); o gasto até o fim do mês no número grande, com centavos; e, embaixo, a amostra tracejada e o
      "no banco já seria", com o corrigido e os centavos (parte1.js:216-218);
@@ -258,7 +260,18 @@ struct BlocoDaEvolucao: View {
         let escala = escalaDosGraficos(serie.map { max($0.bruto, $0.corrigido) }.max() ?? 0, letra: letra)
         BlocoDeVidro {
             CabecalhoDosGraficos(titulo: tituloDaEvolucao, identificador: "cabecalhoDaEvolucao")
-            if let aceso {
+            if evolucaoSemGasto(obra, hoje: hoje) {
+                // O .vazio do mockup: no meio, no subtítulo e no secundário do vidro, com 14 pt em cima e 6 embaixo. A frase
+                // do que ficou fora vem embaixo, como na obra com gráfico.
+                Text(gastoVazioDosGraficos)
+                    .font(.subheadline)
+                    .foregroundStyle(paleta.cor(vidro.secundario))
+                    .multilineTextAlignment(.center)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .frame(maxWidth: .infinity)
+                    .padding(EdgeInsets(top: 14, leading: 4, bottom: 6, trailing: 4))
+                    .accessibilityIdentifier("vazioDaEvolucao")
+            } else if let aceso {
                 let leitura = leituraDaEvolucao(serie, indice: aceso, vendida: vendida)
                 LeituraDaEvolucao(leitura: leitura)
                     .padding(.bottom, 10)

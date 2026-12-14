@@ -68,6 +68,22 @@ struct MesesDosGraficosTests {
         #expect(fraseForaDaEvolucao(obra([("2026-03-10", 50_000)], venda: "2026-06-20"), hoje: "2026-10-12") == nil)
     }
 
+    /// Sem gasto até o fim da correção, a evolução fica vazia, com a frase do que ficou fora (plano, nota de 09/12 da tarefa
+    /// 4). A borda é a do `foraDaEvolucao`: o gasto do dia do fim conta.
+    @Test func evolucaoVaziaSemGastoAteOFim() {
+        #expect(!evolucaoSemGasto(obra([("2026-10-12", 1_000), ("2026-11-05", 2_000)]), hoje: "2026-10-12"), "o gasto de hoje conta")
+        let depois = obra([("2026-10-13", 1_000), ("2026-11-05", 2_000)])
+        #expect(evolucaoSemGasto(depois, hoje: "2026-10-12"), "só gasto de amanhã em diante")
+        #expect(fraseForaDaEvolucao(depois, hoje: "2026-10-12") == "Fora do gráfico: R$\u{00A0}3.000,00 a vencer (depois de hoje).")
+        #expect(!evolucaoSemGasto(depois, hoje: "2026-10-13"), "no dia dele, o gasto entra")
+        // Na vendida, todo gasto depois da venda deixa vazio; o do dia da venda conta.
+        let vendida = obra([("2026-06-21", 8_000), ("2026-07-01", 2_000)], venda: "2026-06-20")
+        #expect(evolucaoSemGasto(vendida, hoje: "2026-10-12"), "todo gasto depois da venda")
+        #expect(fraseForaDaEvolucao(vendida, hoje: "2026-10-12") == "Fora do gráfico: R$\u{00A0}10.000,00 com data depois da venda.")
+        #expect(!evolucaoSemGasto(obra([("2026-06-20", 8_000), ("2026-07-01", 2_000)], venda: "2026-06-20"), hoje: "2026-10-12"),
+                "o gasto do dia da venda conta")
+    }
+
     @Test func viradaDoMesEDoAno() {
         let virada = obra([("2026-09-15", 4_000), ("2026-11-01", 1_000)])
         // No último dia de outubro, novembro está a vencer e fica fora da média.

@@ -9,7 +9,9 @@ import CusttaNucleo
    - a leitura do mês aceso (`leituraDaEvolucao`, do núcleo): o mês por extenso, com " · até hoje" no último ponto (" · até
      a venda", na vendida); o gasto até o fim do mês no número grande, com centavos; e, embaixo, a amostra tracejada e o
      "no banco já seria", com o corrigido e os centavos (parte1.js:216-218);
-   - o gráfico sobre a base (tarefa 2 do 2b), com os meses em pontos de ponta a ponta;
+   - o gráfico sobre a base (tarefa 2 do 2b), com os meses em pontos de ponta a ponta. O toque e o arrasto escolhem o
+     mês do ponto mais perto do dedo, como no gasto por mês, e o VoiceOver ouve o gráfico como um elemento ajustável, com
+     o descritor das duas linhas;
    - a legenda das duas linhas;
    - a frase em âmbar do que ficou fora: as parcelas a vencer, ou o que tem data depois da venda (spec `:70`);
    - o aviso dos 24 meses, com a série cortada.
@@ -258,6 +260,16 @@ struct BlocoDaEvolucao: View {
         let serie = serieEvolucao(obra, taxa: taxa, hoje: hoje), vendida = obra.fase == .vendida
         let aceso = mesAcesoDaEvolucao(serie, escolhido: escolhido)
         let escala = escalaDosGraficos(serie.map { max($0.bruto, $0.corrigido) }.max() ?? 0, letra: letra)
+        // Só um mês novo troca a escolha: o dedo parado no mês aceso não vibra de novo. O mês aceso se lê do binding na
+        // hora da chamada, e não do `aceso` deste `body`: durante o arrasto, o gesto segue com a closure de quando ele
+        // começou (GestoNosMeses.swift), e com o `aceso` dela o dedo que voltava ao mês do começo deixava aceso o vizinho.
+        // A série segue a do começo do arrasto até soltar, como no gasto por mês: um dado novo no meio dele não muda a grade
+        // do dedo. A escolha vai pelo AAAA-MM, o índice tem guarda, e um mês que a série nova não tem cai no último ponto
+        // (`mesAcesoDaEvolucao`): o pior caso é um mês trocado por um instante (aceito pela Lupa no 2c, lupa-2c.md).
+        let escolher: (Int) -> Void = { mes in
+            guard serie.indices.contains(mes) else { return }
+            if mes != mesAcesoDaEvolucao(serie, escolhido: escolhido) { escolhido = serie[mes].mes }
+        }
         BlocoDeVidro {
             CabecalhoDosGraficos(titulo: tituloDaEvolucao, identificador: "cabecalhoDaEvolucao")
             if evolucaoSemGasto(obra, hoje: hoje) {
@@ -275,17 +287,28 @@ struct BlocoDaEvolucao: View {
                 let leitura = leituraDaEvolucao(serie, indice: aceso, vendida: vendida)
                 LeituraDaEvolucao(leitura: leitura)
                     .padding(.bottom, 10)
-                BaseDoGrafico(meses: serie.map(\.mes), escala: escala, disposicao: .pontos, escolhido: aceso) {
+                BaseDoGrafico(meses: serie.map(\.mes), escala: escala, disposicao: .pontos, escolhido: aceso,
+                              aoEscolher: escolher) {
                     MarcasDaEvolucao(gasto: serie.map(\.bruto), banco: serie.map(\.corrigido), topo: escala.topo, aceso: aceso)
                 }
-                // Para o VoiceOver, o gráfico é um elemento só, com o título e a leitura, e os rótulos dos eixos ficam fora da
-                // árvore, pela representação sem filhos, como no gasto por mês (GastoPorMes.swift).
+                // Cada mês novo dá uma vibração de seleção (spec, "Toque e arrasto nos meses").
+                .sensoryFeedback(.selection, trigger: escolhido)
+                // Para o VoiceOver, o gráfico é um elemento só, ajustável, com o título, a leitura e o descritor das duas
+                // linhas, e os rótulos dos eixos ficam fora da árvore, pela representação sem filhos, como no gasto por mês
+                // (GastoPorMes.swift).
                 .accessibilityRepresentation {
                     Color.clear
                         .accessibilityElement()
                         .accessibilityLabel(tituloDaEvolucao)
                         .accessibilityValue(leitura.falado)
                         .accessibilityIdentifier("evolucao")
+                        // Deslizar para cima é o mês seguinte, e para baixo, o anterior, presos às pontas da série.
+                        .accessibilityAdjustableAction { direcao in
+                            guard let passo = passoDoAjustavel(direcao) else { return }
+                            escolher(mesDepoisDoPasso(aceso, passo: passo, meses: serie.count))
+                        }
+                        .accessibilityChartDescriptor(DescritorDoGrafico(dados: descritorDaEvolucao(
+                            serie, vendida: vendida, escala: escala)))
                 }
                 LegendaDaEvolucao().padding(.top, 8)
             }

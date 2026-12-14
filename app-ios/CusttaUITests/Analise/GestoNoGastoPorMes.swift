@@ -37,7 +37,7 @@ extension AnaliseUITests {
     }
 
     /// O ponto do gráfico a `fracao` da largura e a `altura` do quadro (o meio, se nada for dito), e o x dele na tela.
-    @MainActor private func dedo(_ grafico: XCUIElement, _ fracao: CGFloat, altura: CGFloat = 0.5)
+    @MainActor func dedo(_ grafico: XCUIElement, _ fracao: CGFloat, altura: CGFloat = 0.5)
         -> (ponto: XCUICoordinate, x: CGFloat) {
         (grafico.coordinate(withNormalizedOffset: CGVector(dx: fracao, dy: altura)),
          grafico.frame.minX + grafico.frame.width * fracao)
@@ -75,7 +75,7 @@ extension AnaliseUITests {
     }
 
     /// Faz o gesto e espera o efeito por 30 s; sem ele, repete, até 3 gestos, com um print e uma linha no log.
-    @MainActor private func ate(_ app: XCUIApplication, _ cena: String, _ efeito: () -> Bool, gesto: () -> Void) {
+    @MainActor func ate(_ app: XCUIApplication, _ cena: String, _ efeito: () -> Bool, gesto: () -> Void) {
         let comeco = Date.now
         var vezes = 0, veio = false
         while !veio && vezes < 3 {

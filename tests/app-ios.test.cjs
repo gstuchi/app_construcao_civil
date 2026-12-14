@@ -1166,22 +1166,28 @@ test('Gráficos de mês: o arrasto para o fundo, e cada mês novo vibra', () => 
                'o fundo para no começo do arrasto e volta no fim dele');
   assert.match(gesto, /case \.began:\n\s*comecou\(\)\n\s*mudou\(context\.converter\.localLocation\.x\)\n\s*case \.changed: mudou\(context\.converter\.localLocation\.x\)\n\s*case \.ended, \.cancelled: terminou\(\)\n/,
                'o começo e o fim do arrasto chegam do pan: solto ou cancelado, o fundo volta');
-  assert.match(ler('app-ios/Custta/Analise/GastoPorMes.swift'), /\n\s*\.sensoryFeedback\(\.selection, trigger: escolhido\)\n/,
-               'a vibração de seleção a cada mês novo');
+  for(const arquivo of ['GastoPorMes', 'Evolucao']){
+    assert.match(ler(`app-ios/Custta/Analise/${arquivo}.swift`), /\n\s*\.sensoryFeedback\(\.selection, trigger: escolhido\)\n/,
+                 `${arquivo}: a vibração de seleção a cada mês novo`);
+  }
 });
 
-test('gasto por mês: o dedo compara com a escolha lida na hora, sem depender do arrasto na VM', () => {
-  // Durante o arrasto, o pan do UIKit segue com a closure de quando ele começou (GestoNosMeses.swift). O `escolher` do bloco
-  // compara o mês sob o dedo com o mês aceso da escolha lida do binding na hora da chamada, e não com o `aceso` do `body`
-  // nem com uma cópia da escolha: senão, o arrasto que termina no mês que estava aceso deixa aceso o vizinho (o conserto do
-  // 4b). O teste de tela desse arrasto passa sem provar nada quando o arrasto se perde na VM do iOS 26; esta guarda não
-  // depende dela. A comparação também deixa de gravar o mês que já está aceso: o toque no mês padrão não vibra.
-  const texto = ler('app-ios/Custta/Analise/GastoPorMes.swift').replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/.*$/gm, '');
-  const escolher = texto.match(/let escolher: \(Int\) -> Void = \{ mes in\n([\s\S]*?)\n {8}\}\n/);
-  assert.ok(escolher, 'o escolher do bloco');
-  assert.match(escolher[1], /^\s*guard serie\.indices\.contains\(mes\) else \{ return \}\s+if mes != mesAceso\(serie, escolhido: escolhido, referencia: referencia\) \{\s*escolhido = serie\[mes\]\.mes\s*\}\s*$/,
-               'o mês sob o dedo contra o aceso da escolha lida na hora, e só o mês novo vira a escolha');
-  assert.match(texto, /\baoEscolher: escolher\)/, 'a base recebe esse escolher');
+test('Gráficos de mês: o dedo compara com a escolha lida na hora, sem depender do arrasto na VM', () => {
+  // Durante o arrasto, o pan do UIKit segue com a closure de quando ele começou (GestoNosMeses.swift). O `escolher` de cada
+  // bloco compara o mês sob o dedo com o mês aceso da escolha lida do binding na hora da chamada, e não com o `aceso` do
+  // `body` nem com uma cópia da escolha: senão, o arrasto que termina no mês que estava aceso deixa aceso o vizinho (o
+  // conserto do 4b). Os testes de tela desse arrasto passam sem provar nada quando o arrasto se perde na VM do iOS 26; esta
+  // guarda não depende dela. A comparação também deixa de gravar o mês que já está aceso: o toque no mês padrão não vibra.
+  const blocos = [['GastoPorMes', 'mesAceso\\(serie, escolhido: escolhido, referencia: referencia\\)'],
+                  ['Evolucao', 'mesAcesoDaEvolucao\\(serie, escolhido: escolhido\\)']];
+  for(const [arquivo, aceso] of blocos){
+    const texto = ler(`app-ios/Custta/Analise/${arquivo}.swift`).replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/.*$/gm, '');
+    const escolher = texto.match(/let escolher: \(Int\) -> Void = \{ mes in\n([\s\S]*?)\n {8}\}\n/);
+    assert.ok(escolher, `${arquivo}: o escolher do bloco`);
+    assert.match(escolher[1], new RegExp(`^\\s*guard serie\\.indices\\.contains\\(mes\\) else \\{ return \\}\\s+if mes != ${aceso} \\{\\s*escolhido = serie\\[mes\\]\\.mes\\s*\\}\\s*$`),
+                 `${arquivo}: o mês sob o dedo contra o aceso da escolha lida na hora, e só o mês novo vira a escolha`);
+    assert.match(texto, /\baoEscolher: escolher\)/, `${arquivo}: a base recebe esse escolher`);
+  }
 });
 
 test('Gráficos de mês: o VoiceOver ouve um aviso só por dado novo, o da tela', () => {

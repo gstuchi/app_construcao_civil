@@ -10,6 +10,7 @@ const TIPOS = { '.html':'text/html', '.js':'text/javascript', '.json':'applicati
 http.createServer((req, res) => {
   let rel = decodeURIComponent(req.url.split('?')[0]);
   if(rel === '/') rel = '/index.html';
+  if(rel === '/app') rel = '/app.html'; // rewrite do vercel.json
   // Suítes nunca enviam diagnóstico ao projeto real. Teste manual explícito
   // substitui esta resposta via Playwright quando autorizado com --send-real.
   if(rel === '/sentry-config.js'){

@@ -94,6 +94,31 @@ service cloud.firestore {
       allow delete: if meu(uid);
     }
 
+    /* listaEspera/{id} — inscrições da página de apresentação (index.html → site.js).
+       Quem chega pelo site não tem conta, então criar é aberto, mas só no formato
+       exato que site.js grava: nome, e-mail, querTestar e criadoEm com a hora do
+       servidor. Ninguém lê, lista, altera ou apaga pelo cliente; a lista é lida
+       pelo console ou pelo Admin SDK. O id de 20 letras e números vem do site.js,
+       e currentDocument.exists=false lá impede sobrescrever uma inscrição. */
+    match /listaEspera/{id} {
+      allow create: if id.matches('^[A-Za-z0-9]{20}$') && inscricaoOk();
+      allow get, list, update, delete: if false;
+
+      function inscricaoOk() {
+        let d = request.resource.data;
+        return d.keys().hasOnly(['nome', 'email', 'querTestar', 'criadoEm'])
+            && d.keys().hasAll(['nome', 'email', 'querTestar', 'criadoEm'])
+            && d.nome is string
+            && d.nome.size() >= 2
+            && d.nome.size() <= 80
+            && d.email is string
+            && d.email.size() <= 254
+            && d.email.matches('^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$')
+            && d.querTestar is bool
+            && d.criadoEm == request.time;
+      }
+    }
+
     match /{document=**} {
       allow read, write: if false;
     }

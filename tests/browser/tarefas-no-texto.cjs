@@ -38,11 +38,11 @@ const varrer=()=>{
     const page=await ctx.newPage();
     const achados=[];
     const juntar=async()=>achados.push(...await page.evaluate(varrer));
-    await page.goto('http://localhost:8123');
+    await page.goto('http://localhost:8123/app');
     await page.evaluate(obras=>{document.getElementById('auth')?.classList.add('hidden');document.body.classList.remove('locked');
       db=normaliza({obras,config:{taxaMensal:1,topicosCustom:[]}});dadosCarregados=true;renderAll();},OBRAS);
     // A obra com uma pendente e uma feita ("Marcar feita", "Desmarcar tarefa", "Apagar tarefa") e a sem nenhuma (o vazio).
-    // A nota de Ajustes ainda tem o texto do index.html, e o convite está no DOM, escondido.
+    // A nota de Ajustes ainda tem o texto do app.html, e o convite está no DOM, escondido.
     for(const id of ['o','v']){ await page.evaluate(i=>openObra(i),id); await juntar(); }
     // Ajustes: o push fica preso antes da rede, e o toque no botão troca a nota pela NOTIF_NOTA_PADRAO.
     await page.evaluate(()=>{ OBRA_PUSH.suportado=()=>true; OBRA_PUSH.permissao=async()=>'default';

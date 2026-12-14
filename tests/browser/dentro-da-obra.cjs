@@ -27,7 +27,7 @@ const OBRA_FILTRO={id:'f',nome:'Sobrado Centro',dataInicio:'2026-01-10',afazeres
         saveDados:d=>{salvos.push(JSON.parse(JSON.stringify(d)));return Promise.resolve();},estado:()=>'ocioso'};
     });
     const page=await ctx.newPage();
-    await page.goto('http://localhost:8123');
+    await page.goto('http://localhost:8123/app');
     await page.evaluate(obras=>{document.getElementById('auth')?.classList.add('hidden');document.body.classList.remove('locked');
       db=normaliza({obras,config:{taxaMensal:1,topicosCustom:[]}});
       dadosCarregados=true;renderAll();openObra('o');},[OBRA,OBRA_FILTRO]);

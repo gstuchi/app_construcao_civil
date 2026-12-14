@@ -35,7 +35,7 @@ const cloudEmulado=()=>fs.readFileSync(path.join(ROOT,'cloud.js'),'utf8')
     await context.addInitScript(()=>sessionStorage.setItem('splashVista','1'));
     const page=await context.newPage(); page.setDefaultTimeout(15000);
     const errosPagina=[]; page.on('pageerror',err=>errosPagina.push(err.message));
-    await page.goto('http://localhost:8123'); await page.waitForFunction(()=>window.CLOUD);
+    await page.goto('http://localhost:8123/app'); await page.waitForFunction(()=>window.CLOUD);
     /* A página nasce mostrando Entrar, e o 1º estado do Auth (sem conta) volta para essa
        aba quem já clicou em Criar conta. O CLOUD.ready resolve com esse estado aplicado. */
     await page.evaluate(()=>CLOUD.ready);

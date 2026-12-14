@@ -56,7 +56,7 @@ async function percorre(browser,semCSP){
     const page=await ctx.newPage();
     const errosPagina=[];
     page.on('pageerror',e=>errosPagina.push(e.message));
-    await page.goto('http://localhost:8123');
+    await page.goto('http://localhost:8123/app');
     await page.waitForFunction(()=>document.querySelectorAll('#obrasList li').length===2);
 
     const confere=async(passo,chegou,arg)=>{

@@ -14,7 +14,7 @@ const fs=require('node:fs');
   page.on('response',async response=>{
    if(response.url().includes('/envelope/')) results.push({status:response.status(),id:JSON.parse(response.request().postData().split('\n')[0]).event_id});
   });
-  await page.goto('http://localhost:8123');await page.waitForFunction(()=>window.CUSTTA_MONITOR?.active());
+  await page.goto('http://localhost:8123/app');await page.waitForFunction(()=>window.CUSTTA_MONITOR?.active());
   await page.evaluate(()=>{
    setTimeout(()=>{throw new TypeError('Custta synthetic smoke test');},0);
    Promise.reject(new ReferenceError('Custta synthetic promise test'));

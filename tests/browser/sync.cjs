@@ -57,7 +57,7 @@ function checa(nome, ok, detalhe){
   // o cloud.js real é módulo e carrega DEPOIS dos scripts clássicos: sem bloquear,
   // ele substitui o duplê pelo Firebase de verdade e a tela trava sem login
   await page.route('**/cloud.js', r => r.fulfill({ contentType: 'text/javascript', body: '' }));
-  await page.goto('http://localhost:8123/index.html');
+  await page.goto('http://localhost:8123/app');
 
   /* 0. Antes de ver os dados (este duplê nunca entrega snapshot) nada se grava, e o
      aviso depende da rede: com rede o primeiro snapshot só está demorando; sem rede,

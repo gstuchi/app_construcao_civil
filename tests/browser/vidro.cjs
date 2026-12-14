@@ -33,7 +33,7 @@ async function abrir(browser, { viewport = { width:390, height:844 }, movimento 
       savePushSub:()=>Promise.resolve(), removePushSub:()=>Promise.resolve() };
   }, [OBRAS, logado, tema]);
   const page = await ctx.newPage();
-  await page.goto('http://localhost:8123');
+  await page.goto('http://localhost:8123/app');
   if(logado) await page.waitForFunction(() => typeof db !== 'undefined' && db.obras.length === 1);
   else await page.waitForSelector('#auth:not(.hidden)');
   return { ctx, page };

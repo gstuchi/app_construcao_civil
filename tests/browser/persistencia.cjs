@@ -79,7 +79,7 @@ async function aparelho(browser, uid, email, opcoes = {}){
   try{
     const context = await aparelho(browser, 'offline-test', 'offline@example.com');
     let page = await context.newPage();
-    await page.goto('http://localhost:8123');
+    await page.goto('http://localhost:8123/app');
     await page.waitForFunction(()=>window.CLOUD && CLOUD.user());
     /* Só grava quem já viu os dados da conta: o aparelho ouve o servidor uma vez
        (conta nova, "não existe") e então perde a rede. */
@@ -103,7 +103,7 @@ async function aparelho(browser, uid, email, opcoes = {}){
     assert.equal(await page.evaluate(()=>CLOUD.temPendencia()), true);
     await page.close();
     page = await context.newPage();
-    await page.goto('http://localhost:8123');
+    await page.goto('http://localhost:8123/app');
     await page.waitForFunction(()=>window.CLOUD && CLOUD.user());
     await page.waitForFunction(()=>db.obras[0]?.gastos?.length === 2);
     assert.equal(await page.evaluate(()=>db.obras[0].gastos.reduce((s,g)=>s+g.valor,0)), 300);
@@ -138,7 +138,7 @@ async function aparelho(browser, uid, email, opcoes = {}){
     const novo = await aparelho(browser, UID, 'novo@example.com', { viewport: { width: 414, height: 896 } });
     page = await novo.newPage();
     page.on('pageerror', e=>console.log('[pageerror]', e.message));
-    await page.goto('http://localhost:8123');
+    await page.goto('http://localhost:8123/app');
     await page.waitForFunction(()=>window.CLOUD && CLOUD.user() && !document.body.classList.contains('locked'));
     await page.evaluate(()=>CLOUD.watchDados((blob, meta)=>{ window.__visto = { existe: blob !== null, doCache: meta.fromCache }; }));
     await page.waitForFunction(()=>window.__visto?.doCache && !window.__visto.existe);

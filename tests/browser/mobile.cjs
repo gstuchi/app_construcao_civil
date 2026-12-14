@@ -16,7 +16,7 @@ const {chromium}=require('playwright');
       window.CLOUD={user:()=>({uid:'teste'}),onAuth:cb=>cb({uid:'teste'}),watchDados:()=>()=>{},saveDados:()=>Promise.resolve(),estado:()=> 'ocioso'};
     });
     const page=await ctx.newPage();
-    await page.goto('http://localhost:8123');
+    await page.goto('http://localhost:8123/app');
     await page.evaluate(()=>{
       db=normaliza({obras:[{id:'o',nome:'Casa teste',dataInicio:'2026-01-01',gastos:Array.from({length:20},(_,i)=>({id:String(i),descricao:i%2?'Condomínio residencial (9/11)':'Tambor Bianca para materiais',valor:1545.45,data:'2027-05-10',topico:'matextra',pagamento:'cartao'}))}]});
       renderAll();openObra('o');

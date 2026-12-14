@@ -147,7 +147,7 @@ async function ate(condicao, ms){
       assert.ok(await ate(()=>mortes > antes, 10000), 'o SDK não quebrou: o fechamento injetado não chegou');
     };
 
-    await page.goto(URL_APP);
+    await page.goto(URL_APP + '/app');
     await abriu();
     await page.evaluate(()=>{
       db = normaliza({ obras: [{ id: 'o1', nome: 'Obra da prova', fase: 'construcao', dataInicio: '2026-11-01', gastos: [] }],
@@ -230,7 +230,7 @@ async function ate(condicao, ms){
     let cargas3 = 0, mortes3 = 0;
     pagina3.on('load', ()=>{ cargas3++; });
     pagina3.on('pageerror', e=>{ if(/reading 'batchId'/.test(e.message)) mortes3++; });
-    await pagina3.goto(URL_APP);
+    await pagina3.goto(URL_APP + '/app');
     await pagina3.waitForFunction(()=>window.CLOUD && CLOUD.user() && typeof dadosCarregados !== 'undefined' && dadosCarregados);
     await pagina3.evaluate(()=>save()); // abre a conexão de escrita
     canal3.matar();

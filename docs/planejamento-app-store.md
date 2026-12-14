@@ -126,7 +126,7 @@ O `hasOnly(['email','criado','tz'])` em `perfis` faz as próprias rules rejeitar
 5. **Indicador de sincronização** — salvo / salvando / sem conexão. [cloud.js:69](../cloud.js#L69) já passa `fromCache` e [app.js:1276](../app.js#L1276) nunca lê. Somar listeners de `navigator.onLine`.
 6. **Expiração de sessão** — o token dura 1h; a renovação falha offline ou com conta revogada. Tratar `onAuthStateChanged(null)` no meio da sessão com mensagem real.
 7. **Corrigir `logout()`** ([cloud.js:60](../cloud.js#L60)) — hoje faz `pendingBlob = null` antes do `signOut`, destruindo trabalho não salvo em silêncio. Precisa aguardar o flush.
-8. **Captura global de erro** — `window.onerror` + `unhandledrejection`. E os catches vazios em [index.html:786](../index.html#L786) e [app.js:1266-1269](../app.js#L1266-L1269).
+8. **Captura global de erro** — `window.onerror` + `unhandledrejection`. E os catches vazios em [app.html:786](../app.html#L786) e [app.js:1266-1269](../app.js#L1266-L1269).
 9. **Guarda de tamanho do documento** — avisar acima de ~700KB serializados. Rules do Firestore não conseguem medir bytes; o limite de 1MB não tem proteção server-side. A ~150 bytes por gasto isso dá ~6.500 gastos — anos de uso, mas é um precipício sem grade.
 10. **Decidir monitoramento de erro agora**, não depois — é insumo da política de privacidade e dos App Privacy labels. Recomendação: Sentry browser SDK servido da própria origem (sem CDN), amostrado.
 
@@ -149,7 +149,7 @@ Termos de uso **não** entram — a EULA padrão da Apple já se aplica a apps g
 | Reautenticação (`reauthenticateWithCredential`) — pré-requisito rígido da exclusão | [auth.js](../auth.js), novo `ui-confirm.js` |
 | Troca de senha in-app | [auth.js](../auth.js) |
 | **Exclusão de conta** em Ajustes | [app.js:1054-1147](../app.js#L1054-L1147), [cloud.js](../cloud.js) |
-| Remover CPF: campo, máscara, validador | [auth.js:8-26](../auth.js#L8-L26), [:75-76](../auth.js#L75-L76), [:131-133](../auth.js#L131-L133), `#cCpf` em [index.html](../index.html) |
+| Remover CPF: campo, máscara, validador | [auth.js:8-26](../auth.js#L8-L26), [:75-76](../auth.js#L75-L76), [:131-133](../auth.js#L131-L133), `#cCpf` em [index.html](../app.html) |
 | Remover `cpf` da escrita de perfil | [cloud.js:56-57](../cloud.js#L56-L57) |
 | **Expurgar os CPFs já gravados** — script Admin SDK avulso | novo `notificacoes/scripts/purga-cpf.mjs` |
 | Gravar `tz` por usuário em `perfis` — hoje o cron é fixo em `America/Sao_Paulo` | [notificacoes/envia.js:22](../notificacoes/envia.js#L22), [cloud.js](../cloud.js) |
@@ -188,7 +188,7 @@ Chamar `deleteUser()` antes faz o cliente perder na hora a permissão de apagar 
 3. **Endurecer `normaliza()`** ([app.js:40-44](../app.js#L40-L44)) — hoje é um spread raso sem checagem de tipo. Validar, coagir, descartar elementos malformados, e **preservar chaves desconhecidas**. Isso vira crítico: web e iOS vão conviver em versões diferentes escrevendo no mesmo documento, permanentemente.
 4. **Corrigir o clamp silencioso da taxa** em [app.js:1112-1117](../app.js#L1112-L1117) — valores acima de 20 viram 1 sem mensagem.
 5. **Empacotar o SDK do Firebase localmente.** [cloud.js:4-12](../cloud.js#L4-L12) busca três módulos ESM do `gstatic.com` em runtime. Em app nativo isso significa: primeira abertura sem rede = app morto. E a revisão da Apple costuma acontecer em rede limitada. **Porta rígida da Fase 4.**
-6. **Extrair o CSS inline** ([index.html:34-534](../index.html#L34-L534)) para `styles.css` e os três `<script>` inline ([:20](../index.html#L20), [:575](../index.html#L575), [:777](../index.html#L777)) para arquivos. Movimentação pura, sem mudança de lógica. Atualizar `ASSETS` e o `CACHE` de [sw.js](../sw.js).
+6. **Extrair o CSS inline** ([index.html:34-534](../app.html#L34-L534)) para `styles.css` e os três `<script>` inline ([:20](../app.html#L20), [:575](../app.html#L575), [:777](../app.html#L777)) para arquivos. Movimentação pura, sem mudança de lógica. Atualizar `ASSETS` e o `CACHE` de [sw.js](../sw.js).
 7. **CSP**, só depois do item 6:
    ```
    default-src 'none'; script-src 'self'; style-src 'self';
@@ -223,10 +223,10 @@ No `Info.plist`: `ITSAppUsesNonExemptEncryption = false` (só usa HTTPS, é isen
 |---|---|---|
 | Banner "instalar PWA" (`beforeinstallprompt`) | [app.js:1244-1251](../app.js#L1244-L1251) | Esconder |
 | Texto "abra no Safari… Adicionar à Tela de Início" | [app.js:1081-1083](../app.js#L1081-L1083) | Trocar por texto de notificação nativa — essa frase dentro de um binário da App Store é sinalização instantânea pro revisor |
-| Registro do SW + reload por `controllerchange` | [index.html:777-788](../index.html#L777-L788) | Pular no nativo |
+| Registro do SW + reload por `controllerchange` | [index.html:777-788](../app.html#L777-L788) | Pular no nativo |
 | `window.print()` | [app.js:837](../app.js#L837), [:904](../app.js#L904) | Vira PDF pro share sheet, ou some — impressão não funciona em WKWebView e falha em silêncio |
 | `confirm()` / `alert()` | [app.js:321](../app.js#L321), [:576](../app.js#L576), [:651](../app.js#L651), [:1128](../app.js#L1128), [:1129](../app.js#L1129); [auth.js:38](../auth.js#L38) | `ui-confirm.js` — **obrigatório**, viram no-op silencioso sem `WKUIDelegate` |
-| `user-scalable=no` | [index.html:5](../index.html#L5) | **Remover.** O Safari ignora desde o iOS 10, mas o WKWebView **obedece** — empacotar desativaria o pinch-zoom pra um usuário que o PRODUCT.md descreve usando óculos de leitura |
+| `user-scalable=no` | [index.html:5](../app.html#L5) | **Remover.** O Safari ignora desde o iOS 10, mas o WKWebView **obedece** — empacotar desativaria o pinch-zoom pra um usuário que o PRODUCT.md descreve usando óculos de leitura |
 | `persistentMultipleTabManager` | [cloud.js:26](../cloud.js#L26) | → `persistentSingleTabManager` |
 | Gambiarra de teclado com `visualViewport` | [app.js:1152-1166](../app.js#L1152-L1166) | Retestar contra `@capacitor/keyboard` — pode ter virado redundante ou conflitante |
 

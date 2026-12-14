@@ -24,7 +24,7 @@ const COTA="auth/quota-exceeded-for-quota-metric-'queries'";
     const page=await ctx.newPage();
     const errosPagina=[];
     page.on('pageerror',e=>errosPagina.push(e.message));
-    await page.goto('http://localhost:8123');
+    await page.goto('http://localhost:8123/app');
     await page.waitForSelector('#fLogin',{state:'visible'});
 
     const espera=async(sel,texto,passo)=>{

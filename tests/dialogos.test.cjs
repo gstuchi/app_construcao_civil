@@ -23,7 +23,7 @@ test('conta só Google: sem trocar senha e apagar sem campo de senha', ()=>{
 });
 
 test('login com Apple: botão acima do Google, bloco social e "Falta pouco" sem nome', ()=>{
-  const html = readFileSync(join(__dirname, '..', 'index.html'), 'utf8');
+  const html = readFileSync(join(__dirname, '..', 'app.html'), 'utf8');
   const social = html.match(/<div id="authSocial" class="auth-social">([\s\S]*?)<\/div>\s*<form id="fLogin"/);
   assert.ok(social, 'bloco #authSocial antes do formulário de login');
   assert.ok(social[1].indexOf('id="btnApple"') < social[1].indexOf('id="btnGoogle"'), 'Apple antes do Google (HIG)');
@@ -31,7 +31,7 @@ test('login com Apple: botão acima do Google, bloco social e "Falta pouco" sem 
   assert.match(social[1], /<span id="btnAppleTexto">Continuar com a Apple<\/span>/);
   assert.doesNotMatch(html, /id="authGoogle"/);
   assert.match(html, /<div id="pNomes">[\s\S]*?id="pNome"[\s\S]*?id="pSobrenome"[^>]*><\/div><\/div>/);
-  assert.equal((html.match(/<div\b/g) || []).length, (html.match(/<\/div>/g) || []).length, '<div> e </div> balanceados no index.html');
+  assert.equal((html.match(/<div\b/g) || []).length, (html.match(/<\/div>/g) || []).length, '<div> e </div> balanceados no app.html');
   assert.match(html, /<p class="auth-perfil-texto" id="pTexto">/);
   const auth = readFileSync(join(__dirname, '..', 'auth.js'), 'utf8');
   assert.match(auth, /CLOUD\.entrarApple\(\)/);

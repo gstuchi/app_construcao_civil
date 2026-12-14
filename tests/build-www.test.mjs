@@ -47,9 +47,9 @@ test('cspNativa tira o reCAPTCHA, que só o site publicado usa', ()=>{
 
 test('arquivo listado ausente falha', async()=>{
   const falsa = await mkdtemp(join(tmpdir(), 'custta-raiz-'));
-  await writeFile(join(falsa, 'sw.js'), "const ASSETS = ['./', './index.html', './falta.js'];");
+  await writeFile(join(falsa, 'sw.js'), "const ASSETS = ['./', './app', './falta.js'];");
   await writeFile(join(falsa, 'styles.css'), '');
-  await writeFile(join(falsa, 'index.html'), '<meta charset="utf-8">');
+  await writeFile(join(falsa, 'app.html'), '<meta charset="utf-8">');
   await writeFile(join(falsa, 'vercel.json'), JSON.stringify({ headers:[{ source:'/(.*)', headers:[{ key:'Content-Security-Policy', value:"default-src 'none'" }] }] }));
   await writeFile(join(falsa, 'versao.json'), '{"versao":"1.0.0"}');
   await assert.rejects(construir({ raiz:falsa, destino:join(falsa, 'www') }), /falta\.js/);

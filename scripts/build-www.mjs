@@ -24,7 +24,10 @@ export async function construir({ raiz, destino }){
   const sw = await readFile(join(raiz, 'sw.js'), 'utf8');
   const bloco = sw.match(/const ASSETS = (\[[^\]]*\]);/);
   if(!bloco) throw new Error('ASSETS não encontrado em sw.js');
-  const assets = JSON.parse(bloco[1].replace(/'/g, '"')).filter(a => a !== './');
+  /* './' é a apresentação e './app' é o endereço do app (a Vercel serve o app.html
+     nele); no binário o app.html vira o index.html do WKWebView. */
+  const assets = JSON.parse(bloco[1].replace(/'/g, '"')).filter(a => a !== './')
+    .map(a => a === './app' ? './app.html' : a);
   const css = await readFile(join(raiz, 'styles.css'), 'utf8');
   const doCss = [...css.matchAll(/url\(\s*['"]?([^'")]+)['"]?\s*\)/g)].map(m => m[1])
     .filter(u => !/^(data:|https?:|#)/.test(u));
@@ -41,17 +44,18 @@ export async function construir({ raiz, destino }){
   const vercel = JSON.parse(await readFile(join(raiz, 'vercel.json'), 'utf8'));
   const header = vercel.headers[0].headers.find(h => h.key === 'Content-Security-Policy');
   const indice = join(destino, 'index.html');
-  const html = await readFile(indice, 'utf8');
+  const html = await readFile(join(destino, 'app.html'), 'utf8');
+  await rm(join(destino, 'app.html'));
   const marca = '<meta charset="utf-8">';
-  if(!html.includes(marca)) throw new Error('index.html sem <meta charset="utf-8">');
+  if(!html.includes(marca)) throw new Error('app.html sem <meta charset="utf-8">');
   const { versao } = JSON.parse(await readFile(join(raiz, 'versao.json'), 'utf8'));
   await writeFile(join(destino, 'versao-app.js'), `window.APP_VERSAO=${JSON.stringify(versao)};\n`);
   const nativoTag = '<script src="nativo.js"></script>';
-  if(!html.includes(nativoTag)) throw new Error('index.html sem ' + nativoTag);
+  if(!html.includes(nativoTag)) throw new Error('app.html sem ' + nativoTag);
   await writeFile(indice, html
     .replace(marca, `${marca}\n<meta http-equiv="Content-Security-Policy" content="${cspNativa(header.value)}">`)
     .replace(nativoTag, `<script src="versao-app.js"></script>\n${nativoTag}`));
-  return arquivos;
+  return arquivos.map(a => a === 'app.html' ? 'index.html' : a);
 }
 
 if(process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)){

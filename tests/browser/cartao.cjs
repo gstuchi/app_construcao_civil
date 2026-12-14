@@ -16,7 +16,7 @@ const {chromium}=require('playwright');
       window.CLOUD={user:()=>({uid:'teste'}),onAuth:cb=>cb({uid:'teste'}),watchDados:()=>()=>{},saveDados:d=>{window.salvoCartao=JSON.parse(JSON.stringify(d));return Promise.resolve();},estado:()=> 'ocioso'};
     });
     const page=await ctx.newPage();
-    await page.goto('http://localhost:8123');
+    await page.goto('http://localhost:8123/app');
     await page.evaluate(()=>{
       db=normaliza({config:{taxaMensal:1},obras:[{id:'o',nome:'Casa teste',dataInicio:'2026-01-01',gastos:[]}]});
       renderAll();openObra('o');formGasto('o',null,1000);

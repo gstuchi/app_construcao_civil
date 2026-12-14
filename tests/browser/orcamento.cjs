@@ -29,7 +29,7 @@ async function abrir(browser,{tema='escuro',width=393}={}){
     window.CLOUD={user:()=>({uid:'teste'}),onAuth:cb=>cb({uid:'teste'}),watchDados:()=>()=>{},saveDados:d=>{salvos.push(JSON.parse(JSON.stringify(d)));return Promise.resolve();},estado:()=>'ocioso'};
   },{tema});
   const page=await ctx.newPage();
-  await page.goto('http://localhost:8123');
+  await page.goto('http://localhost:8123/app');
   await page.evaluate(obras=>{document.getElementById('auth')?.classList.add('hidden');document.body.classList.remove('locked');
     window.OBRAS_TESTE=structuredClone(obras);
     db=normaliza({obras,config:{taxaMensal:1,topicosCustom:[]}});

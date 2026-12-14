@@ -5,7 +5,7 @@ import CusttaNucleo
 
 /* A evolução da obra (etapa 4, PR 2c, tarefa 4):
    - o mês aceso, que cai no último ponto quando a série nova não tem o mês escolhido (a closure velha do gesto, aceita
-     pela Lupa com essa condição, lupa-2c.md);
+     pela Lupa com essa condição; #170, "Decisão técnica");
    - os pontos de ponta a ponta, com o mês único no meio e a linha reta (parte1.js:148 e :211);
    - a curva suave do mockup com a tangente monótona de Steffen: a série acumulada só sobe, e a curva também, sem dobrar
      nos meses e igual à do mockup quando os meses vizinhos sobem parecido;
@@ -42,8 +42,8 @@ struct EvolucaoTests {
     // MARK: A curva
 
     /// A curva passa por todos os pontos e não sai de cada trecho: a série acumulada, que só sobe, dá uma curva que só sobe.
-    /// As duas séries da Lupa (lupa-2c.md): a que estaciona em R$ 130 mil, que o `suave` do mockup levava a R$ 138,9 mil e
-    /// trazia de volta, e a que começa zerada, que ele levava abaixo de zero. Com um mês só, a linha reta.
+    /// As duas séries da Lupa (#170, "Decisão técnica"): a que estaciona em R$ 130 mil, que o `suave` do mockup levava a
+    /// R$ 138,9 mil e trazia de volta, e a que começa zerada, que ele levava abaixo de zero. Com um mês só, a linha reta.
     @Test(arguments: [[10_000.0, 130_000, 130_000, 130_000, 135_000], [0.0, 0, 0, 120_000], [5_000.0],
                       [1_000.0, 2_000, 40_000, 41_000, 90_000, 90_000, 150_000]])
     func curvaQueSoSobeNaoDesce(valores: [Double]) {
@@ -70,7 +70,7 @@ struct EvolucaoTests {
 
     /// A curva não dobra nos meses do meio: a alça de chegada, o mês e a alça de saída ficam na mesma reta, porque a
     /// tangente de Steffen é a mesma dos dois lados do mês. A 1ª versão, com a trava das alças, dobrava a linha de 31° a 39°
-    /// onde a obra parava depois de um mês grande (lupa-2c.md, commit 2, item 3).
+    /// onde a obra parava depois de um mês grande (revisão da Lupa; #170, "Decisão técnica").
     @Test(arguments: [[10_000.0, 130_000, 130_000, 130_000, 135_000], [0.0, 0, 0, 120_000],
                       [1_000.0, 2_000, 40_000, 41_000, 90_000, 90_000, 150_000]])
     func curvaSemQuina(valores: [Double]) {

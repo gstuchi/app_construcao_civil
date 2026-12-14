@@ -8,7 +8,8 @@ import UIKit
    O SwiftUI só monta a árvore com um cliente de acessibilidade ligado, e num teste hospedado não há nenhum: sem isto, a
    janela só tem a view do SwiftUI, sem elementos. `ligarAAutomacao` liga a automação pela libAccessibility
    (`_AXSSetAutomationEnabled`) e devolve o que a deixa como estava. É API privada, só do teste; se ela sumir, o teste cai e
-   diz por quê. */
+   diz por quê. A automação é global, e não de um teste só: ligar e devolver é seguro porque o esquema roda o alvo
+   em série (`parallelizable = "NO"`), e um teste não desliga a do outro no meio. */
 
 /// Liga a automação de acessibilidade e devolve o que a deixa como estava.
 func ligarAAutomacao() throws -> () -> Void {

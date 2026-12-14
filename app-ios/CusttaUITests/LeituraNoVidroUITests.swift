@@ -364,7 +364,7 @@ extension LaudoDeLeitura {
             String(format: "%@  %4.0f,%4.0f  %4.0f×%3.0f pt  nota %5.2f  pior %5.2f", p.corHex,
                    p.caixa.minX, p.caixa.minY, p.caixa.width, p.caixa.height, p.nota, p.minimo)
         }
-        // As palavras fora só vêm de um corte (o conferir), e saem depois das linhas dos cortes.
+        // As palavras fora só vêm dos cortes do conferir (até dois), e saem depois das linhas dos cortes.
         let doCorte: [String] = cortes.map { c in String(format: "corte em %.0f pt: %@", c.y, c.motivo) } + fora.map { p in
             String(format: "fora  %@  %4.0f,%4.0f  %4.0f×%3.0f pt  nota %5.2f  pior %5.2f", p.corHex,
                    p.caixa.minX, p.caixa.minY, p.caixa.width, p.caixa.height, p.nota, p.minimo)

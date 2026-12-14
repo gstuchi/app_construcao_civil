@@ -57,8 +57,8 @@ func pontosDaLinha(_ valores: [Double], largura: Double, altura: Double, topo: D
 /// Quando os meses vizinhos sobem parecido (até 3 vezes um do outro), a tangente é a do mockup, a média das duas subidas,
 /// e as alças ficam onde o `suave` as põe; senão, ela encolhe, e zera no mês em que a obra para. Assim a curva não passa
 /// do trecho (a do mockup subia além do mês seguinte quando a obra estacionava, e descia abaixo de zero quando ela começava
-/// zerada) e não dobra no mês, porque a tangente é a mesma dos dois lados (lupa-2c.md). Nas pontas fica a alça do mockup,
-/// a 1/6 da reta do trecho (spec `:152`).
+/// zerada) e não dobra no mês, porque a tangente é a mesma dos dois lados (#170, "Decisão técnica"). Nas pontas fica a
+/// alça do mockup, a 1/6 da reta do trecho (spec `:152`).
 func curvaSuave(_ p: [CGPoint]) -> Path {
     var caminho = Path()
     guard let primeiro = p.first else { return caminho }
@@ -106,7 +106,7 @@ struct MarcasDaEvolucao: View {
             let linhaDoBanco = pontosDaLinha(banco, largura: w, altura: h, topo: topo)
             let destaque = paleta.cor(.destaque), corDoBanco = paleta.cor(.secundarioTransparente)
             // No laudo das marcas (só Debug), saem só as duas linhas e os pontos do mês aceso: a área, a cruz e o halo ficam
-            // nos dois prints, como o fundo delas (MarcasDaEvolucao.swift; spec da etapa 4, `:397`).
+            // nos dois prints, como o fundo delas (`CusttaUITests/Analise/MarcasDaEvolucao.swift`; spec da etapa 4, `:397`).
             let marca = apagadas ? 0.0 : 1.0
             ZStack(alignment: .topLeading) {
                 area(linhaDoGasto, altura: h, cor: destaque)
@@ -269,7 +269,7 @@ struct BlocoDaEvolucao: View {
         // começou (GestoNosMeses.swift), e com o `aceso` dela o dedo que voltava ao mês do começo deixava aceso o vizinho.
         // A série segue a do começo do arrasto até soltar, como no gasto por mês: um dado novo no meio dele não muda a grade
         // do dedo. A escolha vai pelo AAAA-MM, o índice tem guarda, e um mês que a série nova não tem cai no último ponto
-        // (`mesAcesoDaEvolucao`): o pior caso é um mês trocado por um instante (aceito pela Lupa no 2c, lupa-2c.md).
+        // (`mesAcesoDaEvolucao`): o pior caso é um mês trocado por um instante (aceito pela Lupa; #170, "Decisão técnica").
         let escolher: (Int) -> Void = { mes in
             guard serie.indices.contains(mes) else { return }
             if mes != mesAcesoDaEvolucao(serie, escolhido: escolhido) { escolhido = serie[mes].mes }

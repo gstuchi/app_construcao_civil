@@ -113,7 +113,9 @@ extension AuditoriaDaAnaliseUITests {
     }
 
     /// O gasto por mês na letra padrão, na Casa Morumbi: o bloco inteiro cabe no fim da tela, com o aviso dos 24 meses. E o
-    /// contraste dele com superfícies sólidas, no escuro e no claro, com o aviso em âmbar.
+    /// contraste dele com superfícies sólidas, no escuro e no claro, com o aviso em âmbar. A legenda, que só aparece com
+    /// parcela a vencer, e a Casa Morumbi não tem: o fim da tela da Casa Alphaville (v1), na letra padrão e no contraste dos
+    /// dois temas, com o quadrado cinza e o hachurado do a vencer.
     @MainActor func testGastoPorMesNaLetraPadrao() throws {
         let fim = ["-custta.rolagem", "99999"]
         let pecas = ["cabecalhoDoGastoPorMes", "leituraDoGastoPorMes", "gastoPorMes", "avisoDos24MesesDoGastoPorMes",
@@ -121,6 +123,12 @@ extension AuditoriaDaAnaliseUITests {
         try auditarOGastoPorMes("letra padrão", fim, pecas: pecas, tiposDeAuditoria)
         for tema in temas {
             try auditarOGastoPorMes("contraste no \(tema)", ["-custta.tema", tema] + solido + fim, pecas: pecas, [.contrast])
+        }
+        let legenda = ["legendaDoGastoPorMes", "numerosDoGastoPorMes"]
+        try auditarOGastoPorMes("letra padrão, a legenda", fim, obra: "v1", pecas: legenda, tiposDeAuditoria)
+        for tema in temas {
+            try auditarOGastoPorMes("contraste no \(tema), a legenda", ["-custta.tema", tema] + solido + fim, obra: "v1",
+                                    pecas: legenda, [.contrast])
         }
     }
 

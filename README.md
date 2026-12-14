@@ -9,12 +9,12 @@
 
 App de iPhone e PWA offline-first para acompanhar quanto cada obra custou, quanto o dinheiro renderia no banco no mesmo período (valor corrigido) e o lucro real na venda — bruto e acima do banco.
 
-O site está em produção; o app de iPhone está sendo refeito em SwiftUI nativo, em teste no TestFlight, com a mesma conta e os mesmos dados.
+O site está em produção. O app de iPhone está sendo refeito em SwiftUI nativo, por etapas, e cada uma vai ao TestFlight; ele usa a mesma conta e os mesmos dados.
 
-![Status](https://img.shields.io/badge/status-em%20produ%C3%A7%C3%A3o-2ecc71)
+![Site](https://img.shields.io/badge/site-em%20produ%C3%A7%C3%A3o-2ecc71)
 ![PWA](https://img.shields.io/badge/PWA-offline--first-3ad17e)
 ![Stack](https://img.shields.io/badge/stack-vanilla%20JS-f7df1e)
-![iOS](https://img.shields.io/badge/iOS-SwiftUI-0a84ff)
+![iPhone](https://img.shields.io/badge/iPhone-TestFlight-0a84ff)
 ![Deploy](https://img.shields.io/badge/deploy-Vercel-black)
 
 https://github.com/user-attachments/assets/7c2f952a-e6cd-4389-88f7-c39ecff4bedb
@@ -31,6 +31,7 @@ https://github.com/user-attachments/assets/7c2f952a-e6cd-4389-88f7-c39ecff4bedb
 - [Arquitetura](#arquitetura)
 - [Estrutura do projeto](#estrutura-do-projeto)
 - [Por que a raiz tem tantos arquivos](#por-que-a-raiz-tem-tantos-arquivos)
+- [Como rodar](#como-rodar)
 - [Documentação](#documentação)
 - [Licença](#licença)
 
@@ -59,16 +60,14 @@ O produto é pensado para um usuário não técnico, com foco em **clareza em 5 
 
 ## Arquitetura
 
-Aplicação **vanilla**: HTML, CSS e JavaScript servidos como arquivos estáticos,
-sem framework e sem etapa de build no deploy. O estado do usuário é um único
-documento no Firestore, sincronizado em tempo real e disponível offline pelo
-IndexedDB do próprio SDK. `calc.js` concentra os cálculos financeiros e não toca
-no DOM, o que o torna testável em Node; `cloud.js` é o único ponto de contato
-com o Firebase; `sw.js` é network-first, então o cache só serve como retrato
-para o modo offline.
+**Site (PWA).** HTML, CSS e JavaScript vanilla servidos como arquivos estáticos,
+sem framework e sem build. O estado do usuário é um único documento no
+Firestore, sincronizado em tempo real e offline pelo IndexedDB do SDK.
+`calc.js` concentra os cálculos e não toca no DOM; `cloud.js` é o único ponto
+de contato com o Firebase; `sw.js` é network-first.
 
-O app nativo usa o mesmo documento. As regras dele ficam em `CusttaNucleo`,
-cópia em Swift do `calc.js` e do `dados.js`; os vetores de
+**App de iPhone (SwiftUI).** Lê e grava o mesmo documento. As regras ficam em
+`CusttaNucleo`, cópia em Swift do `calc.js` e do `dados.js`; os vetores de
 `tests/vetores/calc.json` fazem a CI falhar se os dois lados divergem.
 
 Fluxo de dados, globais, segurança e camada nativa: **[docs/ARQUITETURA.md](docs/ARQUITETURA.md)**.
@@ -84,19 +83,34 @@ Fluxo de dados, globais, segurança e camada nativa: **[docs/ARQUITETURA.md](doc
 | `dados.js`, `cadastro.js` | regras do documento e do cadastro — sem DOM |
 | `cloud.js`, `auth.js` | Firebase (Auth + Firestore) e a tela de login |
 | `nativo.js`, `push.js`, `share.js`, `ui-confirm.js` | camada nativa, notificações, exportação e diálogos |
-| `gestos.js`, `teclado.js`, `tema.js`, `icons.js` | gestos, teclado de valor, tema e ícones |
-| `sw.js`, `manifest.json` | service worker e manifesto do PWA |
+| `gestos.js`, `teclado.js`, `tema.js`, `icons.js`, `globe.js` | gestos, teclado de valor, tema, ícones e o globo |
+| `splash.js`, `splash-pre.js`, `splash/` | tela de abertura |
+| `sentry.js`, `sentry-config.js` | diagnóstico remoto, sem dado de conta |
+| `sw.js`, `pwa.js`, `manifest.json` | service worker, registro dele e manifesto do PWA |
 | `firestore.rules` | as regras que de fato protegem os dados |
-| `vendor/` | SDKs do Firebase e do Sentry, versionados em vez de vindos de CDN |
-| `app-ios/` | app nativo de iPhone em SwiftUI e o núcleo em Swift (`CusttaNucleo`); falta só a análise (gráficos, relatório e PDF) |
-| `ios/` | projeto Capacitor do app para iPhone (o atual, até o nativo substituí-lo) |
-| `api/`, `notificacoes/` | função de cron e o job de notificações — não fazem parte do app web |
+| `vendor/`, `fontes/` | SDKs do Firebase e do Sentry e a fonte, versionados em vez de vindos de CDN |
+| `app-ios/` | app nativo em SwiftUI e o núcleo em Swift (`CusttaNucleo`); etapas 1–3 prontas, a 4 (análise) em andamento |
+| `ios/` | app Capacitor (site embrulhado); envio à loja suspenso, só manutenção até o nativo |
+| `api/`, `notificacoes/` | função de cron e o job de notificações — fora do app |
+| `corte/` | função que corta o gasto do Firebase ao passar do orçamento ([README](corte/README.md)) |
+| `scripts/` | vendor, vetores, capturas, simulador e guardas da CI |
 | `tests/` | unidade, rules e suítes de browser |
 | `docs/` | arquitetura, specs e planos |
 
 ## Por que a raiz tem tantos arquivos
 
-O app não tem bundler nem etapa de build: os arquivos da raiz são exatamente o que o navegador baixa. `index.html` carrega cada script na ordem declarada, `styles.css` traz todo o CSS e `sw.js` lista esses mesmos arquivos no precache. `package.json` serve a testes, SDK local (`vendor/`), Capacitor e ao cron de `api/`; nada dele vai ao navegador. Os dois apps de iPhone ficam fora da raiz: o nativo em `app-ios/` e o Capacitor em `ios/`, que embrulha o site a partir de `www/`, gerado por `npm run build:www` e não versionado.
+Sem bundler nem build: os arquivos da raiz são o que o navegador baixa, na ordem do `index.html`, e o `sw.js` lista os mesmos no precache. `package.json` não vai ao navegador. Os apps de iPhone ficam em `app-ios/` (nativo) e `ios/` (Capacitor, a partir de `www/`, gerado e não versionado).
+
+## Como rodar
+
+```bash
+npm ci
+node tests/browser/servidor.cjs  # site em localhost:8123
+npm run test:unit                # testes sem rede
+npm run test:nucleo              # núcleo Swift
+```
+
+Demais testes e o que quebra produção: [AGENTS.md](AGENTS.md).
 
 ## Documentação
 

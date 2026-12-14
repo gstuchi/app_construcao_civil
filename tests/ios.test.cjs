@@ -10,7 +10,7 @@ const regras = css => [...css.replace(/\/\*[\s\S]*?\*\//g, '').matchAll(/([^{}]+
   .map(m => ({ sel: m[1].trim(), decl: m[2] }));
 
 test('viewport não deixa o iOS dar zoom ao focar campo', ()=>{
-  const meta = ler('index.html').match(/<meta name="viewport" content="([^"]+)"/)[1];
+  const meta = ler('app.html').match(/<meta name="viewport" content="([^"]+)"/)[1];
   assert.match(meta, /maximum-scale=1\b/);
   assert.match(meta, /viewport-fit=cover/);
 });
@@ -34,7 +34,7 @@ test('capa da barra de status vale no app nativo e no PWA', ()=>{
 });
 
 test('barra de navegação iOS: voltar, título pequeno e título grande', ()=>{
-  const html = ler('index.html');
+  const html = ler('app.html');
   for(const id of ['navVoltar', 'navTitulo', 'tituloGrande']) assert.match(html, new RegExp(`id="${id}"`));
 });
 

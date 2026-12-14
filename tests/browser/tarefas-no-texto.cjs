@@ -38,7 +38,7 @@ const varrer=()=>{
     const page=await ctx.newPage();
     const achados=[];
     const juntar=async()=>achados.push(...await page.evaluate(varrer));
-    await page.goto('http://localhost:8123');
+    await page.goto('http://localhost:8123/app');
     await page.evaluate(obras=>{document.getElementById('auth')?.classList.add('hidden');document.body.classList.remove('locked');
       db=normaliza({obras,config:{taxaMensal:1,topicosCustom:[]}});dadosCarregados=true;renderAll();},OBRAS);
     // A obra com uma pendente e uma feita ("Marcar feita", "Desmarcar tarefa", "Apagar tarefa") e a sem nenhuma (o vazio).

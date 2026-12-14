@@ -15,7 +15,7 @@ const {chromium}=require('playwright');
       window.CLOUD={user:()=>({uid:'teste'}),onAuth:cb=>cb({uid:'teste'}),watchDados:()=>()=>{},saveDados:d=>{window.salvoObras=JSON.parse(JSON.stringify(d));return Promise.resolve();},estado:()=> 'ocioso'};
     });
     const page=await ctx.newPage();
-    await page.goto('http://localhost:8123');
+    await page.goto('http://localhost:8123/app');
     // 300 obras, 100 delas vendidas (as rules contam todas): "Nova obra" avisa e não abre a folha (a 301ª as rules
     // recusam, e toda gravação seguinte falharia)
     await page.evaluate(()=>{

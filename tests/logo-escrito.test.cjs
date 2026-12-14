@@ -7,7 +7,7 @@ const { readFileSync } = require('node:fs');
 const { join } = require('node:path');
 
 const raiz = join(__dirname, '..');
-const html = readFileSync(join(raiz, 'index.html'), 'utf8');
+const html = readFileSync(join(raiz, 'app.html'), 'utf8');
 const css = readFileSync(join(raiz, 'styles.css'), 'utf8');
 const titulo = html.match(/<div class="auth-title"[\s\S]*?<\/h1>/)?.[0] || '';
 const svg = titulo.match(/<svg class="logo-escrito"[\s\S]*?<\/svg>/)?.[0] || '';
@@ -22,10 +22,10 @@ test('o título do login é um SVG lido como "custta."', ()=>{
 test('ids do SVG são únicos, com prefixo, e toda referência existe', ()=>{
   const ids = [...svg.matchAll(/\sid="([^"]+)"/g)].map(m => m[1]);
   assert.ok(ids.length > 0);
-  assert.ok(ids.every(i => i.startsWith('le-')), 'prefixo le- (o index.html tem outros ids)');
+  assert.ok(ids.every(i => i.startsWith('le-')), 'prefixo le- (o app.html tem outros ids)');
   assert.equal(new Set(ids).size, ids.length, 'ids repetidos');
   const todos = [...html.matchAll(/\sid="([^"]+)"/g)].map(m => m[1]);
-  for(const i of ids) assert.equal(todos.filter(x => x === i).length, 1, `#${i} repetido no index.html`);
+  for(const i of ids) assert.equal(todos.filter(x => x === i).length, 1, `#${i} repetido no app.html`);
   for(const [, ref] of svg.matchAll(/url\(#([^)]+)\)/g)) assert.ok(ids.includes(ref), `url(#${ref}) sem destino`);
   for(const [, ref] of css.matchAll(/url\(#(le-[^)]+)\)/g)) assert.ok(ids.includes(ref), `styles.css: url(#${ref}) sem destino`);
 });

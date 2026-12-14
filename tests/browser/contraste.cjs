@@ -43,7 +43,7 @@ const minimoContraste = (fontSizePx, fontWeight) => {
       await page.addInitScript(FAKE);
       await page.addInitScript(t => localStorage.setItem('mo_tema', t), tema);
       await page.route('**/cloud.js', r => r.fulfill({ contentType:'text/javascript', body:'' }));
-      await page.goto('http://localhost:8123/index.html');
+      await page.goto('http://localhost:8123/app');
       await page.evaluate(() => { document.getElementById('auth').classList.add('hidden');
         document.body.classList.remove('locked'); db = normaliza({ obras: [] }); renderAll(); });
       /* a pílula agora tem fundo de vidro translúcido: compor sobre o --bg do body antes de medir */
@@ -79,7 +79,7 @@ const minimoContraste = (fontSizePx, fontWeight) => {
     await page.addInitScript(FAKE);
     await page.addInitScript(t => localStorage.setItem('mo_tema', t), tema);
     await page.route('**/cloud.js', r => r.fulfill({ contentType:'text/javascript', body:'' }));
-    await page.goto('http://localhost:8123/index.html');
+    await page.goto('http://localhost:8123/app');
     await page.evaluate(() => { document.getElementById('auth').classList.add('hidden');
       document.body.classList.remove('locked'); db = normaliza({ obras: [] }); renderAll();
       showView('ajustes'); renderAjustes(); });
@@ -150,7 +150,7 @@ const minimoContraste = (fontSizePx, fontWeight) => {
     await page.addInitScript(FAKE);
     await page.addInitScript(t => localStorage.setItem('mo_tema', t), tema);
     await page.route('**/cloud.js', r => r.fulfill({ contentType:'text/javascript', body:'' }));
-    await page.goto('http://localhost:8123/index.html');
+    await page.goto('http://localhost:8123/app');
     await page.evaluate(() => { document.getElementById('auth').classList.add('hidden');
       document.body.classList.remove('locked'); db = normaliza({ obras: [] }); renderAll(); });
     const item = await page.evaluate(() => {

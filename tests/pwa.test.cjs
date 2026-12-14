@@ -6,7 +6,7 @@ const { join } = require('path');
 const raiz = join(__dirname, '..');
 const sw = readFileSync(join(raiz, 'sw.js'), 'utf8');
 const app = readFileSync(join(raiz, 'app.js'), 'utf8');
-const html = readFileSync(join(raiz, 'index.html'), 'utf8');
+const html = readFileSync(join(raiz, 'app.html'), 'utf8');
 const manifest = JSON.parse(readFileSync(join(raiz, 'manifest.json'), 'utf8'));
 for(const arquivo of JSON.parse(readFileSync(join(raiz,'vendor/firebase/assets.json'),'utf8'))){
   assert.ok(sw.includes(`'${arquivo}'`), `módulo Firebase fora do precache: ${arquivo}`);
@@ -66,7 +66,7 @@ console.log('ok - precache contém ícones e ignora respostas HTTP com erro');
     '43868b63cca445a645bfcfdc6be964728ae0c554ab81cd02dbb36465c18886c3', '13d48292d3c4f34255b5c8ffc89c66042e96d74f03781cb5b32242bec0b4ce0d',
     '8974edf9df15b25a556ce8c973f4ee05210064d9eaf189d4c506a935eac0b91a']);
   const links = [...html.matchAll(/<link rel="apple-touch-startup-image" href="([^"]+)" media="\(device-width:(\d+)px\) and \(device-height:(\d+)px\) and \(-webkit-device-pixel-ratio:(\d)\)">/g)];
-  assert.equal(links.length, 5, 'cinco aberturas de PWA no index.html');
+  assert.equal(links.length, 5, 'cinco aberturas de PWA no app.html');
   for(const [, arquivo, largura, altura, escala] of links){
     const png = readFileSync(join(raiz, arquivo));
     assert.equal(png.readUInt32BE(16), largura * escala, `${arquivo}: largura`);

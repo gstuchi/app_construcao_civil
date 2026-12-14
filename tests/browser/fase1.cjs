@@ -42,7 +42,7 @@ async function rules(text){
     const page = await context.newPage();
     page.setDefaultTimeout(20000);
     page.on('pageerror', e=>console.log('[pageerror]', e.message));
-    await page.goto('http://localhost:8123');
+    await page.goto('http://localhost:8123/app');
     await page.waitForFunction(()=>window.CLOUD);
     await page.evaluate(()=>CLOUD.signup('phase1@example.com', 'Only-local-emulator-913!'));
     await page.waitForFunction(()=>CLOUD.user() && !document.body.classList.contains('locked'));

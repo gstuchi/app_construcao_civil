@@ -9,14 +9,14 @@ const {chromium}=require('playwright');
   await ctx.route('**/sentry-config.js',r=>r.fulfill({contentType:'text/javascript',body:"window.CUSTTA_SENTRY_CONFIG={dsn:'https://abc@o0.ingest.sentry.io/1',environment:'test',release:'custta@39'};"}));
   await ctx.route('https://o0.ingest.sentry.io/**',r=>{bodies.push(r.request().postData());return r.fulfill({status:200,body:'{}',headers:{'access-control-allow-origin':'*'}});});
   // Autoriza só coletor fictício no servidor de teste; produção usa origem do DSN real.
-  await ctx.route('http://localhost:8123/',async r=>{
+  await ctx.route('http://localhost:8123/app',async r=>{
    const response=await r.fetch();const headers=response.headers();
    headers['content-security-policy']=headers['content-security-policy'].replace("connect-src 'self'","connect-src 'self' https://o0.ingest.sentry.io");
    await r.fulfill({response,headers});
   });
   const page=await ctx.newPage();
   await page.addInitScript(()=>{window.__csp=[];addEventListener('securitypolicyviolation',e=>__csp.push(e.blockedURI));});
-  await page.goto('http://localhost:8123');await page.waitForFunction(()=>window.OBRA_DIAG && window.CUSTTA_MONITOR?.active());
+  await page.goto('http://localhost:8123/app');await page.waitForFunction(()=>window.OBRA_DIAG && window.CUSTTA_MONITOR?.active());
   await page.evaluate(()=>{
    const e=new TypeError('SECRET email@example.com obra R$900 token=private');
    e.stack='TypeError: SECRET\n    at privateName ('+location.origin+'/app.js?token=private:100:5)';
@@ -60,7 +60,7 @@ const {chromium}=require('playwright');
   await ctx.close();
   const clean=await browser.newContext({serviceWorkers:'block'});const p=await clean.newPage();
   await clean.route('**/sentry-config.js',r=>r.fulfill({contentType:'text/javascript',body:'window.CUSTTA_SENTRY_CONFIG={dsn:""};'}));
-  await p.goto('http://localhost:8123');await p.waitForFunction(()=>window.CUSTTA_MONITOR);
+  await p.goto('http://localhost:8123/app');await p.waitForFunction(()=>window.CUSTTA_MONITOR);
   assert.equal(await p.evaluate(()=>CUSTTA_MONITOR.active()),false,'sem DSN, envio desligado');
   await clean.close();
   console.log('ok - Sentry real: exceção, promise, diagnóstico, sanitização, deduplicação, CSP, offline e ausência de DSN');

@@ -77,7 +77,7 @@ Fluxo de dados, globais, segurança e camada nativa: **[docs/ARQUITETURA.md](doc
 
 | Caminho | Responsabilidade |
 | --- | --- |
-| `index.html` | markup da página — sem CSS e sem JavaScript inline (exigência da CSP) |
+| `app.html` | markup do app, servido em `/app` — sem CSS e sem JavaScript inline (exigência da CSP) |
 | `styles.css` | todo o CSS do app: temas e componentes |
 | `app.js` | estado e render da interface |
 | `calc.js` | cálculos puros de obra (correção monetária, parcelas) — sem DOM |
@@ -96,7 +96,7 @@ Fluxo de dados, globais, segurança e camada nativa: **[docs/ARQUITETURA.md](doc
 
 ## Por que a raiz tem tantos arquivos
 
-O app não tem bundler nem etapa de build: os arquivos da raiz são exatamente o que o navegador baixa. `index.html` carrega cada script na ordem declarada, `styles.css` traz todo o CSS e `sw.js` lista esses mesmos arquivos no precache. `package.json` serve a testes, SDK local (`vendor/`), Capacitor e ao cron de `api/`; nada dele vai ao navegador. Os dois apps de iPhone ficam fora da raiz: o nativo em `app-ios/` e o Capacitor em `ios/`, que embrulha o site a partir de `www/`, gerado por `npm run build:www` e não versionado.
+O app não tem bundler nem etapa de build: os arquivos da raiz são exatamente o que o navegador baixa. `app.html` carrega cada script na ordem declarada, `styles.css` traz todo o CSS e `sw.js` lista esses mesmos arquivos no precache. `package.json` serve a testes, SDK local (`vendor/`), Capacitor e ao cron de `api/`; nada dele vai ao navegador. Os dois apps de iPhone ficam fora da raiz: o nativo em `app-ios/` e o Capacitor em `ios/`, que embrulha o site a partir de `www/`, gerado por `npm run build:www` e não versionado.
 
 ## Documentação
 

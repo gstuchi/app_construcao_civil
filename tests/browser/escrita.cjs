@@ -5,7 +5,7 @@
 const assert = require('node:assert/strict');
 const { chromium } = require('playwright');
 
-const URL = 'http://localhost:8123';
+const URL = 'http://localhost:8123/app';
 
 async function abrir(browser, { nativo = false, abertura = false, reduzir = false } = {}){
   const ctx = await browser.newContext({ serviceWorkers:'block', viewport:{ width:393, height:852 }, deviceScaleFactor:2,

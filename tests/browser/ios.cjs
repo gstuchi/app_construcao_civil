@@ -31,7 +31,7 @@ async function abrir(browser, { nativo = false, viewport = { width:390, height:8
   if(nativo){
     // no aparelho a CSP vem da <meta> do www/ (já libera produção); o servidor de teste serve a CSP web,
     // que bloqueia o fetch de versao.json — sem isso o app registra uma violação de CSP inofensiva.
-    await ctx.route('http://localhost:8123/', async r => {
+    await ctx.route('http://localhost:8123/app', async r => {
       const resp = await r.fetch(); const h = resp.headers();
       h['content-security-policy'] = h['content-security-policy'].replace("connect-src 'self'", "connect-src 'self' https://app-construcao-civil.vercel.app");
       await r.fulfill({ response:resp, headers:h });
@@ -57,7 +57,7 @@ async function abrir(browser, { nativo = false, viewport = { width:390, height:8
     window.Capacitor = { isNativePlatform:()=>true, getPlatform:()=>'ios', Plugins:Object.fromEntries(nomes.map(n => [n, plugin(n)])) };
   }, [nativo, OBRAS]);
   const page = await ctx.newPage();
-  await page.goto('http://localhost:8123');
+  await page.goto('http://localhost:8123/app');
   await page.waitForFunction(() => typeof db !== 'undefined' && db.obras.length === 1);
   return { ctx, page };
 }

@@ -33,7 +33,7 @@ test('política lista nome e como a pessoa conheceu o Custta, com finalidade', (
 });
 
 test('Ajustes aponta para a política sem chamá-la de rascunho', ()=>{
-  const index = ler('index.html');
+  const index = ler('app.html');
   assert.match(index, /<a href="privacidade\.html"[^>]*>Política de privacidade<\/a>/);
 });
 

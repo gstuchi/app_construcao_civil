@@ -59,7 +59,7 @@ async function interceptaRevogacao(context, status=200){
    falso. O id_token em JSON é aceito pelo Auth emulator sem assinatura. */
 async function contextoNativo(novoContexto){
   const ctx=await novoContexto();
-  await ctx.route(BASE+'/',async r=>{
+  await ctx.route(BASE+'/app',async r=>{
     const resp=await r.fetch(); const h=resp.headers();
     h['content-security-policy']=h['content-security-policy'].replace("connect-src 'self'","connect-src 'self' https://app-construcao-civil.vercel.app");
     await r.fulfill({response:resp,headers:h});
@@ -117,7 +117,7 @@ async function sair(page){
   const abrirApp=async context=>{
     const page=await context.newPage(); page.setDefaultTimeout(15000);
     page.on('pageerror',err=>errosPagina.push(err.message));
-    await page.goto(BASE); await page.waitForFunction(()=>window.CLOUD);
+    await page.goto(BASE+'/app'); await page.waitForFunction(()=>window.CLOUD);
     await page.evaluate(()=>CLOUD.ready);
     return page;
   };

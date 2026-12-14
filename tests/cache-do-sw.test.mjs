@@ -17,7 +17,7 @@ const sw = (versao, assets) =>
 test('lê o CACHE e o ASSETS do sw.js do repositório', () => {
   const lido = lerSw(readFileSync(join(raiz, 'sw.js'), 'utf8'));
   assert.ok(Number.isInteger(lido?.versao) && lido.versao > 0, `CACHE sem número: ${lido?.versao}`);
-  for(const a of ['./', './index.html', './app.js', './styles.css']){
+  for(const a of ['./app', './app.js', './styles.css']){
     assert.ok(lido.assets.includes(a), `ASSETS sem ${a}`);
   }
 });

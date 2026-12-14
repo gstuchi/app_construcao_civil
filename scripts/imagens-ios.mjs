@@ -2,13 +2,13 @@
    - ícone: o icon-512.png em 1024×1024 e sem canal alfa, que a App Store exige
      (ITMS-90717). O icon-512.png sai do icon.svg sangrando até a borda, sem
      contorno semitransparente: amplia inteiro.
-   - abertura: o quadro final da abertura do site (#splash do index.html com o
+   - abertura: o quadro final da abertura do site (#splash do app.html com o
      styles.css: grade, brilho e marca, sem barra de progresso nem decoração
      animada), no quadrado de 2732px que o iOS recorta com aspectFill. Renderizado
      em 874×874 px CSS, a altura de um iPhone em pontos: 1px CSS ≈ 1pt na tela,
      o mesmo tamanho da abertura do site.
-   - abertura do PWA instalado (apple-touch-startup-image do index.html): o mesmo
-     quadro, no tamanho exato de cada aparelho que o index.html lista.
+   - abertura do PWA instalado (apple-touch-startup-image do app.html): o mesmo
+     quadro, no tamanho exato de cada aparelho que o app.html lista.
    `node scripts/imagens-ios.mjs` regrava tudo; mudou o ícone ou a marca da
    abertura do site, rode de novo. */
 import { chromium } from 'playwright';
@@ -43,11 +43,11 @@ async function rgbaDe(page, png, lado, borda = 0){
 }
 
 /* Quadro parado da abertura do site: animações desligadas e cada peça no estado
-   em que a animação termina. A marca vem do index.html, não de cópia. O print já
+   em que a animação termina. A marca vem do app.html, não de cópia. O print já
    sai no tamanho final (a abertura pode ter alfa; só o ícone não pode). */
 async function fotografarAbertura(browser, html, { largura, altura, escala }){
   const marca = html.match(/<div class="sp-logo">[\s\S]*?<\/div>\s*<\/div>/)?.[0];
-  if(!marca) throw new Error('não achei .sp-logo no index.html');
+  if(!marca) throw new Error('não achei .sp-logo no app.html');
   const page = await browser.newPage({ viewport: { width: largura, height: altura }, deviceScaleFactor: escala });
   // Origem file:// para o styles.css e a fonte locais carregarem.
   await page.goto(pathToFileURL(path.join(raiz, 'styles.css')).href);
@@ -107,7 +107,7 @@ try{
   const page = await browser.newPage();
   await writeFile(ICONE.destino, pngRGB(await rgbaDe(page, await readFile(ICONE.origem), ICONE.lado), ICONE.lado));
   console.log('ícone gravado em', path.relative(raiz, ICONE.destino));
-  const html = await readFile(path.join(raiz, 'index.html'), 'utf8');
+  const html = await readFile(path.join(raiz, 'app.html'), 'utf8');
   const abertura = await fotografarAbertura(browser, html, ABERTURA.tela);
   for(const destino of ABERTURA.destinos) await writeFile(destino, abertura);
   console.log('abertura gravada em', path.relative(raiz, path.dirname(ABERTURA.destinos[0])));

@@ -46,7 +46,7 @@ Para dirigir o app num browser de verdade, suba `node tests/browser/servidor.cjs
 
 ## Arquitetura
 
-Scripts clássicos com globais, carregados na ordem em que aparecem no `index.html` — `tema.js` e `nativo.js` no `<head>`, para agir antes do primeiro paint; o resto no fim do `<body>`. Não há `import` entre eles (exceto `cloud.js`, que é `type="module"`); a comunicação é por global.
+Scripts clássicos com globais, carregados na ordem em que aparecem no `app.html` — `tema.js` e `nativo.js` no `<head>`, para agir antes do primeiro paint; o resto no fim do `<body>`. Não há `import` entre eles (exceto `cloud.js`, que é `type="module"`); a comunicação é por global.
 
 | Arquivo | Global exposto | Papel |
 | --- | --- | --- |
@@ -63,7 +63,7 @@ Scripts clássicos com globais, carregados na ordem em que aparecem no `index.ht
 | [teclado.js](teclado.js) | `TECLADO` | teclado numérico próprio para digitar valor |
 | [icons.js](icons.js) | `ICON` | SVGs inline (`data-ico`) |
 | [styles.css](styles.css) | — | **todo o CSS do app** (temas e componentes); `privacidade.css` serve só `privacidade.html` |
-| [index.html](index.html) | — | markup; sem CSS e sem JavaScript inline (exigência da CSP) |
+| [app.html](app.html) | — | markup do app, servido em `/app` (rewrite no `vercel.json`); sem CSS e sem JavaScript inline (exigência da CSP) |
 
 ### Estado e sincronização
 

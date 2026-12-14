@@ -413,15 +413,15 @@ test('animação própria respeita Reduzir movimento', () => {
 });
 
 test('o logo escrito do app usa os caminhos do logo do site', () => {
-  const svg = ler('index.html').match(/<svg class="logo-escrito"[\s\S]*?<\/svg>/)[0];
+  const svg = ler('app.html').match(/<svg class="logo-escrito"[\s\S]*?<\/svg>/)[0];
   const swift = ler('app-ios/Custta/Identidade/LogoEscrito.swift');
   const caminhos = [...svg.matchAll(/\sd="([^"]+)"/g)].map(m => m[1]);
-  assert.ok(caminhos.length >= 16, 'caminhos do logo no index.html');
+  assert.ok(caminhos.length >= 16, 'caminhos do logo no app.html');
   for(const d of caminhos) assert.ok(swift.includes(`"${d}"`), `caminho do logo ausente no app: ${d.slice(0, 40)}…`);
 });
 
 test('logo escrito na ordem e nos tempos do site: letra, máscara, pena, traço, carimbo e varredura', () => {
-  const svg = ler('index.html').match(/<svg class="logo-escrito"[\s\S]*?<\/svg>/)[0], css = ler('styles.css');
+  const svg = ler('app.html').match(/<svg class="logo-escrito"[\s\S]*?<\/svg>/)[0], css = ler('styles.css');
   const swift = ler('app-ios/Custta/Identidade/LogoEscrito.swift');
   const n = (texto, re) => { const m = texto.match(re); assert.ok(m, `não achei ${re}`); return m.slice(1).join(',').split(',').map(Number); };
   // Cada letra, na ordem do desenho, é revelada pelas penas da sua máscara (le-m0…le-m5), numeradas le-p0…le-p8.

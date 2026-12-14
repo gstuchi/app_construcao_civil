@@ -56,7 +56,7 @@ compra parcelada no cartão gera N gastos irmãos com o mesmo `grupoId` e
 ## Os arquivos e o que cada um expõe
 
 Scripts clássicos com variáveis globais, carregados na ordem em que aparecem
-no `index.html` — `tema.js` e `nativo.js` no `<head>`, para agir antes do
+no `app.html` — `tema.js` e `nativo.js` no `<head>`, para agir antes do
 primeiro paint; o resto no fim do `<body>`. Não há `import` entre eles — a
 exceção é o `cloud.js`, que é `type="module"`. A comunicação é por global.
 

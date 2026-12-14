@@ -38,7 +38,7 @@ function jwt(){
   return `${b({alg:'none'})}.${b({sub:UID,user_id:UID,iat:agora,exp:agora+3600,email:'ana@example.com'})}.x`;
 }
 function servirSite(rota,url){
-  const rel=url.pathname==='/'?'/index.html':decodeURIComponent(url.pathname);
+  const rel=url.pathname==='/'?'/index.html':url.pathname==='/app'?'/app.html':decodeURIComponent(url.pathname);
   if(rel==='/sentry-config.js') return rota.fulfill({status:200,headers:{...CABECALHOS,'content-type':'text/javascript'},body:'window.CUSTTA_SENTRY_CONFIG={dsn:""};'});
   const arq=path.join(RAIZ,rel);
   if(!arq.startsWith(RAIZ+path.sep)||!fs.existsSync(arq)||fs.statSync(arq).isDirectory()) return rota.fulfill({status:404,body:'nao achei'});
@@ -248,14 +248,14 @@ const tokenDaAbertura=h=>/(?:^|\r\n)x-firebase-appcheck:([^\r\n]*)/i.exec(h)?.[1
     /* 2. Outros endereços publicados também ligam. */
     for(const host of ['app-construcao-civil.vercel.app','app-construcao-civil-git-proto-b4-gstuchi.vercel.app']){
       const {ctx,r}=await contexto(browser,[host]);
-      await abrir(ctx,r,`https://${host}/`);
+      await abrir(ctx,r,`https://${host}/app`);
       assert.ok(r.script.length>0,`${host} não pediu o script do reCAPTCHA`);
       semIncidentes(r);
       console.log(`ok - ${host} liga o App Check`);
       await ctx.close();
     }
     /* 3. Endereços não publicados não ligam, nem os parecidos com os publicados. */
-    for(const endereco of ['http://127.0.0.1:8123/','http://localhost:8123/','https://custta.com.br.exemplo.net/','https://falso-vercel.app.exemplo.net/']){
+    for(const endereco of ['http://127.0.0.1:8123/app','http://localhost:8123/app','https://custta.com.br.exemplo.net/app','https://falso-vercel.app.exemplo.net/app']){
       const url=new URL(endereco);
       const {ctx,r}=await contexto(browser,url.port?[]:[url.hostname]);
       const page=await abrir(ctx,r,endereco);

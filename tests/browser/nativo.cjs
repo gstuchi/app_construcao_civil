@@ -12,7 +12,7 @@ async function abrir(browser, { nativo, viewport = { width:390, height:844 }, an
   await ctx.route('**/cloud.js', r => r.fulfill({ contentType:'text/javascript', body:'' }));
   if(nativo){
     // no aparelho a CSP vem da <meta> do www/ (cspNativa já libera produção); o servidor de teste serve a CSP web
-    await ctx.route('http://localhost:8123/', async r => {
+    await ctx.route('http://localhost:8123/app', async r => {
       const resp = await r.fetch(); const h = resp.headers();
       h['content-security-policy'] = h['content-security-policy'].replace("connect-src 'self'", "connect-src 'self' https://app-construcao-civil.vercel.app");
       await r.fulfill({ response:resp, headers:h });
@@ -47,7 +47,7 @@ async function abrir(browser, { nativo, viewport = { width:390, height:844 }, an
   }, [nativo, OBRAS]);
   if(antes) await antes(ctx);
   const page = await ctx.newPage();
-  await page.goto('http://localhost:8123');
+  await page.goto('http://localhost:8123/app');
   await page.waitForFunction(() => typeof db !== 'undefined' && db.obras.length === 1);
   return { ctx, page };
 }

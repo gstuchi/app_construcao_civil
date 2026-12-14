@@ -18,11 +18,13 @@ const foraDoDeploy = new Set(git('ls-files', '-c', '-i', '--exclude-from=.vercel
 const semPrefixo = u => u.replace(/^\.?\//, '');
 const bloco = /const ASSETS = (\[[^\]]*\]);/.exec(ler('sw.js'));
 assert.ok(bloco, 'sw.js mudou o formato do ASSETS: ajuste este teste, o scripts/build-www.mjs e o scripts/cache-do-sw.mjs');
-const assets = JSON.parse(bloco[1].replace(/'/g, '"')).map(semPrefixo).filter(Boolean);
-const doHtml = f => [...ler(f).matchAll(/(?:src|href)="([^"#:]+)"/g)].map(m => semPrefixo(m[1].split(/[?#]/)[0])).filter(Boolean);
+/* "app" (precache './app', link "/app") é o app.html servido em /app pelo rewrite do vercel.json. */
+const reescrito = f => f === 'app' ? 'app.html' : f;
+const assets = JSON.parse(bloco[1].replace(/'/g, '"')).map(semPrefixo).filter(Boolean).map(reescrito);
+const doHtml = f => [...ler(f).matchAll(/(?:src|href)="([^"#:]+)"/g)].map(m => semPrefixo(m[1].split(/[?#]/)[0])).filter(Boolean).map(reescrito);
 const doCss = f => [...ler(f).matchAll(/url\(['"]?([^'")]+)['"]?\)/g)].map(m => m[1])
   .filter(u => !u.startsWith('data:')).map(u => semPrefixo(u.split(/[?#]/)[0])).filter(Boolean);
-const daPagina = new Set([...assets, ...doHtml('index.html'), ...doHtml('privacidade.html'),
+const daPagina = new Set([...assets, ...doHtml('app.html'), ...doHtml('privacidade.html'),
   ...doCss('styles.css'), ...doCss('privacidade.css')]);
 
 /* O que a função api/ carrega: fecho dos require relativos a partir de api/*.js. */

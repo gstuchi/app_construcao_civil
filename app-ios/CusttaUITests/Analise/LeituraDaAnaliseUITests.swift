@@ -4,7 +4,12 @@ import XCTest
    laudo no job laudo-etapa4, sem o laudo inteiro (spec, "Portões por superfície"). A máquina é a do LeituraNoVidroUITests
    (`LaudoDeLeitura`): cada cena em dois prints, um normal e um com o texto apagado, com o fundo parado no pior caso, e o
    portão de 4,5:1 no pior ponto de cada palavra. As marcas da faixa do "Vale a pena?" moram no LeituraDosGraficosUITests, no
-   job laudo-etapa4-b. */
+   job laudo-etapa4-b.
+   A leitura da evolução da obra (2c) mora na mesma classe, no LeituraDaEvolucao.swift. O tempo do job: 21,5 min no
+   1º push do 2c (#170, run 49227158865), sem ela. As 11 cenas dela levam 180 s na letra padrão e 66 s na maior letra, no
+   Mac (iOS 27, 14/12). Pela razão CI/Mac do laudo do gasto por mês (no 7º push do 2b, 340,7 e 74,6 s na CI, contra 125 e
+   40 s no Mac: 2,7 e 1,9), elas somam ~10 min na CI, e o job iria de 21,5 a ~32 min, dentro dos ~45 de cada job da
+   etapa 4 (spec, linha 288). */
 final class LeituraDaAnaliseUITests: XCTestCase, LaudoDeLeitura {
     /// Uma cena do "Vale a pena?", com os falsos da análise: a Casa Alphaville é a primeira obra elegível, com a venda
     /// estimada em R$ 1.450.000,00 (vale a pena).

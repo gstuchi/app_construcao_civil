@@ -229,7 +229,7 @@ const tokenDaAbertura=h=>/(?:^|\r\n)x-firebase-appcheck:([^\r\n]*)/i.exec(h)?.[1
     /* 1. Endereço publicado: pede o script, troca o token e o Firestore e o Auth levam o token. */
     {
       const {ctx,r}=await contexto(browser,['custta.com.br']);
-      const page=await abrir(ctx,r,'https://custta.com.br/');
+      const page=await abrir(ctx,r,'https://custta.com.br/app');
       await entrarESincronizar(page,r);
       assert.ok(r.script.length>0,'não pediu o script do reCAPTCHA');
       assert.match(r.script[0],/^https:\/\/www\.google\.com\/recaptcha\/enterprise\.js/);
@@ -271,7 +271,7 @@ const tokenDaAbertura=h=>/(?:^|\r\n)x-firebase-appcheck:([^\r\n]*)/i.exec(h)?.[1
     /* 4. Script do reCAPTCHA bloqueado: entrar e sincronizar seguem, sem token e sem erro novo. */
     {
       const {ctx,r}=await contexto(browser,['custta.com.br'],{reCaptcha:'aborta'});
-      const page=await abrir(ctx,r,'https://custta.com.br/');
+      const page=await abrir(ctx,r,'https://custta.com.br/app');
       await entrarESincronizar(page,r);
       assert.ok(r.script.length>0,'não tentou carregar o script');
       assert.deepEqual(r.troca,[],'não pode trocar token sem o reCAPTCHA');
@@ -284,7 +284,7 @@ const tokenDaAbertura=h=>/(?:^|\r\n)x-firebase-appcheck:([^\r\n]*)/i.exec(h)?.[1
        desiste sem esperar o prazo. */
     for(const vencido of [false,true]){
       const {ctx,r}=await contexto(browser,['custta.com.br']);
-      const page=await abrir(ctx,r,'https://custta.com.br/');
+      const page=await abrir(ctx,r,'https://custta.com.br/app');
       await entrarESincronizar(page,r);
       if(vencido) assert.ok(await vencerTokenGuardado(page)>0,'não achou o token guardado');
       await tirarARede(ctx);
@@ -303,7 +303,7 @@ const tokenDaAbertura=h=>/(?:^|\r\n)x-firebase-appcheck:([^\r\n]*)/i.exec(h)?.[1
       /* O load espera o script injetado; aqui ele só chega depois do clique. O prazo conta
          do primeiro pedido de token, que o App Check faz logo na abertura, não do clique. */
       const aberto=Date.now();
-      const page=await abrir(ctx,r,'https://custta.com.br/','domcontentloaded');
+      const page=await abrir(ctx,r,'https://custta.com.br/app','domcontentloaded');
       await preencherLogin(page);
       const inicio=Date.now();
       setTimeout(r.soltaScript,8000);
@@ -330,7 +330,7 @@ const tokenDaAbertura=h=>/(?:^|\r\n)x-firebase-appcheck:([^\r\n]*)/i.exec(h)?.[1
        do handshake, e a escrita nunca chegava. */
     {
       const {ctx,r}=await contexto(browser,['custta.com.br'],{perdeOPrimeiroGet:true});
-      const page=await abrir(ctx,r,'https://custta.com.br/');
+      const page=await abrir(ctx,r,'https://custta.com.br/app');
       await entrarESincronizar(page,r);
       assert.ok(r.desistiu.Listen>0&&r.desistiu.Write>0,`o cliente não desistiu do 1º GET longo (${JSON.stringify(r.desistiu)}): o cenário não prova o reenvio`);
       semIncidentes(r);

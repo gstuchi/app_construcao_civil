@@ -1106,14 +1106,18 @@ test('tela Orçamento: a rolagem fixa do laudo só em DEBUG, só com o argumento
 });
 
 test('Gráficos: o gancho do bloco no alto só em DEBUG, só com o argumento do teste e sem folha aberta', () => {
-  // As cenas do gasto por mês no laudo param pelo bloco (`-custta.blocoNoAlto`), e não por pt: no 2c, a evolução entra acima
-  // dele (conselho de 09/12). Como a rolagem fixa, o gancho só existe em Debug, só com o argumento do teste e nunca com uma
-  // folha na cena: no iOS 26, rolar a tela atrás da folha parou a thread principal de 14 a 21 s (run 40590390423).
+  // As cenas dos gráficos de mês no laudo param pelo bloco (`-custta.blocoNoAlto`), e não por pt: a evolução, que entrou acima
+  // do gasto por mês no 2c, não mexe nas cenas dele (conselho de 09/12). Como a rolagem fixa, o gancho só existe em Debug, só
+  // com o argumento do teste e nunca com uma folha na cena: no iOS 26, rolar a tela atrás da folha parou a thread principal de
+  // 14 a 21 s (run 40590390423).
   const tela = ler('app-ios/Custta/Analise/TelaDosGraficos.swift');
   assert.match(tela, /\n\s*#if DEBUG\n\s*\.blocoNoAltoDoLaudo\(altoDoBlocoNoLaudo\)\n\s*#endif\n/,
                'o gancho na rolagem dos Gráficos, só em DEBUG');
-  assert.match(tela, /\n\s*#if DEBUG\n\s*\.blocoDoLaudo\("gastoPorMes", alto: \$altoDoBlocoNoLaudo\)\n\s*#endif\n/,
-               'a medida do bloco, só em DEBUG');
+  for(const bloco of ['evolucao', 'gastoPorMes']){
+    assert.match(tela, new RegExp(`\\n\\s*#if DEBUG\\n\\s*\\.blocoDoLaudo\\("${bloco}", alto: \\$altoDoBlocoNoLaudo\\)\\n\\s*#endif\\n`),
+                 `a medida do bloco ${bloco}, só em DEBUG`);
+  }
+  assert.equal((tela.match(/\.blocoDoLaudo\(/g) || []).length, 2, 'só os dois blocos têm a medida');
   const gancho = ler('app-ios/Custta/Analise/GanchoDoBloco.swift');
   assert.match(gancho, /^#if DEBUG\n/, 'o arquivo do gancho começa em DEBUG');
   assert.match(gancho, /\n#endif\n$/, 'e termina no #endif');
@@ -1183,14 +1187,14 @@ test('gasto por mês: o dedo compara com a escolha lida na hora, sem depender do
 test('Gráficos de mês: o VoiceOver ouve um aviso só por dado novo, o da tela', () => {
   // Com dado novo, a tela dos Gráficos avisa o VoiceOver uma vez (plano do marco 2, PR 2b). Um aviso por gráfico cortaria o outro:
   // os gráficos de mês não avisam por conta própria.
-  // Os arquivos dos gráficos são os que usam as peças deles: a evolução, no 2c, entra sem mudar a guarda. A `Mensagem` também
-  // avisa, a cada texto novo (Componentes.swift).
+  // Os arquivos dos gráficos são os que usam as peças deles; a lista abaixo prende os que já existem, para um que deixe de
+  // usá-las não sair da guarda calado. A `Mensagem` também avisa, a cada texto novo (Componentes.swift).
   const pasta = 'app-ios/Custta/Analise';
   const tela = ler(`${pasta}/TelaDosGraficos.swift`);
   assert.equal((tela.match(/AccessibilityNotification\.|UIAccessibility\.post/g) || []).length, 1, 'a tela avisa num lugar só');
   const graficos = readdirSync(join(RAIZ, pasta)).filter(a => a.endsWith('.swift') && a !== 'TelaDosGraficos.swift')
     .filter(a => /\b(BaseDoGrafico|DescritorDoGrafico|ArrastoNosMeses|GestoNosMeses)\b/.test(ler(`${pasta}/${a}`)));
-  for(const arquivo of ['BaseDosGraficos', 'GastoPorMes', 'GestoNosMeses', 'DescritorDoGrafico']){
+  for(const arquivo of ['BaseDosGraficos', 'GastoPorMes', 'Evolucao', 'GestoNosMeses', 'DescritorDoGrafico']){
     assert.ok(graficos.includes(`${arquivo}.swift`), `${arquivo}.swift está entre os gráficos`);
   }
   for(const arquivo of graficos){

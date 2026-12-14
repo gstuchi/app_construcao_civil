@@ -3,8 +3,8 @@ import SwiftUI
 
 /* O gancho do laudo que para uma cena dos Gráficos pelo bloco, e não por pt (conselho de 09/12, 4ª decisão). Com o
    `-custta.blocoNoAlto <bloco>`, a tela rola até o bloco pedido e o segura com o alto dele a 140 pt do alto da tela, onde
-   começa a faixa medida das cenas roladas. Quando a evolução entrar acima do gasto por mês (2c), a cena do mês fica no
-   mesmo lugar. Se o conteúdo acaba antes (o gasto por mês é o último bloco, e na letra padrão é mais baixo que a tela), a
+   começa a faixa medida das cenas roladas. Com a evolução acima do gasto por mês (2c), a cena do mês fica no mesmo
+   lugar. Se o conteúdo acaba antes (o gasto por mês é o último bloco, e na letra padrão é mais baixo que a tela), a
    rolagem para no fim, com o bloco inteiro à vista.
    Como a rolagem fixa do teste (`RolagemFixaDoTeste`, Componentes.swift), ele segura a rolagem até alguém arrastar, e só
    existe com o argumento e sem folha na cena, como a `rolagemFixaSemFolha`: no iOS 26, rolar a tela atrás de uma folha

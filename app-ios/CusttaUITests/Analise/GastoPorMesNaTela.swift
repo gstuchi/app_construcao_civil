@@ -1,6 +1,6 @@
 import XCTest
 
-/* O gasto por mês na tela dos Gráficos (2b, tarefa 3; mockup, parte1.js:175-205 e :355): o bloco 12 pt abaixo do anel, com
+/* O gasto por mês na tela dos Gráficos (2b, tarefa 3; mockup, parte1.js:175-205 e :355): o bloco 12 pt abaixo da evolução, com
    o título, a leitura do mês aceso com centavos, o gráfico como um elemento só (os rótulos dos eixos fora da árvore), a
    legenda das parcelas a vencer e os números. A Casa Alphaville (v1) tem parcelas a vencer e 21 meses; a Casa Morumbi
    (a7), 30 meses de gastos; a Casa Alphaville vendida (a1), parcelas depois da venda. */
@@ -62,9 +62,10 @@ extension AnaliseUITests {
                       "o maior sem o ano: \(rotulos)")
         XCTAssertTrue(rotulos.contains { $0.range(of: "^Maior, \(Self.mesPorExtenso), R\\$\\s.+$", options: .regularExpression) != nil },
                       "a voz do maior: \(rotulos)")
-        // O bloco 12 pt abaixo do do anel: o recuo de baixo de um (16), a margem e o recuo de cima do outro (16).
-        XCTAssertEqual(cabecalho.frame.minY - app.elemento("aVencerDoAnel").frame.maxY, 44, accuracy: 1.5,
-                       "o bloco do gasto por mês 12 pt abaixo do do anel")
+        // O bloco 12 pt abaixo do da evolução, que termina na frase do a vencer: o recuo de baixo de um (16), a margem e o
+        // recuo de cima do outro (16).
+        XCTAssertEqual(cabecalho.frame.minY - app.elemento("foraDaEvolucao").frame.maxY, 44, accuracy: 1.5,
+                       "o bloco do gasto por mês 12 pt abaixo do da evolução")
     }
 
     /// O que a Casa Alphaville não mostra. A Casa Morumbi (a7) tem 30 meses de gastos, o último no mês passado: o aviso

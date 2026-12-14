@@ -5,17 +5,17 @@ import CusttaNucleo
    "Gráficos" solto em mono, a cápsula com o nome da obra e o bloco "Gastos por tópico", com quantos tópicos no cabeçalho, o
    anel, a leitura do pedaço escolhido (só na letra de acessibilidade), a lista e as parcelas a vencer. Sem gastos, o bloco
    traz o trilho vazio e a frase do site (`vazioGraficos`, parte1.js:338-342), que só se alcança apagando o último gasto pela
-   folha do tópico. Embaixo, o bloco "Gasto por mês" (2b, tarefa 3; GastoPorMes.swift). A evolução entra entre os dois no
-   2c, e o "Exportar PDF", no marco 3. Ainda sem porta: só a abertura de Debug chega aqui, até a barra empilhada da obra
-   abrir os Gráficos (2c). */
+   folha do tópico. Embaixo, a "Evolução da obra" (2c, tarefa 4; Evolucao.swift) e o "Gasto por mês" (2b, tarefa 3;
+   GastoPorMes.swift); o "Exportar PDF" entra no marco 3. Ainda sem porta: só a abertura de Debug chega aqui, até a barra
+   empilhada da obra abrir os Gráficos (2c). */
 
 /// A tela dos Gráficos de uma obra, empurrada sobre ela no caminho de Obras (pelo `DestinoDaAnalise`, que a tira do caminho
 /// quando a obra some).
 ///
 /// A entrada do anel (tarefa 4) começa quando a tela é empurrada, na 1ª vez que ela aparece, se a obra tem gastos; não roda
 /// ao voltar da folha, de outra aba (`EntradasDaAnalise`) nem com dado novo (spec :382). Por isso a tela guarda o instante,
-/// e não o anel. O pedaço escolhido pelo toque (tarefa 5) também mora aqui, como o mês escolhido (spec `:235`), e zera ao
-/// sair.
+/// e não o anel. O pedaço escolhido pelo toque (tarefa 5) também mora aqui, como o mês escolhido de cada gráfico de mês (spec
+/// `:235`), e zera ao sair.
 struct TelaDosGraficos: View {
     let obraId: String
     @Environment(ModeloApp.self) private var modelo
@@ -24,6 +24,8 @@ struct TelaDosGraficos: View {
     @State private var barra = BarraDaObra()
     @State private var entradaDoAnel: Date?
     @State private var pedacoEscolhido: Int?
+    /// O mês escolhido na evolução (AAAA-MM); nil, o último ponto.
+    @State private var mesDaEvolucao: String?
     /// O mês escolhido no gasto por mês (AAAA-MM); nil, o padrão.
     @State private var mesDoGastoPorMes: String?
     #if DEBUG
@@ -35,6 +37,7 @@ struct TelaDosGraficos: View {
         let estado = modelo.sincronizador.estado
         let obra = estado.obras.first { $0.id == obraId }
         let gastos = obra.map(gastoPorTopico) ?? [], topicos = mapaDeTopicos(estado.config.topicosProprios)
+        let hoje = dataLocalISO(.now, fuso: .current)
         ScrollView {
             VStack(alignment: .leading, spacing: 0) {
                 // O título solto 4 pt abaixo da barra, e a cápsula com o nome da obra 4 pt abaixo dele e 16 acima do bloco
@@ -55,8 +58,11 @@ struct TelaDosGraficos: View {
                                         escolhido: $pedacoEscolhido) {
                                 folhas.aberta = .topico(obraId: obraId, topicoId: $0)
                             }
-                            BlocoDoGastoPorMes(obra: obra, hoje: dataLocalISO(.now, fuso: .current),
-                                               escolhido: $mesDoGastoPorMes)
+                            BlocoDaEvolucao(obra: obra, taxa: estado.config.taxaMensal, hoje: hoje, escolhido: $mesDaEvolucao)
+                                #if DEBUG
+                                .blocoDoLaudo("evolucao", alto: $altoDoBlocoNoLaudo)
+                                #endif
+                            BlocoDoGastoPorMes(obra: obra, hoje: hoje, escolhido: $mesDoGastoPorMes)
                                 #if DEBUG
                                 .blocoDoLaudo("gastoPorMes", alto: $altoDoBlocoNoLaudo)
                                 #endif
@@ -83,8 +89,9 @@ struct TelaDosGraficos: View {
         #if DEBUG
         .rolagemFixaSemFolha()
         #endif
-        // As cenas do gasto por mês no laudo param pelo bloco, e não por pt (conselho de 09/12): a evolução, no 2c, entra
-        // acima dele. Num `#if` à parte, para a guarda da rolagem fixa seguir conferindo o dela.
+        // As cenas dos gráficos de mês no laudo param pelo bloco, e não por pt (conselho de 09/12): a evolução, que entrou
+        // acima do gasto por mês no 2c, não mexe nas cenas dele. Num `#if` à parte, para a guarda da rolagem fixa seguir
+        // conferindo o dela.
         #if DEBUG
         .blocoNoAltoDoLaudo(altoDoBlocoNoLaudo)
         #endif

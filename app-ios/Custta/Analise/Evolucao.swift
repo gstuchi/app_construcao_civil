@@ -283,11 +283,13 @@ struct BlocoDaEvolucao: View {
     /// A taxa mensal do banco (a da config), que corrige o gasto na linha tracejada.
     let taxa: Double
     let hoje: String
-    /// O mês escolhido (AAAA-MM), que mora na tela e zera ao sair, como o do gasto por mês; nil, o último ponto. A casca
-    /// só o passa ao conteúdo, sem ler. Depois de um mês novo, o 1º body da tela ainda refaz a casca uma vez, e o 2º,
-    /// nenhuma: o binding chega com o valor novo, e o SwiftUI o compara. Esses valores são os do Mac. Na CI do #170, que
-    /// compila com o Xcode do TestFlight (o 26.6), o 2º deu 1, e o (c) do SerieDaEvolucaoTests imprime os dois no log e
-    /// só reprova mais de uma série por body.
+    /// O mês escolhido (AAAA-MM), que mora na tela e zera ao sair, como o do gasto por mês; nil, o último ponto. A
+    /// casca só o passa ao conteúdo, sem ler. Depois de um mês novo, o 1º body da tela ainda refaz a casca uma vez, e o
+    /// 2º, nenhuma: o binding chega com o valor novo, e o SwiftUI o compara. Esses valores são os do Mac (Xcode 27). No
+    /// binário do TestFlight, que a CI do #170 compila com o Xcode 26.6 e roda no iOS 26.5 de build 23F77, cada body
+    /// novo da tela refaz a casca uma vez, e com ela a série: 1 e 1 no (c) do SerieDaEvolucaoTests (run 49373065021),
+    /// que só reprova mais de uma série por body. Qual entrada da casca ele dá por nova (o binding ou a obra), o teste
+    /// não separa.
     @Binding var escolhido: String?
     /// A conta da série (a da Environment; no app, a do núcleo).
     @Environment(\.serieDaEvolucao) private var serieDaObra

@@ -84,10 +84,13 @@ struct SerieDaEvolucaoTests {
         #expect(contagem.series == primeiras,
                 "a série se refez \(contagem.series - primeiras) vezes em 3 meses novos, sem dado novo")
 
-        // (c) Bodies novos da peça, com a obra igual, como estados novos da tela (um gasto de outra obra, um eco do sync).
-        // No Mac, o 1º, depois do mês novo, refaz a série uma vez (o binding chega ao bloco com o mês novo, e o SwiftUI
-        // compara o valor dele), e o 2º, nenhuma. Na CI do #170, o 2º deu 1: o refazer do 1º caindo na janela do 2º (uma
-        // corrida), ou o binário da CI refazendo a cada body. A (c) só mede e imprime; o teto vem no fim, com a (b).
+        // (c) Bodies novos da peça, com a obra igual, como estados novos da tela (um gasto de outra obra, um eco do
+        // sync). No Mac (Xcode 27; iOS 27 e 26.5 de build 23F73), o 1º, depois do mês novo, refaz a série uma vez (o
+        // binding chega ao bloco com o mês novo, e o SwiftUI compara o valor dele), e o 2º, nenhuma. Na CI do #170 (o
+        // Xcode 26.6, que compila o binário do TestFlight, e o iOS 26.5 de build 23F77), os dois refazem: 1 e 1, com 0
+        // na espera do fim (run 49373065021). Uma corrida, o refazer do 1º caindo na janela do 2º, daria 0 e 1. Qual
+        // entrada do bloco a CI dá por nova a cada body (o binding ou a obra), e se a diferença vem do SDK ou do
+        // runtime, o teste não separa. A (c) só mede e imprime; o teto vem no fim, com a (b).
         func toque() async throws -> Int {
             let corpos = contagem.corposDaPeca, antes = contagem.series
             dados.toque += 1

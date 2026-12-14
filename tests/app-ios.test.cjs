@@ -1386,3 +1386,20 @@ test('tela dos Gráficos: o título nos dois prints do laudo do Fosco, só em DE
                /cenaDosGraficos\("\\\(tema\), Fosco", combo \+ \["-custta\.vidro", "fosco", "-custta\.tituloNoLaudo", "YES"\]/,
                'as cenas do Fosco com o título nos dois prints');
 });
+
+test('porta dos Gráficos na obra: o bloco dos gastos por tópico abre os Gráficos, atende por "Gráficos", diz aonde leva e a seta para no AX2', () => {
+  // A porta (marco 2, T8). O Controle por Voz chama o bloco pelo texto do link ("Tocar Gráficos") e pelo título, e a dica do
+  // VoiceOver diz aonde ele leva, que o rótulo não diz. Os dois ficam no NavigationLink, como o nome da voz do Orçamento e do
+  // A pagar. Nenhum teste de tela vê o nome da voz, a dica nem a seta (fora da árvore de acessibilidade e do laudo).
+  const obra = ler('app-ios/Custta/Telas/ObraView.swift');
+  const porta = obra.slice(obra.indexOf('NavigationLink(value: RotaDeObras.analise(.graficos(obra.id)))'),
+                           obra.indexOf('CabecalhoDosLancamentos('));
+  assert.match(porta, /^NavigationLink\(value: RotaDeObras\.analise\(\.graficos\(obra\.id\)\)\) \{\n\s*BlocoDosGastosPorTopico\(/,
+    'o bloco é a porta dos Gráficos');
+  assert.match(porta, /\.accessibilityInputLabels\(\["Gráficos", "Gastos por tópico"\]\)/, 'o nome para a voz');
+  assert.match(porta, /\.accessibilityHint\("Abre os Gráficos"\)/, 'a dica do VoiceOver');
+  const t = ler('app-ios/Custta/Telas/BlocosDaObra.swift');
+  const link = t.slice(t.indexOf('private struct LinkDosGraficos'), t.indexOf('struct SetaDoBloco'));
+  assert.match(link, /Image\(systemName: "chevron\.right"\)\n\s*\.font\(\.footnote\.weight\(\.semibold\)\)\n\s*\.dynamicTypeSize\(\.\.\.DynamicTypeSize\.accessibility2\)\n\s*\.frame\(width: letra\.isAccessibilitySize \? 22 : 14\)\n\s*\.accessibilityHidden\(true\)\n\s*\.foraDoLaudo\(\)/,
+    'a seta do link: para no AX2, ocupa 14 pt (22 na letra de acessibilidade) e fica fora do VoiceOver e do laudo');
+});

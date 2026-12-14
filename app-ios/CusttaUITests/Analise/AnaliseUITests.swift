@@ -1,10 +1,11 @@
 import XCTest
 
-/* A costura das telas da análise (etapa 4, PR 1c). A obra não tem porta para elas: os Gráficos e o Relatório só abrem pela
-   abertura de Debug (`CUSTTA_ABRIR=graficos:<id>` e `relatorio:<id>`), empurrados sobre a obra quando os dados chegam, como
-   num toque na porta, numa tela provisória com o título na barra e o nome da obra. O voltar leva à obra e, dela, a Obras; o
-   + da cápsula lança gasto na obra da tela (confirmação 6). As obras dos estados da análise (`CUSTTA_DADOS=analise`) abrem
-   pelo mesmo gancho. As telas de verdade trocam a provisória no 2a e no 3a. */
+/* A costura das telas da análise (etapa 4, PR 1c). Aqui, os Gráficos e o Relatório abrem pela abertura de Debug
+   (`CUSTTA_ABRIR=graficos:<id>` e `relatorio:<id>`), empurrados sobre a obra quando os dados chegam, como num toque na
+   porta, numa tela provisória com o título na barra e o nome da obra. O voltar leva à obra e, dela, a Obras; o + da cápsula
+   lança gasto na obra da tela (confirmação 6). As obras dos estados da análise (`CUSTTA_DADOS=analise`) abrem pelo mesmo
+   gancho. As telas de verdade trocam a provisória no 2a e no 3a. A porta dos Gráficos, o bloco dos gastos por tópico da
+   obra, tem o teste dela no ObraUITests (testGastosPorTopicoAbreOsGraficos); a do Relatório chega no 3b. */
 @MainActor
 final class AnaliseUITests: XCTestCase {
     /// Abre a tela da análise pelo gancho e confere o título, a obra e o + da cápsula.

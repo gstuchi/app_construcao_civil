@@ -53,16 +53,19 @@ final class VitrineUITests: XCTestCase {
         XCTAssertGreaterThan(alturas[1] / alturas[0], 1.2, "\(alturas)")
     }
 
-    /// A barra de tópicos da Casa Alphaville (14 tópicos): a placa a 34 pt e a barra 8 pt para dentro, um elemento só que o
+    /// A barra de tópicos da Casa Alphaville (14 tópicos): a placa a 34 pt e a barra 8 pt para dentro, no bloco que o
     /// VoiceOver lê pedaço a pedaço; a legenda com os 4 maiores (3 na letra máxima), o nome a 34 + 12 + 10 pt e "e mais N
     /// tópicos" na mesma vertical.
     func testBarraDeTopicosComALegenda() {
         for (argumentos, mostrados) in [([String](), 4), (maiorLetra, 3)] {
             let app = abrirVitrine(argumentos)
-            let barra = app.elemento("barraDeTopicos")
+            let barra = app.elemento("barraDeTopicos"), bloco = app.elemento("gastosPorTopico")
             app.rolarAte(barra)
-            XCTAssertEqual(barra.label, "Gastos por tópico")
-            XCTAssertTrue((barra.value as? String ?? "").hasPrefix("Terreno, 38%; "), "\(barra.value ?? "")")
+            XCTAssertEqual(bloco.label, "Gastos por tópico")
+            XCTAssertTrue((bloco.value as? String ?? "").hasPrefix("Terreno, 38%; "), "\(bloco.value ?? "")")
+            // Na vitrine, o bloco mostra o "Gráficos ›", mas não é a porta: o NavigationLink fica na obra.
+            XCTAssertTrue(bloco.staticTexts["Gráficos"].exists, "o \"Gráficos ›\" no bloco da vitrine")
+            XCTAssertFalse(app.buttons["gastosPorTopico"].exists, "na vitrine, o bloco não é botão")
             XCTAssertEqual(barra.frame.minX, 34, accuracy: 0.5, "\(argumentos)")
             let mais = app.staticTexts["e mais \(14 - mostrados) tópicos"]
             app.rolarAte(mais)

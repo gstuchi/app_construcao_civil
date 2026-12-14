@@ -161,6 +161,33 @@ struct EvolucaoTests {
         #expect(perto(pilha.em(25, 13), nada) && perto(pilha.em(25, 26), a) && perto(pilha.em(60, 26), a), "o vão de 6 e o azul")
     }
 
+    /// Com `separar` (o cabeçalho dos gastos por tópico da obra, o space-between do .cab-bloco, parte1.css:170), a linha
+    /// ocupa a largura proposta, com o primeiro item na borda esquerda e o último na direita; sem caber, a mesma pilha de
+    /// sempre, à esquerda.
+    @Test func linhaSeparadaNasPontas() throws {
+        let (vermelho, azul) = (Color(red: 1, green: 0, blue: 0), Color(red: 0, green: 0, blue: 1))
+        let itens = LinhaOuPilha(espaco: 10, entreLinhas: 8, separar: true) {
+            vermelho.frame(width: 50, height: 10)
+            azul.frame(width: 70, height: 20)
+        }
+        let tela = UIHostingController(rootView: itens)
+        let medida = { (largura: CGFloat) in tela.sizeThatFits(in: CGSize(width: largura, height: 1000)) }
+        let junto = { (a: CGSize, b: CGSize) in abs(a.width - b.width) < 0.5 && abs(a.height - b.height) < 0.5 }
+        #expect(junto(medida(400), CGSize(width: 400, height: 20)), "a linha na largura toda: \(medida(400))")
+        #expect(junto(medida(130), CGSize(width: 130, height: 20)), "na justa: \(medida(130))")
+        #expect(junto(medida(129), CGSize(width: 70, height: 38)), "em pilha: \(medida(129))")
+        let (r, a, nada) = ([255, 0, 0, 255], [0, 0, 255, 255], [0, 0, 0, 0])
+        // Na linha: o vermelho de 0 a 50, no meio dos 20 de altura; a sobra no meio; o azul de 330 a 400.
+        let linha = try pixels(itens.frame(width: 400))
+        #expect(perto(linha.em(25, 10), r) && perto(linha.em(55, 10), nada), "o vermelho na borda esquerda")
+        #expect(perto(linha.em(325, 10), nada) && perto(linha.em(335, 10), a) && perto(linha.em(398, 10), a),
+                "o azul na borda direita")
+        // Na pilha: o vermelho de 0 a 10; o vão de 8; o azul de 18 a 38, os dois à esquerda.
+        let pilha = try pixels(itens.frame(width: 129, alignment: .leading))
+        #expect(perto(pilha.em(25, 5), r) && perto(pilha.em(25, 14), nada), "o vermelho em cima, à esquerda")
+        #expect(perto(pilha.em(25, 28), a) && perto(pilha.em(100, 28), nada), "o vão de 8 e o azul à esquerda")
+    }
+
     /// No claro, a área sai mais fraca, 22% do destaque no alto (o `--area-a` do mockup).
     @Test func areaMaisFracaNoClaro() throws {
         let p = try pixels(marcas(aceso: nil), esquema: .light)

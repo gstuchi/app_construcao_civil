@@ -3,11 +3,11 @@ import CusttaNucleo
 
 /* A costura das telas da análise (etapa 4) com o resto do app: elas moram nesta pasta e chegam ao app só por aqui (spec da
    etapa 4, "Telas"). Gráficos e Relatório são empurrados no caminho de Obras, sobre a obra, como a tela Orçamento
-   (`RotaDeObras.analise`), e o + da cápsula lança gasto nessa obra (confirmação 6). Ainda não há porta: até o PR que completa
-   cada destino (a barra empilhada da obra no 2b, a fileira de portas no 3b), só a abertura de Debug chega a elas
-   (`CUSTTA_ABRIR=graficos:<id>` e `relatorio:<id>`, no PrincipalView). Os Gráficos já são a tela de verdade
-   (`TelaDosGraficos`, 2a); o Relatório é uma tela provisória, que a de verdade troca no `DestinoDaAnalise` no 3a. O "Vale a
-   pena?" não passa por aqui: é uma aba, que chega no 4a com a cápsula de três abas. */
+   (`RotaDeObras.analise`), e o + da cápsula lança gasto nessa obra (confirmação 6). Os Gráficos abrem pelo bloco dos gastos
+   por tópico da obra (a porta, 2c); o Relatório ganha a porta com a fileira de portas do 3b, e até lá só a abertura de
+   Debug chega a ele (`CUSTTA_ABRIR=graficos:<id>` e `relatorio:<id>`, no PrincipalView, que abre as duas). Os Gráficos já
+   são a tela de verdade (`TelaDosGraficos`, 2a); o Relatório é uma tela provisória, que a de verdade troca no
+   `DestinoDaAnalise` no 3a. O "Vale a pena?" não passa por aqui: é uma aba, que chega no 4a com a cápsula de três abas. */
 
 /// Uma tela da análise de uma obra, empurrada no caminho de Obras.
 enum TelaDaAnalise: Hashable, Sendable {

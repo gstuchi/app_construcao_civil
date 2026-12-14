@@ -22,7 +22,7 @@ A etapa não grava nada novo: os caminhos de gravação são os das etapas 2 e 3
 - [ ] Abra a obra de sempre: o nome no título em letra mono (SF Mono), quebrando em duas linhas se for comprido; embaixo, a cápsula com a fase e "começou em … · N meses".
 - [ ] O Total gasto no bloco verde, com o número em mono e o R$ e os centavos menores na mesma linha; "N lançamentos" na etiqueta e "bruto, sem correção" embaixo. Os números são os do site.
 - [ ] Depois, um bloco por assunto, na ordem de antes: Orçamento (com a seta, abre a tela Orçamento), Corrigido pelo banco, A pagar · 30 dias (com a seta, abre a folha do A pagar) e Venda estimada. As ações da fase, os Afazeres, "Gastos por tópico" e os Lançamentos vêm depois; nada da etapa 3 sumiu.
-- [ ] "Gastos por tópico": a barra com um pedaço por tópico (os 6 maiores nas cores e "Outros" em cinza) e a legenda dos 4 maiores com o %, e "e mais N tópicos". Os % batem com a folha do detalhe de cada tópico. A barra não abre nada neste build (os Gráficos chegam no marco 2), e não há "Ver gráficos" nem "Relatório".
+- [ ] "Gastos por tópico": a barra com um pedaço por tópico (os 6 maiores nas cores e "Outros" em cinza) e a legenda dos 4 maiores com o %, e "e mais N tópicos". Os % batem com a folha do detalhe de cada tópico. O bloco tem "Gráficos ›" à direita do título (embaixo dele, na letra grande) e, tocado em qualquer ponto, abre os Gráficos da obra; o voltar traz a obra de volta. Ainda não há "Ver gráficos" nem "Relatório" (a fileira de portas chega no 3b).
 - [ ] Os lançamentos com o valor em mono à direita e o ícone pequeno do tópico na linha de baixo; um título comprido quebra, e o valor desce para baixo do título só quando não cabe ao lado. As folhas (A pagar e detalhe do tópico) continuam com a linha de antes.
 - [ ] Uma obra sem orçamento: o bloco do Orçamento some e "Definir orçamento" aparece nas ações.
 - [ ] Na "Obra de teste", sem gastos: o bloco verde mostra R$ 0,00 e "Toque no + para lançar o primeiro gasto."; somem "Gastos por tópico", a lupa e o mês. Lance um gasto pelo +, no tópico "Outros": a barra de tópicos aparece com ele, toda cinza, e a linha nova acende na lista.
@@ -40,10 +40,10 @@ A etapa não grava nada novo: os caminhos de gravação são os das etapas 2 e 3
 **Acessibilidade**
 
 - [ ] VoiceOver, na obra: cada bloco é um elemento só, lido inteiro ("Total gasto, 46 lançamentos, R$ 842.317,45, bruto, sem correção"); o número é lido como dinheiro, com os centavos. O título é um cabeçalho.
-- [ ] VoiceOver, nos gastos por tópico: o bloco é um elemento só, "Gastos por tópico", com os pedaços e o % de cada um ("Terreno, 38%; Estrutura, 11%; …"; "menos de 1%" no lugar do "<1%"); a legenda não é lida de novo.
+- [ ] VoiceOver, nos gastos por tópico: o bloco é um elemento só, "Gastos por tópico", com os pedaços e o % de cada um ("Terreno, 38%; Estrutura, 11%; …"; "menos de 1%" no lugar do "<1%"); a legenda não é lida de novo. É um botão, com a dica "Abre os Gráficos": dois toques abrem os Gráficos da obra.
 - [ ] VoiceOver, na vendida com lucro: "Lucro da venda, Vendida em …, +R$ …, +R$ … acima do banco". Diga se o "mais" e o "menos" são falados de um jeito que se entende.
 - [ ] VoiceOver, os blocos com seta: dois toques no Orçamento abrem a tela Orçamento e no A pagar abrem a folha dele; o rotor e o gesto de escape continuam como na etapa 3.
-- [ ] Controle por Voz ("Mostrar nomes"): "Tocar Orçamento", "Tocar A pagar", "Tocar Afazeres" e o nome de um lançamento funcionam; os gastos por tópico não aparecem como botão.
+- [ ] Controle por Voz ("Mostrar nomes"): "Tocar Orçamento", "Tocar A pagar", "Tocar Afazeres" e o nome de um lançamento funcionam; "Tocar Gráficos" e "Tocar Gastos por tópico" abrem os Gráficos da obra.
 - [ ] No escuro e no claro, nos vidros Transparente e Fosco (Ajustes → Aparência), os pedaços da barra se distinguem da placa atrás e entre si, e o texto da legenda se lê. Com Reduzir transparência, os blocos ficam sólidos e nada some.
 - [ ] Com Aumentar contraste, a obra inteira continua legível, e o bloco verde não muda de cor.
 
@@ -56,7 +56,8 @@ do marco 1 nas mesmas obras.
   "Lançamentos" e os meses, com os mesmos espaços. O botão "Marcar como pronta" com o ícone junto do texto, no meio.
 - [ ] Rolar com o dedo, devagar e rápido, de cima a baixo e de volta: a lista acompanha o dedo, sem soluço nem salto.
   Logo depois de abrir, os primeiros arrastos andam como os de depois.
-- [ ] Tocar no Orçamento e nos Afazeres abre como antes, sem um realce cinza no bloco inteiro; ao voltar, nada pisca.
+- [ ] Tocar no Orçamento e nos Afazeres abre como antes, e nos Gastos por tópico abre os Gráficos, sem um realce cinza no
+  bloco inteiro; ao voltar, nada pisca.
 - [ ] Lançar um gasto pelo +: a lista rola até a linha nova, que acende por 2 s. Editar um gasto do fim de um mês longo:
   ao salvar, a linha fica à vista e acende, sem a lista ir ao topo do mês e voltar.
 - [ ] Uma compra no cartão em 10x: a lista rola até o "A vencer", que abre, com a 1ª parcela à vista e acesa.
@@ -84,7 +85,8 @@ do marco 1 nas mesmas obras.
 - [ ] VoiceOver, depois de salvar um gasto, o foco vai para a linha nova; depois de apagar, para a linha vizinha, e ele
   diz "Gasto apagado". Apague a compra toda (uma parcela do A vencer): o foco vai para uma linha que existe na tela.
 - [ ] VoiceOver, o rotor de cabeçalhos passa por todos os meses, também os que estavam fora da tela.
-- [ ] Controle por Voz ("Mostrar nomes"): "Tocar Orçamento", "Tocar A pagar", "Tocar Afazeres" e o nome de um lançamento.
+- [ ] Controle por Voz ("Mostrar nomes"): "Tocar Orçamento", "Tocar A pagar", "Tocar Afazeres", "Tocar Gráficos" e o
+  nome de um lançamento.
 - [ ] Com Reduzir movimento, Aumentar contraste e Reduzir transparência ligados nos Ajustes do iPhone (não no app), a obra
   continua como no marco 1.
 
@@ -141,7 +143,8 @@ do marco 1 nas mesmas obras.
 
 **Os Gráficos: a tela e o anel** (PR 2a; mockup aprovado, parte 1)
 
-No 2a, a tela só abre pelo gancho dos testes. Confira estes itens quando ela abrir pela obra, no fecho do marco.
+No 2a, a tela só abria pelo gancho dos testes; desde o 2c, ela abre pelo bloco "Gastos por tópico" da obra. Confira estes
+itens abrindo a tela pela obra.
 
 - [ ] Abra os Gráficos da obra com mais tópicos: o título "Gráficos", a cápsula com o nome da obra e o bloco "Gastos por
   tópico", com a contagem. O anel gira do topo, um pedaço depois do outro, e fica pronto em menos de 2 s. Volte e abra
@@ -191,9 +194,8 @@ No 2a, a tela só abre pelo gancho dos testes. Confira estes itens quando ela ab
 
 **Os Gráficos: o gasto por mês** (PR 2b; mockup aprovado, parte 1)
 
-No 2b, a tela ainda só abre pelo gancho dos testes: a porta chega no 2c. Confira estes itens na sessão no iPhone, com o
-VoiceOver e o Controle por Voz, depois do merge do 2b e antes do 1º push do 2c; sem ela, quando a tela abrir pela obra,
-no fecho do marco.
+No 2b, a tela só abria pelo gancho dos testes; a porta chegou no 2c, no bloco "Gastos por tópico" da obra. Confira estes
+itens na sessão no iPhone, com o VoiceOver e o Controle por Voz, abrindo a tela pela obra.
 
 - [ ] Embaixo do anel, o bloco "Gasto por mês": uma barra por mês, do 1º gasto ao último, com o mês sem gasto num traço
   na base. Abre aceso, em verde, este mês (na obra vendida, o da venda; sem gasto deste mês em diante, o último mês com

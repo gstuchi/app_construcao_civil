@@ -264,7 +264,9 @@ final class AuditoriaUITests: XCTestCase, AuditoriaDeTela {
     /// têm 44 pt, antes de a obra (PR 1c) usá-los. O título pequeno da barra é o da obra (`tituloPequenoDaBarra`), que para
     /// perto de 20 pt. Sem a descrição suficiente: na vitrine, o número fica solto, sem o rótulo do bloco, e a auditoria acha
     /// "Label not human-readable" num elemento só de algarismos, com ou sem o mono; na obra, o rótulo e o número do bloco são
-    /// um elemento, como os indicadores da etapa 3.
+    /// um elemento, como os indicadores da etapa 3. A 1800 é a única cena da maior letra em que a auditoria lê o
+    /// "Gráficos ›" dos gastos por tópico, em pilha (na obra, ele fica dentro do botão, onde ela não lê): uma rolagem
+    /// nova tem de mantê-lo à vista.
     @MainActor func testVitrineDasPecasNoMaiorTamanho() throws {
         for rolagem in [0, 900, 1800, 2700, 3600] {
             let app = abrirApp(conta: "senha", dados: "vitrine", abrir: "pecas",

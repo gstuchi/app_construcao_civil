@@ -60,13 +60,10 @@ struct VitrineDasPecas: View {
                 }
                 .accessibilityElement(children: .contain)
                 .accessibilityIdentifier("vitrine-ambar")
-                BlocoDeVidro {
-                    Text("Gastos por tópico").font(.body.weight(.semibold)).foregroundStyle(paleta.cor(.texto)).padding(.bottom, 8)
-                    BarraDeTopicos(pedacos: pedacosDoAnel(gastoPorTopico(casa)),
-                                   topicos: mapaDeTopicos(estado.config.topicosProprios))
-                }
-                .accessibilityElement(children: .contain)
-                .accessibilityIdentifier("vitrine-topicos")
+                BlocoDosGastosPorTopico(pedacos: pedacosDoAnel(gastoPorTopico(casa)),
+                                        topicos: mapaDeTopicos(estado.config.topicosProprios))
+                    .accessibilityElement(children: .contain)
+                    .accessibilityIdentifier("vitrine-topicos")
                 // Os lançamentos na linha mono: os dois mais recentes, de qualquer mês (nos dias 3 e 4, o mês corrente
                 // só tem um), e um de R$ 1 bilhão, que não cabe ao lado do título (deixaria menos de 120 pt para ele) e
                 // desce para baixo dele.

@@ -6,8 +6,8 @@ import CusttaNucleo
    anel, a leitura do pedaço escolhido (só na letra de acessibilidade), a lista e as parcelas a vencer. Sem gastos, o bloco
    traz o trilho vazio e a frase do site (`vazioGraficos`, parte1.js:338-342), que só se alcança apagando o último gasto pela
    folha do tópico. Embaixo, a "Evolução da obra" (2c, tarefa 4; Evolucao.swift) e o "Gasto por mês" (2b, tarefa 3;
-   GastoPorMes.swift); o "Exportar PDF" entra no marco 3. Ainda sem porta: só a abertura de Debug chega aqui, até a barra
-   empilhada da obra abrir os Gráficos (2c). */
+   GastoPorMes.swift); o "Exportar PDF" entra no marco 3. A porta é o bloco dos gastos por tópico da obra (2c); a abertura
+   de Debug também chega aqui. */
 
 /// A tela dos Gráficos de uma obra, empurrada sobre ela no caminho de Obras (pelo `DestinoDaAnalise`, que a tira do caminho
 /// quando a obra some).

@@ -210,6 +210,9 @@ struct LegendaDaEvolucao: View {
 struct LinhaOuPilha: Layout {
     let espaco: CGFloat
     let entreLinhas: CGFloat
+    /// Na linha, a sobra da largura vai entre os itens, e o último fica na borda direita (o space-between do .cab-bloco,
+    /// parte1.css:170): a linha ocupa a largura proposta. A pilha não muda.
+    var separar = false
 
     /// Os tamanhos ideais dos itens, se eles cabem numa linha na largura proposta; senão, nil.
     private func linha(_ proposta: ProposedViewSize, _ itens: Subviews) -> [CGSize]? {
@@ -220,8 +223,9 @@ struct LinhaOuPilha: Layout {
 
     func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
         if let tamanhos = linha(proposal, subviews) {
-            return CGSize(width: tamanhos.map(\.width).reduce(0, +) + espaco * CGFloat(max(0, tamanhos.count - 1)),
-                          height: tamanhos.map(\.height).max() ?? 0)
+            let soma = tamanhos.map(\.width).reduce(0, +) + espaco * CGFloat(max(0, tamanhos.count - 1))
+            let proposta = proposal.width.flatMap { $0.isFinite ? $0 : nil } ?? soma
+            return CGSize(width: separar ? max(soma, proposta) : soma, height: tamanhos.map(\.height).max() ?? 0)
         }
         let tamanhos = subviews.map { $0.sizeThatFits(ProposedViewSize(width: proposal.width, height: nil)) }
         return CGSize(width: tamanhos.map(\.width).max() ?? 0,
@@ -230,12 +234,14 @@ struct LinhaOuPilha: Layout {
 
     func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
         if let tamanhos = linha(proposal, subviews) {
-            // Na linha, cada item no meio da altura dela, como na HStack.
+            // Na linha, cada item no meio da altura dela, como na HStack; com `separar`, a sobra entre eles.
             let alto = tamanhos.map(\.height).max() ?? 0
+            let soma = tamanhos.map(\.width).reduce(0, +) + espaco * CGFloat(max(0, tamanhos.count - 1))
+            let sobra = separar && tamanhos.count > 1 ? max(0, bounds.width - soma) / CGFloat(tamanhos.count - 1) : 0
             var x = bounds.minX
             for (item, tamanho) in zip(subviews, tamanhos) {
                 item.place(at: CGPoint(x: x, y: bounds.minY + (alto - tamanho.height) / 2), proposal: ProposedViewSize(tamanho))
-                x += tamanho.width + espaco
+                x += tamanho.width + espaco + sobra
             }
         } else {
             var y = bounds.minY

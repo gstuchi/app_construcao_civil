@@ -89,7 +89,8 @@ struct MesesDosGraficosTests {
         // De março a outubro (8 meses, com abril, junho, agosto e setembro zerados); outubro conta inteiro, novembro não.
         let r = resumoDosMeses(casa, hoje: "2026-10-12")
         #expect(r == ResumoDosMeses(media: 200_000, maior: PontoMensal(mes: "2026-05", total: 600_000), meses: 8))  // maio empata com julho: o primeiro
-        #expect(r.numeros == [NumeroDoResumo(rotulo: "Média por mês", valor: "R$ 200 mil"), NumeroDoResumo(rotulo: "Maior · mai", valor: "R$ 600 mil"),
+        #expect(r.numeros == [NumeroDoResumo(rotulo: "Média por mês", valor: "R$ 200 mil"),
+                              NumeroDoResumo(rotulo: "Maior · mai", valor: "R$ 600 mil", falado: "Maior, maio de 2026, R$ 600 mil"),
                               NumeroDoResumo(rotulo: "Meses", valor: "8")])
         // Na vendida, até o mês da venda.
         #expect(resumoDosMeses(obra(casa.gastos.map { ($0.data, $0.valor) }, venda: "2026-06-20"), hoje: "2026-10-12")
@@ -99,6 +100,54 @@ struct MesesDosGraficosTests {
         #expect(futuro == ResumoDosMeses(media: 0, maior: nil, meses: 0))
         #expect(futuro.numeros.map(\.valor) == ["R$\u{00A0}0,00", "—", "0"])
         #expect(futuro.numeros[1].rotulo == "Maior")
+    }
+
+    /// R$ 10.000,00 no dia 10 de cada mês, de `de` a `ate` (AAAA-MM), e R$ 100.000,00 no mês `maior`.
+    func todoMes(de: String, ate: String, maior: String) -> Obra {
+        var gastos: [(data: String, valor: Double)] = []
+        var (ano, mes) = anoMes(de)
+        while !menorJS(ate, chaveMes(ano, mes)) {
+            gastos.append((chaveMes(ano, mes) + "-10", chaveMes(ano, mes) == maior ? 100_000 : 10_000))
+            mes += 1
+            if mes > 12 { mes = 1; ano += 1 }
+        }
+        return obra(gastos)
+    }
+
+    @Test func maiorComAnoForaDaJanela() {
+        func rotulo(_ o: Obra, hoje: String = "2026-10-12") -> String { resumoDosMeses(o, hoje: hoje).numeros[1].rotulo }
+        // Sem corte (24 meses), o maior no 1º mês: sem ano.
+        #expect(rotulo(todoMes(de: "2024-11", ate: "2026-10", maior: "2024-11")) == "Maior · nov")
+        // Com 30 meses, a janela do gasto por mês (os últimos 24) vai de novembro de 2024 a outubro de 2026.
+        #expect(rotulo(todoMes(de: "2024-05", ate: "2026-10", maior: "2025-08")) == "Maior · ago")
+        #expect(rotulo(todoMes(de: "2024-05", ate: "2026-10", maior: "2024-11")) == "Maior · nov")
+        #expect(rotulo(todoMes(de: "2024-05", ate: "2026-10", maior: "2024-06")) == "Maior · jun/24")
+        // As parcelas a vencer empurram a janela: de dezembro de 2024 a março de 2027 são 28 meses, e ela começa em abril de
+        // 2025. O maior de fevereiro de 2025 fica fora dela, mas dentro da conta, que vai até este mês (23 meses).
+        let empurrada = todoMes(de: "2024-12", ate: "2027-03", maior: "2025-02")
+        #expect(resumoDosMeses(empurrada, hoje: "2026-10-12").meses == 23)
+        #expect(rotulo(empurrada) == "Maior · fev/25")
+        // Na virada do ano: com a janela de janeiro de 2025 a dezembro de 2026, dezembro de 2024 fica fora, e janeiro, dentro.
+        #expect(rotulo(todoMes(de: "2024-07", ate: "2026-12", maior: "2024-12"), hoje: "2026-12-15") == "Maior · dez/24")
+        #expect(rotulo(todoMes(de: "2024-07", ate: "2026-12", maior: "2025-01"), hoje: "2026-12-15") == "Maior · jan")
+        // A janela é a do gráfico, e não a da conta: na obra parada há tempo, o gasto por mês tem 24 meses, sem corte, e a
+        // conta vai até este mês (46 meses). O maior, no 1º mês do gráfico, fica sem ano.
+        #expect(resumoDosMeses(todoMes(de: "2023-01", ate: "2024-12", maior: "2023-01"), hoje: "2026-10-12").meses == 46)
+        #expect(rotulo(todoMes(de: "2023-01", ate: "2024-12", maior: "2023-01")) == "Maior · jan")
+    }
+
+    @Test func vozDosNumerosComOMesPorExtenso() {
+        // O VoiceOver lê cada número num elemento só, com o valor junto. No maior, o mês vai por extenso e com o ano, com ou
+        // sem o ano na tela: o "jun/24" seria lido com a barra.
+        let fora = resumoDosMeses(todoMes(de: "2024-05", ate: "2026-10", maior: "2024-06"), hoje: "2026-10-12").numeros
+        #expect(fora[1].falado == "Maior, junho de 2024, " + fora[1].valor)
+        let dentro = resumoDosMeses(todoMes(de: "2024-05", ate: "2026-10", maior: "2025-08"), hoje: "2026-10-12").numeros
+        #expect(dentro[1].falado == "Maior, agosto de 2025, " + dentro[1].valor)
+        #expect(dentro[0].falado == "Média por mês, " + dentro[0].valor)
+        #expect(dentro[2].falado == "Meses, 30")
+        // Sem mês até o de referência, o maior não tem mês: "Maior" e o traço.
+        let futuro = resumoDosMeses(obra([("2026-11-05", 900_000)]), hoje: "2026-10-12").numeros
+        #expect(futuro[1].falado == "Maior, —")
     }
 
     @Test func avisoSoComASerieCortada() {

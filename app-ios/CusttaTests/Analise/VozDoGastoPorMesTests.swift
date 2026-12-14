@@ -112,6 +112,15 @@ struct VozDoGastoPorMesTests {
         let marcas: [String?] = [nil, nil, "a vencer", "a vencer"]
         #expect(d.series.first?.dataPoints.map(\.label) == marcas)
 
+        // Cada número embaixo das barras fala o rótulo e o valor num elemento só, e o maior diz o mês por extenso e com o
+        // ano, que a tela abrevia ("Maior · fev").
+        let numeros = resumoDosMeses(obra, hoje: "2026-02-20").numeros
+        #expect(numeros[1].falado.hasPrefix("Maior, fevereiro de 2026, R$ "))
+        let rotulos = nos(tela.view).compactMap(\.accessibilityLabel)
+        for numero in numeros {
+            #expect(rotulos.contains(numero.falado), "\(numero.falado): \(rotulos.filter { $0.hasPrefix(numero.falado.prefix(5)) })")
+        }
+
         // Para cima, o mês seguinte, até o último; para baixo, o anterior, até o primeiro.
         var mes = 1
         for (sobe, esperado) in [(true, 2), (true, 3), (true, 3), (false, 2), (false, 1), (false, 0), (false, 0)] {

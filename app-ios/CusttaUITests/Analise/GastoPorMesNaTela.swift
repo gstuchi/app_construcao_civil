@@ -57,6 +57,11 @@ extension AnaliseUITests {
         let rotulos = numeros.descendants(matching: .any).allElementsBoundByIndex.map(\.label).filter { !$0.isEmpty }
         XCTAssertTrue(rotulos.contains { $0.hasPrefix("Média por mês") } && rotulos.contains { $0.hasPrefix("Maior · ") }
                       && rotulos.contains { $0.hasPrefix("Meses") }, "os números: \(rotulos)")
+        // O maior, dentro da janela do gráfico, sem o ano na tela; a voz diz o mês por extenso e com o ano, e o valor junto.
+        XCTAssertTrue(rotulos.contains { $0.range(of: "^Maior · [a-z]{3}$", options: .regularExpression) != nil },
+                      "o maior sem o ano: \(rotulos)")
+        XCTAssertTrue(rotulos.contains { $0.range(of: "^Maior, \(Self.mesPorExtenso), R\\$\\s.+$", options: .regularExpression) != nil },
+                      "a voz do maior: \(rotulos)")
         // O bloco 12 pt abaixo do do anel: o recuo de baixo de um (16), a margem e o recuo de cima do outro (16).
         XCTAssertEqual(cabecalho.frame.minY - app.elemento("aVencerDoAnel").frame.maxY, 44, accuracy: 1.5,
                        "o bloco do gasto por mês 12 pt abaixo do do anel")
@@ -64,8 +69,9 @@ extension AnaliseUITests {
 
     /// O que a Casa Alphaville não mostra. A Casa Morumbi (a7) tem 30 meses de gastos, o último no mês passado: o aviso
     /// dos 24 meses entre o gráfico e os números, sem legenda (nenhum mês a vencer), o mês aceso é o último com gasto
-    /// (R$ 16.400,00, sem o "este mês") e os meses contam do 1º gasto a este mês, 31. A Casa Alphaville vendida (a1): o mês
-    /// da venda aceso, e a legenda com "Depois da venda" (parte1.js:199).
+    /// (R$ 16.400,00, sem o "este mês") e os meses contam do 1º gasto a este mês, 31. O maior é o terreno, de 30 meses
+    /// atrás, fora da janela do gráfico: o mês leva o ano ("Maior · jun/24"). A Casa Alphaville vendida (a1): o mês da
+    /// venda aceso, e a legenda com "Depois da venda" (parte1.js:199).
     @MainActor func testGastoPorMesCortadoEVendido() {
         continueAfterFailure = false
         let mes = Self.mesPorExtenso
@@ -93,6 +99,11 @@ extension AnaliseUITests {
             if let meses = cena.meses {
                 let rotulos = numeros.descendants(matching: .any).allElementsBoundByIndex.map(\.label)
                 XCTAssertTrue(rotulos.contains { $0.hasPrefix("Meses") && $0.hasSuffix(meses) }, "\(cena.obra): os meses: \(rotulos)")
+                // O terreno, fora da janela: o ano na tela, e a voz com o mês por extenso e o valor.
+                XCTAssertTrue(rotulos.contains { $0.range(of: "^Maior · [a-z]{3}/[0-9]{2}$", options: .regularExpression) != nil },
+                              "\(cena.obra): o maior com o ano: \(rotulos)")
+                XCTAssertTrue(rotulos.contains { $0.range(of: "^Maior, \(mes), R\\$\\s250 mil$", options: .regularExpression) != nil },
+                              "\(cena.obra): a voz do maior: \(rotulos)")
             }
         }
     }

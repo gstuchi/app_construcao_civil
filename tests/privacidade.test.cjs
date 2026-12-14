@@ -20,7 +20,7 @@ test('política cita token de dispositivo do FCM e lista de SDKs bate com packag
 test('política publicada identifica o controlador e não é mais rascunho', ()=>{
   const politica = ler('privacidade.html');
   assert.doesNotMatch(politica, /Rascunho|será confirmado/);
-  assert.match(politica, /<strong>Versão vigente:<\/strong> 10 de novembro de 2026\./);
+  assert.match(politica, /<strong>Versão vigente:<\/strong> 14 de dezembro de 2026\./);
   assert.match(politica, /Controlador dos dados pessoais: <strong>Giovani Stuchi<\/strong>/);
   assert.match(politica, /Resolução CD\/ANPD nº 2\/2022/);
 });
@@ -42,4 +42,11 @@ test('política explica o login com Apple, o e-mail de retransmissão e a revoga
   assert.match(politica, /conta Apple/);
   assert.match(politica, /privaterelay\.appleid\.com/);
   assert.match(politica, /desfaça a ligação com o Custta/);
+});
+
+test('política cobre a lista de espera do site, com dados, finalidade e saída', ()=>{
+  const politica = ler('privacidade.html');
+  assert.match(politica, /lista de espera do site custta\.com\.br, quem não tem conta informa nome, e-mail e se quer testar/);
+  assert.match(politica, /avisar quem entrou na lista de espera sobre o lançamento/);
+  assert.match(politica, /mantida até o lançamento ou até a pessoa pedir para sair/);
 });

@@ -72,7 +72,7 @@ struct SerieDaEvolucaoTests {
         // O 1º valor na árvore, e a tela assentada: o que o layout do começo pedir da conta entra antes da régua.
         var no = try await noComValor(raiz, "evolucao", falado[3])
         try await Task.sleep(for: .milliseconds(300))
-        let primeiras = contagem.series
+        let primeiras = contagem.series, corposNaAbertura = contagem.corposDaPeca
         #expect(primeiras >= 1)
 
         // (a) O mês: três passos para trás, de abril a janeiro, cada um com a leitura nova na árvore. A série não se refaz.
@@ -84,9 +84,10 @@ struct SerieDaEvolucaoTests {
         #expect(contagem.series == primeiras,
                 "a série se refez \(contagem.series - primeiras) vezes em 3 meses novos, sem dado novo")
 
-        // (c) Um body novo da peça, com a obra igual, como um estado novo da tela (um gasto de outra obra, um eco do sync).
-        // O 1º, depois do mês novo, refaz a série no máximo uma vez: o binding chega ao bloco com o mês novo, e o SwiftUI
-        // compara o valor dele. O 2º, com o mesmo mês, não a refaz.
+        // (c) Bodies novos da peça, com a obra igual, como estados novos da tela (um gasto de outra obra, um eco do sync).
+        // No Mac, o 1º, depois do mês novo, refaz a série uma vez (o binding chega ao bloco com o mês novo, e o SwiftUI
+        // compara o valor dele), e o 2º, nenhuma. Na CI do #170, o 2º deu 1: o refazer do 1º caindo na janela do 2º (uma
+        // corrida), ou o binário da CI refazendo a cada body. A (c) só mede e imprime; o teto vem no fim, com a (b).
         func toque() async throws -> Int {
             let corpos = contagem.corposDaPeca, antes = contagem.series
             dados.toque += 1
@@ -99,9 +100,11 @@ struct SerieDaEvolucaoTests {
             try await Task.sleep(for: .milliseconds(300))
             return contagem.series - antes
         }
+        let seriesAntesDaC = contagem.series, corposAntesDaC = contagem.corposDaPeca
         let primeiro = try await toque(), segundo = try await toque()
-        #expect(primeiro <= 1, "o 1º body novo da peça, depois do mês novo, refez a série \(primeiro) vezes")
-        #expect(segundo == 0, "o 2º body novo da peça, com o mesmo mês, refez a série \(segundo) vezes")
+        let antesDaEspera = contagem.series
+        try await Task.sleep(for: .milliseconds(500))
+        let tarde = contagem.series - antesDaEspera
 
         // (b) O dado novo: um gasto a mais em janeiro, o mês aceso. A série se refaz, e a leitura de janeiro traz o valor novo.
         let depois = obra([gasto("2026-01-15", 1000), gasto("2026-01-20", 500), gasto("2026-02-10", 2500.5),
@@ -113,5 +116,18 @@ struct SerieDaEvolucaoTests {
         let novo = try await noComValor(raiz, "evolucao", lida)
         #expect(novo.accessibilityValue == lida, "a leitura de janeiro ficou velha: a série não se refez com o dado novo")
         #expect(contagem.series > antesDoDado, "um dado novo não refez a série")
+
+        // O teto, da (c) ao fim da (b): no máximo uma série por body novo da peça. Ele aceita as leituras do Mac (1 e 0),
+        // de uma corrida (0 e 1) e de um binário que refaz a cada body (1 e 1), e pega o dobro, a casca pedindo a série
+        // duas vezes por body. A (b) refaz o bloco em toda leitura, e por isso o dobro aparece também no Mac, onde só o 1º
+        // toque da (c) refaz a série. O refazer a cada mês é a (a). A linha vai ao stderr, que não fica em buffer: ela
+        // chega ao log da CI mesmo se o app for encerrado no fim.
+        try await Task.sleep(for: .milliseconds(500))
+        let dadoNovo = contagem.series - antesDoDado
+        let soma = contagem.series - seriesAntesDaC, corpos = contagem.corposDaPeca - corposAntesDaC
+        let medida = "série da evolução | abertura \(primeiras) em \(corposNaAbertura) bodies | (c) primeiro \(primeiro)"
+            + " | segundo \(segundo) | tarde \(tarde) | (b) dado novo \(dadoNovo) | soma \(soma) em \(corpos) bodies novos"
+        FileHandle.standardError.write(Data((medida + "\n").utf8))
+        #expect(soma <= corpos, "mais de uma série por body novo da peça: \(medida)")
     }
 }

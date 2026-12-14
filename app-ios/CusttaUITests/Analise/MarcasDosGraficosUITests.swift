@@ -7,5 +7,9 @@ import XCTest
    a leitura vai a um dos laudos, pela projeção. As marcas chegam aqui como `extension` desta classe, nos arquivos
    delas da pasta, sem mudar: as do anel (MarcasDoAnel.swift), que saíram do LeituraDosGraficosUITests, e as do gasto
    por mês (MarcasDoGastoPorMes.swift), que saíram do LeituraDaAnaliseUITests. A máquina é a do LeituraNoVidroUITests
-   (`LaudoDeLeitura`). */
+   (`LaudoDeLeitura`).
+   As marcas da linha da evolução (2c) moram no MarcasDaEvolucao.swift. O tempo do job: 13,8 min no 1º push do 2c
+   (#170, run 49227158865), sem elas. As 8 cenas levam 159 s no Mac (iOS 27, 14/12). Pela razão CI/Mac da leitura do
+   gasto por mês no 2b (2,7, a maior das duas), elas somam ~7 min na CI, e o job iria de 13,8 a ~21 min, dentro dos
+   ~45 de cada job da etapa 4 (spec, linha 288). */
 final class MarcasDosGraficosUITests: XCTestCase, LaudoDeLeitura {}

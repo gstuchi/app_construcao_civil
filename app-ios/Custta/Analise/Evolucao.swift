@@ -105,10 +105,15 @@ struct MarcasDaEvolucao: View {
             let linhaDoGasto = pontosDaLinha(gasto, largura: w, altura: h, topo: topo)
             let linhaDoBanco = pontosDaLinha(banco, largura: w, altura: h, topo: topo)
             let destaque = paleta.cor(.destaque), corDoBanco = paleta.cor(.secundarioTransparente)
+            // No laudo das marcas (só Debug), saem só as duas linhas e os pontos do mês aceso: a área, a cruz e o halo ficam
+            // nos dois prints, como o fundo delas (MarcasDaEvolucao.swift; spec da etapa 4, `:397`).
+            let marca = apagadas ? 0.0 : 1.0
             ZStack(alignment: .topLeading) {
                 area(linhaDoGasto, altura: h, cor: destaque)
                 curvaSuave(linhaDoBanco).stroke(corDoBanco, style: StrokeStyle(lineWidth: 2.2, lineCap: .round, dash: [5, 6]))
+                    .opacity(marca)
                 curvaSuave(linhaDoGasto).stroke(destaque, style: StrokeStyle(lineWidth: 3, lineCap: .round, lineJoin: .round))
+                    .opacity(marca)
                 if let i = aceso, gasto.indices.contains(i), banco.indices.contains(i) {
                     let x = xDoPonto(i, pontos: gasto.count, largura: w)
                     let yGasto = yDoValor(gasto[i], altura: h, topo: topo)
@@ -122,12 +127,11 @@ struct MarcasDaEvolucao: View {
                     // O halo e o ponto do gasto, com o aro de 2 pt no fundo, e o ponto do banco, vazado (parte1.js:163-164).
                     Circle().fill(destaque.opacity(0.22)).frame(width: 18, height: 18).position(x: x, y: yGasto)
                     Circle().fill(destaque).overlay { Circle().stroke(paleta.cor(.fundo), lineWidth: 2) }
-                        .frame(width: 10, height: 10).position(x: x, y: yGasto)
+                        .frame(width: 10, height: 10).position(x: x, y: yGasto).opacity(marca)
                     Circle().fill(paleta.cor(.fundo)).overlay { Circle().stroke(corDoBanco, lineWidth: 2) }
-                        .frame(width: 9, height: 9).position(x: x, y: yBanco)
+                        .frame(width: 9, height: 9).position(x: x, y: yBanco).opacity(marca)
                 }
             }
-            .opacity(apagadas ? 0 : 1)
         }
     }
 

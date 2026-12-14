@@ -9,9 +9,10 @@ import XCTest
    mediu o auditoria-etapa4 em 43,9 min (teste de 42,9), com a legenda e sem as auditorias da evolução, contra
    34,7 min no #168 (run 49175169126). A evolução soma ~7,2 min na CI, pela razão CI/Mac do gasto por mês no #168
    (1,88 na letra padrão, 3,09 na maior): lá, ela levaria o job a ~51 dos 60 min do limite. Ela fica aqui (decisão
-   do Giovani, 14/12), e este job vai a 29 a 30 min (mediu 22,9 e 21,8). O yml não mudou, e o nome não prende o job
-   a nenhuma tela. As auditorias da evolução não tocam na tela: a posição vem do gancho e da rolagem fixa, por
-   argumento; o testContrasteDoValeAPenaNosDoisTemas segue abrindo o job. A máquina desta classe é a do
-   AuditoriaUITests (`AuditoriaDeTela`): o que fica de fora e por quê está lá. As auditorias chegam aqui como
+   do Giovani, 14/12), e este job mediu 33,2 min (teste de 32,4) com ela, na run 49320070163; sem ela, o job tinha
+   levado 22,9 min no #168 (run 49175169126) e 21,8 min no 1º push do #170 (run 49227158865). O yml não mudou, e o
+   nome não prende o job a nenhuma tela. As auditorias da evolução não tocam na tela: a posição vem do gancho e da
+   rolagem fixa, por argumento; o testContrasteDoValeAPenaNosDoisTemas segue abrindo o job. A máquina desta classe é
+   a do AuditoriaUITests (`AuditoriaDeTela`): o que fica de fora e por quê está lá. As auditorias chegam aqui como
    `extension` desta classe, nos arquivos delas da pasta. */
 final class OutrasAuditoriasDaAnaliseUITests: XCTestCase, AuditoriaDeTela {}

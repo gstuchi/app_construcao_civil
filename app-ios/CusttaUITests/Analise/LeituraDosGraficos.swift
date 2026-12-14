@@ -2,7 +2,7 @@ import XCTest
 
 /* O laudo de leitura dos Gráficos (2a, tarefa 8), na máquina do laudo (`LaudoDeLeitura`): cada cena em dois prints, um
    normal e um com o texto apagado, com o fundo parado no pior caso, e o portão de 4,5:1 no pior ponto de cada palavra. Na
-   classe do laudo dos Gráficos, no job dela, o `laudo-etapa4-b` (#163), com as marcas do anel (MarcasDoAnel.swift). As
+   classe do laudo dos Gráficos, no job dela, o `laudo-etapa4-b` (#163); as marcas do anel rodam no `laudo-etapa4-c`. As
    rolagens saem dos quadros medidos no iPhone de 402 × 874 pt (o 17 Pro do iOS 26.5 e o 18 Pro do iOS 27): a faixa medida
    de uma cena rolada vai dos 140 pt de cima ao pé da tela menos 140. */
 extension LeituraDosGraficosUITests {

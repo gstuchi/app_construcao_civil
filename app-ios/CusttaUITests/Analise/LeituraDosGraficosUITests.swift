@@ -4,7 +4,8 @@ import XCTest
    testes de tela dos Gráficos levavam o app-etapa4 a 45,7 min projetados, acima dos ~45 do spec, e as marcas do anel
    levavam o laudo-etapa4 a ~41. O laudo dos Gráficos chega aqui como `extension` desta classe, nos arquivos dele da pasta.
    A classe nasce com as marcas da faixa do "Vale a pena?", que saíram do LeituraDaAnaliseUITests: vazia, ela passaria verde
-   com 0 teste. A máquina é a do LeituraNoVidroUITests (`LaudoDeLeitura`). */
+   com 0 teste. As marcas dos Gráficos rodam à parte, no MarcasDosGraficosUITests (laudo-etapa4-c). A máquina é a do
+   LeituraNoVidroUITests (`LaudoDeLeitura`). */
 final class LeituraDosGraficosUITests: XCTestCase, LaudoDeLeitura {
     /// O laudo das marcas da faixa "Onde a sua venda cai" (spec da etapa 4, "Laudo das marcas"): o custo, o empate e a venda a
     /// 3:1 com o que fica atrás deles, nos dois temas e nos vidros Transparente e Fosco. Cada cena sai em dois prints, um

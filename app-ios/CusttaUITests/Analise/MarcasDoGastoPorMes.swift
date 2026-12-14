@@ -8,10 +8,10 @@ import XCTest
    As duas obras dão as quatro formas. A Casa Alphaville (v1) tem as pagas, a acesa (este mês) e os meses a vencer, com
    a hachura e o contorno tracejado, que o `medirMarcas` separa em mais de uma marca por mês. A Casa Morumbi (a7) tem as
    pagas, a acesa e os 3 meses sem gasto, no traço. A tela para pelo gancho do bloco, como no laudo de leitura do mês.
-   O teste mora na classe do laudo da análise, no job dela, o `laudo-etapa4`: o `laudo-etapa4-b`, com o laudo dos
-   Gráficos, não tem folga para ele (a regra do plano para a cena que sobra, no parecer do Prumo de 11/12). */
+   O teste mora na classe das marcas dos Gráficos, no job dela, o `laudo-etapa4-c`, com as marcas do anel. No 2b, ele
+   rodou no `laudo-etapa4`: o `laudo-etapa4-b`, com o laudo dos Gráficos, não tinha folga para ele. */
 
-extension LeituraDaAnaliseUITests {
+extension MarcasDosGraficosUITests {
     /// O destaque do catálogo (scripts/cores-app-ios.mjs:31), no escuro e no claro: a cor da barra acesa.
     static let destaqueDasBarras: [String: (r: Int, g: Int, b: Int)] = ["escuro": (0x3A, 0xD1, 0x7E),
                                                                         "claro": (0x17, 0x7A, 0x4A)]

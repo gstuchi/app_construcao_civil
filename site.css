@@ -150,3 +150,175 @@ h1{font-family:var(--display);font-weight:800;font-size:clamp(50px,10.5vw,112px)
 .anima .flutua-2{translate:-60px 0;transition-delay:.75s}
 .anima.pronto .flutua{opacity:1;translate:0 0}
 
+/* ---------- seções ---------- */
+section:not(.hero){width:var(--largura);margin:0 auto;padding:110px 0}
+.rotulo{font-size:14px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--brand);margin-bottom:22px}
+h2{font-family:var(--display);font-weight:800;font-size:clamp(32px,5.4vw,56px);line-height:1.04;letter-spacing:-.04em;margin-bottom:18px}
+h3{font-family:var(--display);font-weight:800;font-size:clamp(24px,3vw,32px);letter-spacing:-.03em;line-height:1.1;margin-bottom:12px}
+
+/* benefícios: a declaração ganha tinta palavra por palavra */
+.declaracao{font-family:var(--display);font-weight:800;font-size:clamp(28px,4.4vw,50px);line-height:1.12;letter-spacing:-.035em;max-width:1000px}
+.declaracao .palavra{color:var(--text);transition:color .25s linear}
+.declaracao.tinta .palavra{color:#1E4A3D}
+.declaracao.tinta .palavra.on{color:var(--text)}
+.numeros{list-style:none;display:grid;grid-template-columns:repeat(3,1fr);gap:28px;margin-top:80px}
+.numeros li{position:relative;padding-top:22px;display:flex;flex-direction:column;gap:6px}
+.numeros b{font-family:var(--display);font-weight:800;font-size:clamp(44px,6vw,72px);letter-spacing:-.04em;line-height:1;font-variant-numeric:tabular-nums}
+.numeros span:last-child{color:var(--muted);max-width:280px}
+.regua{position:absolute;left:0;right:0;top:0;height:1px;background:var(--line-strong);transform-origin:0 50%;transition:transform 1.2s var(--mola)}
+.anima .regua{transform:scaleX(0)}
+.anima .numeros.visivel .regua{transform:none}
+.anima .numeros li:nth-child(2) .regua{transition-delay:.12s}
+.anima .numeros li:nth-child(3) .regua{transition-delay:.24s}
+
+/* recursos: palco fixo que troca de cena */
+.recursos-titulo{max-width:700px;margin-bottom:56px}
+.recursos-grade{display:grid;grid-template-columns:1.1fr 1fr;gap:64px}
+.palco-col{position:relative}
+.palco{position:sticky;top:calc(50vh - 250px);height:500px;border-radius:28px;overflow:hidden;
+  background:radial-gradient(120% 90% at 30% 10%,#0F3A2F,var(--surface) 60%);box-shadow:0 0 0 1px var(--line) inset,0 40px 80px -50px rgba(0,0,0,.8);
+  transition:background-color .6s}
+.palco[data-cena="1"]{background:radial-gradient(120% 90% at 70% 10%,#0E2F3A,#0A1F24 60%)}
+.palco[data-cena="2"]{background:radial-gradient(120% 90% at 50% 0%,#3A3010,#17160B 65%)}
+.palco-camadas{position:absolute;inset:0}
+.palco-camadas .cena{position:absolute;inset:0;opacity:0;visibility:hidden;transform:translateY(24px) scale(.97);filter:blur(6px);
+  transition:opacity .6s,transform .8s var(--mola),filter .6s,visibility 0s .6s}
+.palco-camadas .cena.on{opacity:1;visibility:visible;transform:none;filter:none;transition:opacity .6s,transform .8s var(--mola),filter .6s,visibility 0s}
+.palco-conta{position:absolute;left:22px;bottom:18px;font-size:13px;letter-spacing:.06em;color:var(--muted);font-variant-numeric:tabular-nums}
+.palco-conta b{color:var(--accent)}
+.recursos-lista{display:flex;flex-direction:column}
+.recurso{min-height:72vh;display:flex;flex-direction:column;justify-content:center;opacity:.35;transition:opacity .5s var(--mola)}
+.recurso.on{opacity:1}
+.recurso p{color:var(--muted);font-size:18px;max-width:460px}
+.recurso-n{font-family:var(--display);font-weight:800;color:var(--brand);margin-bottom:14px}
+.recurso > .cena{display:none}
+
+.cena{display:grid;place-items:center;padding:28px}
+.folha,.grafico,.venda{width:min(340px,100%);padding:22px;border-radius:26px;background:var(--vidro-forte);box-shadow:var(--vidro-brilho),0 30px 60px -30px rgba(0,0,0,.8);
+  -webkit-backdrop-filter:var(--vidro-filtro);backdrop-filter:var(--vidro-filtro);display:flex;flex-direction:column;gap:10px}
+.folha-k,.venda-k{font-size:13px;color:var(--muted);font-weight:600}
+.folha-v{font-family:var(--display);font-weight:800;font-size:38px;letter-spacing:-.03em;font-variant-numeric:tabular-nums}
+.folha-desc{color:var(--muted);font-size:14px}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chips span{padding:5px 11px;border-radius:999px;font-size:12px;font-weight:700;background:rgba(255,255,255,.06);color:var(--muted)}
+.chips .on{background:var(--brand);color:var(--btn-ink)}
+.teclado{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:4px}
+.teclado i{font-style:normal;display:grid;place-items:center;height:38px;border-radius:12px;background:rgba(255,255,255,.06);font-weight:700}
+.teclado .ok{background:var(--brand);color:var(--btn-ink)}
+.grafico-cab,.grafico-pe{display:flex;justify-content:space-between;font-size:13px;color:var(--muted)}
+.grafico-cab span{color:var(--text);font-weight:700}
+.grafico-cab b{color:#7CC4F0}
+.grafico-pe b{color:var(--text);font-variant-numeric:tabular-nums}
+.colunas{display:grid;grid-template-columns:repeat(6,1fr);gap:10px;height:170px;align-items:end;padding-top:10px}
+.col{position:relative;display:flex;gap:3px;align-items:flex-end;height:100%;padding-bottom:20px}
+.col i{flex:1;border-radius:5px 5px 2px 2px;background:#3AA0E0;transform-origin:50% 100%;transition:transform .9s var(--mola)}
+.col i:nth-child(2){background:var(--accent)}
+.col em{position:absolute;left:0;right:0;bottom:0;text-align:center;font-style:normal;font-size:11px;color:var(--faint)}
+.c1{height:22%}.c1b{height:23%}.c2{height:38%}.c2b{height:41%}.c3{height:51%}.c3b{height:56%}
+.c4{height:63%}.c4b{height:70%}.c5{height:74%}.c5b{height:84%}.c6{height:82%}.c6b{height:95%}
+.legenda{display:flex;gap:16px;font-size:12px;color:var(--muted)}
+.legenda i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+.lg-bruto{background:#3AA0E0}.lg-corr{background:var(--accent)}
+.venda-linha{display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid var(--line);font-size:15px;color:var(--muted)}
+.venda-linha b{color:var(--text);font-variant-numeric:tabular-nums}
+.venda-linha.forte{font-size:17px}
+.venda-linha.forte b{font-family:var(--display);font-weight:800;font-size:26px;letter-spacing:-.02em;color:var(--ouro)}
+.venda-barra{height:8px;border-radius:4px;background:rgba(255,255,255,.08);overflow:hidden;margin-top:6px}
+.venda-barra i{display:block;height:100%;width:39%;border-radius:4px;background:linear-gradient(90deg,var(--ouro),var(--accent));transform-origin:0 50%;transition:transform 1s var(--mola) .2s}
+/* cena entrando: colunas crescem, barra enche */
+.cena:not(.on) .col i,.recurso:not(.on) .col i{transform:scaleY(.1)}
+.cena:not(.on) .venda-barra i,.recurso:not(.on) .venda-barra i{transform:scaleX(0)}
+
+/* dúvidas */
+.duvidas h2{margin-bottom:36px}
+.faq{display:flex;flex-direction:column;border-top:1px solid var(--line);max-width:860px}
+.faq details{border-bottom:1px solid var(--line)}
+.faq summary{list-style:none;display:flex;justify-content:space-between;align-items:center;gap:16px;padding:22px 0;cursor:pointer;font-weight:700;font-size:19px}
+.faq summary::-webkit-details-marker{display:none}
+.faq summary::after{content:"+";flex:none;width:30px;height:30px;border-radius:50%;display:grid;place-items:center;font-size:20px;color:var(--brand);
+  box-shadow:0 0 0 1px var(--line-strong) inset;transition:transform .35s var(--mola)}
+.faq details[open] summary::after{transform:rotate(45deg)}
+.faq p{color:var(--muted);padding:0 44px 24px 0;max-width:720px}
+
+/* lista de espera: o botão vira formulário */
+.lista{display:flex;justify-content:center}
+.lista-cartao{position:relative;overflow:hidden;width:100%;padding:clamp(32px,6vw,72px);border-radius:36px;text-align:center;
+  background:radial-gradient(80% 120% at 50% 0%,#0F4A3B,var(--surface) 70%);box-shadow:0 0 0 1px var(--line-strong) inset,0 50px 100px -60px rgba(20,179,154,.6);
+  display:flex;flex-direction:column;align-items:center}
+.lista-cartao > p{color:var(--muted);max-width:520px;margin-bottom:28px;font-size:18px}
+.luz{position:absolute;left:var(--lx,50%);top:var(--ly,0%);width:520px;height:520px;margin:-260px 0 0 -260px;border-radius:50%;pointer-events:none;
+  background:radial-gradient(closest-side,rgba(58,209,126,.18),transparent);transition:left .3s ease-out,top .3s ease-out}
+#formLista{position:relative;width:min(560px,100%);display:grid;gap:14px;text-align:left}
+.campos{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.campo{display:grid;gap:6px;font-weight:600;font-size:15px}
+.campo input{min-height:52px;padding:0 16px;border-radius:14px;border:1px solid var(--line-strong);
+  background:rgba(4,16,12,.7);color:var(--text);font:inherit;font-size:17px;transition:border-color .2s}
+.campo input:focus{border-color:var(--brand);outline:none;box-shadow:0 0 0 3px rgba(20,179,154,.3)}
+.marcar{display:flex;gap:12px;align-items:flex-start;color:var(--muted);cursor:pointer}
+.marcar input{width:22px;height:22px;margin-top:2px;accent-color:var(--brand);flex:none}
+.isca{position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden}
+#formLista .botao{justify-self:start}
+.aviso{min-height:1.6em;font-weight:600;color:var(--muted)}
+.aviso.ok{color:var(--accent)}
+.aviso.erro{color:var(--red)}
+.letra-miuda{font-size:14px;color:var(--muted)}
+/* sem JS o formulário aparece direto; com JS ele espera o botão */
+.abre-form{display:none}
+.anima .abre-form{display:inline-flex}
+.anima #formLista{display:none}
+.anima .lista-cartao.aberto .abre-form{display:none}
+.anima .lista-cartao.aberto #formLista{display:grid;animation:abre .6s var(--mola) both}
+@keyframes abre{from{opacity:0;transform:translateY(12px) scale(.98)}to{opacity:1;transform:none}}
+
+/* rodapé com a marca gigante */
+.rodape{position:relative;overflow:hidden;border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
+.rodape-in{width:var(--largura);margin:0 auto;padding:48px 0 24px;display:flex;flex-wrap:wrap;justify-content:space-between;gap:28px}
+.rodape-marca p{color:var(--muted);margin-top:8px}
+.rodape nav{display:flex;flex-wrap:wrap;gap:8px 24px;align-items:flex-start}
+.rodape nav a{color:var(--muted);text-decoration:none;font-weight:600}
+.rodape nav a:hover{color:var(--text)}
+.rodape-nota{width:var(--largura);margin:0 auto;font-size:13px;color:var(--faint)}
+.gigante{display:flex;justify-content:center;font-family:var(--display);font-weight:800;font-size:clamp(110px,26vw,360px);line-height:.8;letter-spacing:-.06em;
+  margin-top:24px;color:#0C2A21;user-select:none;overflow:hidden;padding-top:.05em}
+.gigante span{display:inline-block;transition:transform 1s var(--mola)}
+.gigante .tt{color:#0E4A3C}
+.anima .gigante span{transform:translateY(100%)}
+.anima .gigante.visivel span{transform:none}
+.anima .gigante.visivel span:nth-child(2){transition-delay:.05s}
+.anima .gigante.visivel span:nth-child(3){transition-delay:.1s}
+.anima .gigante.visivel span:nth-child(4){transition-delay:.15s}
+.anima .gigante.visivel span:nth-child(5){transition-delay:.2s}
+.anima .gigante.visivel span:nth-child(6){transition-delay:.25s}
+.anima .gigante.visivel span:nth-child(7){transition-delay:.3s}
+
+/* ---------- celular ---------- */
+@media (max-width:900px){
+  .nav-links{display:none}
+  .recursos-grade{grid-template-columns:1fr;gap:0}
+  .palco-col{display:none}
+  .recurso{min-height:0;opacity:1;padding:28px 0 44px}
+  .recurso > .cena{display:grid;margin-top:24px;padding:28px 16px;border-radius:26px;background:radial-gradient(120% 90% at 30% 10%,#0F3A2F,var(--surface) 60%);box-shadow:0 0 0 1px var(--line) inset}
+  .recurso[data-cena="1"] > .cena{background:radial-gradient(120% 90% at 70% 10%,#0E2F3A,#0A1F24 60%)}
+  .recurso[data-cena="2"] > .cena{background:radial-gradient(120% 90% at 50% 0%,#3A3010,#17160B 65%)}
+  .flutua-1{right:auto;left:-6px;top:90px}
+  .flutua-2{left:auto;right:-6px;top:360px}
+  .flutua{min-width:0;padding:12px 14px}
+  .flutua-v{font-size:20px}
+  .numeros{grid-template-columns:1fr;gap:36px;margin-top:56px}
+  section:not(.hero){padding:80px 0}
+}
+@media (max-width:560px){
+  .nav-entrar{padding:8px}
+  .acoes .botao{flex:1 1 100%}
+  .aparelho{width:270px;height:550px}
+  .campos{grid-template-columns:1fr}
+  #formLista .botao{justify-self:stretch}
+  .faq p{padding-right:0}
+}
+
+@media (prefers-reduced-motion: reduce){
+  html{scroll-behavior:auto}
+  #aurora::before{animation:none}
+  *,*::before,*::after{transition-duration:0s !important;animation-duration:0s !important;transition-delay:0s !important}
+  .aparelho{--deita:0 !important}
+}

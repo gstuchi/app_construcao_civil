@@ -29,7 +29,9 @@ extension OutrasAuditoriasDaAnaliseUITests {
     ///   rolagens saem da sonda, que deu o mesmo no iOS 27 e no 26.5, com 50 pt de folga, no mínimo, de cada lado da faixa
     ///   (de 116 a 784). Se o bloco, ou o que vem antes dele, mudar de altura, a peça sai da faixa, e a cena cai dizendo onde
     ///   ela ficou.
-    /// Na Casa Morumbi, as duas posições também com "Aumentar contraste" e com "Reduzir transparência".
+    /// Na Casa Morumbi, as duas posições também com "Aumentar contraste" e com "Reduzir transparência". E a evolução vazia
+    /// da Casa Atibaia (a10, só gastos depois de hoje), pelo gancho: o cabeçalho, o "Sem gastos ainda." e a frase do que
+    /// ficou fora, inteiros na faixa (de 162 a 651 pt no laudo de 14/12). Nenhuma outra auditoria vê o vazio na AX5.
     @MainActor func testEvolucaoNoMaiorTamanho() throws {
         let noAlto = ["-custta.blocoNoAlto", "evolucao"], alto = ["cabecalhoDaEvolucao", "leituraDaEvolucao"]
         let pe = ["-custta.rolagem", "3478"], noPe = ["evolucao", "legendaDaEvolucao", "avisoDos24MesesDaEvolucao"]
@@ -44,5 +46,7 @@ extension OutrasAuditoriasDaAnaliseUITests {
         }
         try auditarOBloco("evolução", "maior letra, o pé do bloco, v1", maiorLetra + ["-custta.rolagem", "4152"], obra: "v1",
                           pecas: ["legendaDaEvolucao", "foraDaEvolucao"], tiposDeAuditoria)
+        try auditarOBloco("evolução", "maior letra, a evolução vazia, a10", maiorLetra + noAlto, obra: "a10",
+                          pecas: ["cabecalhoDaEvolucao", "vazioDaEvolucao", "foraDaEvolucao"], tiposDeAuditoria)
     }
 }

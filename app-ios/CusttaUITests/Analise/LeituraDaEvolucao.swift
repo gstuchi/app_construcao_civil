@@ -28,16 +28,22 @@ extension LeituraDaAnaliseUITests {
     private static let evolucaoNoAlto = ["-custta.blocoNoAlto", "evolucao"]
     private static let pecasDaEvolucao = ["cabecalhoDaEvolucao", "leituraDaEvolucao", "evolucao", "legendaDaEvolucao"]
 
-    /// Uma cena da evolução, rolada, medida da 1ª peça à última: elas são o assunto e dão os dois cortes.
-    private func cenaDaEvolucao(_ nome: String, _ argumentos: [String], obra: String, pecas: [String]) -> Cena {
-        Cena(nome: "gráficos, evolução, \(nome)", conta: "senha", argumentos: argumentos, espera: "evolucao", escopo: "tudo",
+    /// Uma cena da evolução, rolada, medida da 1ª peça à última: elas são o assunto e dão os dois cortes. Espera o gráfico
+    /// ou, na evolução vazia, o vazio.
+    private func cenaDaEvolucao(_ nome: String, _ argumentos: [String], obra: String, pecas: [String],
+                                espera: String = "evolucao") -> Cena {
+        Cena(nome: "gráficos, evolução, \(nome)", conta: "senha", argumentos: argumentos, espera: espera, escopo: "tudo",
              dados: "analise", abrir: "graficos:\(obra)", rolada: true, assunto: pecas, foraAcimaDe: pecas.first,
              foraAbaixoDe: pecas.last)
     }
 
+    /// A evolução vazia da Casa Atibaia (a10, só gastos depois de hoje): o cabeçalho, o vazio e o fora, pelo gancho.
+    private static let pecasDaVazia = ["cabecalhoDaEvolucao", "vazioDaEvolucao", "foraDaEvolucao"]
+
     /// Na letra padrão, o bloco inteiro, nos dois temas. A Casa Morumbi (a7, 30 meses, com o aviso dos 24 meses em âmbar)
-    /// vai no Transparente e no Fosco. A Casa Alphaville (v1), com o fora a vencer, e ela vendida (a1), com "até a venda" e
-    /// o fora depois da venda, vão no Transparente. O fora é o mesmo âmbar do aviso.
+    /// vai no Transparente e no Fosco. A Casa Alphaville (v1), com o fora a vencer, ela vendida (a1), com "até a venda" e
+    /// o fora depois da venda, e a Casa Atibaia (a10), com a evolução vazia e o fora a vencer, vão no Transparente. O
+    /// fora é o mesmo âmbar do aviso.
     @MainActor func testLeituraDaEvolucao() {
         var cenas: [Cena] = []
         for tema in temas {
@@ -49,6 +55,8 @@ extension LeituraDaAnaliseUITests {
                 cenaDaEvolucao("\(tema), a7, Fosco", combo + ["-custta.vidro", "fosco"], obra: "a7", pecas: comAviso),
                 cenaDaEvolucao("\(tema), v1, Transparente", combo, obra: "v1", pecas: comFora),
                 cenaDaEvolucao("\(tema), a1, Transparente", combo, obra: "a1", pecas: comFora),
+                cenaDaEvolucao("\(tema), a10, vazia, Transparente", combo, obra: "a10", pecas: Self.pecasDaVazia,
+                               espera: "vazioDaEvolucao"),
             ]
         }
         cobrar(cenas)

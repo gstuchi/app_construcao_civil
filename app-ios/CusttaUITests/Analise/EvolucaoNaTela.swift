@@ -6,7 +6,8 @@ import XCTest
    parcelas a vencer, ou o gasto com data depois da venda) e o aviso dos 24 meses. A Casa Alphaville (v1) tem parcelas a
    vencer; a vendida (a1), gastos depois da venda; a Casa Morumbi (a7), 30 meses de gastos; o Terreno Granja (a3), um
    gasto só, no dia 5 deste mês sem passar de hoje (`desteMes`, VitrineDaAnalise.swift): a série dele tem um ponto em todo
-   dia do mês. As marcas do mês único ficam no teste hospedado (EvolucaoTests). */
+   dia do mês. A Casa Atibaia (a10) só tem gastos depois de hoje: a evolução vazia, com o que ficou fora. As marcas do mês
+   único ficam no teste hospedado (EvolucaoTests). */
 extension AnaliseUITests {
     /// "outubro de 2026", na leitura e no valor do gráfico.
     private static let mesDaEvolucao =
@@ -73,6 +74,25 @@ extension AnaliseUITests {
     /// até hoje, passa de 24 meses e mostra os últimos 24, com o aviso 10 pt abaixo da legenda, sem frase (nada a vencer).
     /// A Casa Alphaville vendida (a1) para na venda: " · até a venda" na leitura, e a frase do gasto com data depois dela. O
     /// Terreno Granja (a3) tem um ponto só: a leitura dele, sem aviso e sem frase.
+    /// Só com gastos depois de hoje (a a10), a evolução fica vazia: o "Sem gastos ainda." no lugar da leitura, do gráfico
+    /// e da legenda (o vazio do mockup, parte1.js:354) e, embaixo, em âmbar, o que ficou fora, como na obra com gráfico.
+    @MainActor func testEvolucaoVaziaComOFora() {
+        continueAfterFailure = false
+        let app = abrirApp(conta: "senha", dados: "analise", abrir: "graficos:a10",
+                           argumentos: ["-custta.reduzirMovimento", "YES", "-custta.blocoNoAlto", "evolucao"])
+        defer { app.terminate() }
+        let vazio = app.elemento("vazioDaEvolucao")
+        XCTAssertTrue(vazio.waitForExistence(timeout: 30), "o vazio da evolução")
+        XCTAssertEqual(app.elemento("cabecalhoDaEvolucao").label, "Evolução da obra")
+        XCTAssertEqual(vazio.label, "Sem gastos ainda.")
+        let fora = app.elemento("foraDaEvolucao")
+        XCTAssertEqual(fora.label, "Fora do gráfico: R$\u{a0}64.500,00 a vencer (depois de hoje).")
+        XCTAssertGreaterThan(fora.frame.minY, vazio.frame.maxY, "o fora embaixo do vazio")
+        for peca in ["leituraDaEvolucao", "evolucao", "legendaDaEvolucao"] {
+            XCTAssertFalse(app.elemento(peca).exists, "sem \(peca) na evolução vazia")
+        }
+    }
+
     @MainActor func testEvolucaoCortadaEVendida() {
         continueAfterFailure = false
         let (mes, valor) = (Self.mesDaEvolucao, Self.valorDaEvolucao)

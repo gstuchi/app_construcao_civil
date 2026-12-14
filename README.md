@@ -78,6 +78,7 @@ Fluxo de dados, globais, segurança e camada nativa: **[docs/ARQUITETURA.md](doc
 | Caminho | Responsabilidade |
 | --- | --- |
 | `app.html` | markup do app, servido em `/app` — sem CSS e sem JavaScript inline (exigência da CSP) |
+| `index.html` | página de apresentação na raiz, com lista de espera (`site.css`, `site.js`, `inicio-pwa.js`) |
 | `styles.css` | todo o CSS do app: temas e componentes |
 | `app.js` | estado e render da interface |
 | `calc.js` | cálculos puros de obra (correção monetária, parcelas) — sem DOM |

@@ -1,0 +1,285 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#04100C">
+<title>Custta: controle de custos por obra</title>
+<meta name="description" content="O Custta mostra quanto cada obra já custou, quanto esse dinheiro renderia no banco e o lucro de verdade na venda. Feito para o construtor independente, direto no celular.">
+<meta property="og:title" content="Custta: sua obra, seus números, seu lucro">
+<meta property="og:description" content="Controle de custos por obra para o construtor independente. Entre na lista de espera.">
+<meta property="og:image" content="https://custta.com.br/icon-512.png">
+<meta property="og:locale" content="pt_BR">
+<!-- O manifesto fica aqui também: quem adiciona à Tela de Início a partir desta
+     página instala o app (start_url ./app), não a apresentação. -->
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon-192.png" type="image/png">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Custta">
+<!-- Antes de tudo: o PWA já instalado (o start_url antigo era ./index.html) vai
+     direto para o app, sem mostrar a apresentação. -->
+<script src="inicio-pwa.js"></script>
+<link rel="stylesheet" href="site.css">
+</head>
+<body>
+<a class="pular" href="#conteudo">Pular para o conteúdo</a>
+
+<header class="nav" id="nav">
+  <div class="nav-in">
+    <a class="marca" href="#topo" aria-label="Custta, início">
+      <img src="icon-192.png" alt="" width="32" height="32">
+      <span class="logotipo">cus<span>tt</span>a<span>.</span></span>
+    </a>
+    <nav class="nav-links" aria-label="Seções">
+      <a href="#recursos">Recursos</a>
+      <a href="#duvidas">Dúvidas</a>
+    </nav>
+    <div class="nav-fim">
+      <a class="nav-entrar" href="/app">Entrar</a>
+      <a class="botao botao-marca botao-p" href="#lista" data-abre-lista>Lista de espera</a>
+    </div>
+  </div>
+  <span class="progresso" aria-hidden="true"></span>
+</header>
+
+<main id="conteudo">
+  <!-- ===== HERO ===== -->
+  <section class="hero" id="topo">
+    <div id="aurora" aria-hidden="true"></div>
+    <canvas id="globe" aria-hidden="true"></canvas>
+    <div class="hero-texto">
+      <p class="selo entra">Chegando ao iPhone</p>
+      <h1 class="titulo-linhas">
+        <span class="linha"><span>Sua obra.</span></span>
+        <span class="linha"><span>Seus números.</span></span>
+        <span class="linha"><span class="destaque">Seu lucro.</span></span>
+      </h1>
+      <p class="lead entra">O Custta mostra quanto cada obra já custou, quanto esse dinheiro renderia no banco e o lucro de verdade na venda. Feito para quem constrói por conta própria, direto no celular.</p>
+      <div class="acoes entra">
+        <a class="botao botao-marca" href="#lista" data-abre-lista>Quero entrar na lista</a>
+        <a class="botao botao-vidro" href="/app">Já tenho conta</a>
+      </div>
+    </div>
+
+    <!-- O app de verdade, desenhado em HTML: inclina deitado e fica de pé ao rolar. -->
+    <div class="aparelho-palco" aria-hidden="true">
+      <div class="aparelho" id="aparelho">
+        <div class="tela">
+          <div class="tela-topo"><span>9:41</span><i class="ilha"></i><span>100%</span></div>
+          <div class="tela-cab">
+            <span class="tela-ola">Boa tarde, Roberto</span>
+            <span class="tela-titulo">Minhas obras</span>
+          </div>
+          <div class="saldo">
+            <span class="saldo-k">Gasto total nas obras</span>
+            <span class="saldo-v" data-conta="1284560" data-moeda>R$ 1.284.560</span>
+            <span class="saldo-sub">Corrigido: <b>R$ 1.361.950</b></span>
+          </div>
+          <ul class="obras">
+            <li class="obra">
+              <span class="obra-nome">Casa Jardim das Flores</span>
+              <span class="fase fase-obra">Em construção</span>
+              <span class="obra-v">R$ 612.300</span>
+              <span class="barra"><i class="b72"></i></span>
+            </li>
+            <li class="obra">
+              <span class="obra-nome">Sobrado Vila Nova</span>
+              <span class="fase fase-pronta">Pronta</span>
+              <span class="obra-v">R$ 498.760</span>
+              <span class="barra"><i class="b100"></i></span>
+            </li>
+            <li class="obra">
+              <span class="obra-nome">Casa Recanto Verde</span>
+              <span class="fase fase-vendida">Vendida</span>
+              <span class="obra-v">R$ 173.500</span>
+              <span class="barra"><i class="b100 ouro"></i></span>
+            </li>
+          </ul>
+          <div class="tela-abas"><i class="on"></i><i></i><span class="mais">+</span><i></i><i></i></div>
+        </div>
+      </div>
+      <div class="flutua flutua-1">
+        <span class="flutua-k">Gasto lançado agora</span>
+        <span class="flutua-v">R$ 18.400,00</span>
+        <span class="flutua-sub"><i class="ponto"></i>Concreto usinado · Fundação</span>
+      </div>
+      <div class="flutua flutua-2">
+        <span class="flutua-k">Lucro na venda</span>
+        <span class="flutua-v ouro">+ R$ 312.000</span>
+        <span class="flutua-sub">R$ 96 mil acima do banco</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===== BENEFÍCIOS ===== -->
+  <section class="beneficios">
+    <p class="rotulo">Por que o Custta</p>
+    <p class="declaracao" id="declaracao">Obra não é planilha. É dinheiro parado em tijolo, cimento e mão de obra. O Custta mostra quanto cada obra custou, quanto esse dinheiro renderia no banco e quanto sobra de verdade no fim.</p>
+    <ul class="numeros">
+      <li><span class="regua"></span><b data-conta="5" data-sufixo=" s">5 s</b><span>para entender o saldo de cada obra</span></li>
+      <li><span class="regua"></span><b data-conta="3">3</b><span>fases por obra: em construção, pronta e vendida</span></li>
+      <li><span class="regua"></span><b data-conta="100" data-sufixo="%">100%</b><span>funcionando no canteiro, mesmo sem internet</span></li>
+    </ul>
+  </section>
+
+  <!-- ===== RECURSOS (palco fixo no computador, cena junto do texto no celular) ===== -->
+  <section class="recursos" id="recursos">
+    <p class="rotulo">Recursos</p>
+    <h2 class="recursos-titulo">Tudo o que a obra custa, em um lugar só</h2>
+    <div class="recursos-grade">
+      <div class="palco-col" aria-hidden="true">
+        <div class="palco" id="palco" data-cena="0">
+          <div class="palco-camadas" id="palcoCamadas"></div>
+          <span class="palco-conta"><b id="palcoN">01</b> / 03</span>
+        </div>
+      </div>
+      <div class="recursos-lista">
+        <article class="recurso" data-cena="0">
+          <span class="recurso-n">01</span>
+          <h3>Lance o gasto na hora</h3>
+          <p>Pagou o fornecedor? Anota ali mesmo, com o teclado de valor do próprio app, separado por etapa: terreno, fundação, estrutura, acabamento. Compra parcelada vira parcelas sozinha.</p>
+          <div class="cena cena-gasto" aria-hidden="true">
+            <div class="folha">
+              <span class="folha-k">Novo gasto</span>
+              <span class="folha-v">R$ 2.340,00</span>
+              <span class="folha-desc">Cimento CP-II · 50 sacos</span>
+              <div class="chips">
+                <span>Terreno</span><span class="on">Fundação</span><span>Estrutura</span><span>Acabamento</span>
+              </div>
+              <div class="teclado">
+                <i>1</i><i>2</i><i>3</i><i>4</i><i>5</i><i>6</i><i>7</i><i>8</i><i>9</i><i>,</i><i>0</i><i class="ok">✓</i>
+              </div>
+            </div>
+          </div>
+        </article>
+        <article class="recurso" data-cena="1">
+          <span class="recurso-n">02</span>
+          <h3>Veja o custo corrigido</h3>
+          <p>Dinheiro na obra é dinheiro que não está rendendo. O Custta corrige cada gasto pela taxa que você escolher e mostra quanto ele valeria hoje no banco.</p>
+          <div class="cena cena-corrigido" aria-hidden="true">
+            <div class="grafico">
+              <div class="grafico-cab"><span>Casa Jardim das Flores</span><b>1% a.m.</b></div>
+              <div class="colunas">
+                <span class="col"><i class="c1"></i><i class="c1b"></i><em>jan</em></span>
+                <span class="col"><i class="c2"></i><i class="c2b"></i><em>fev</em></span>
+                <span class="col"><i class="c3"></i><i class="c3b"></i><em>mar</em></span>
+                <span class="col"><i class="c4"></i><i class="c4b"></i><em>abr</em></span>
+                <span class="col"><i class="c5"></i><i class="c5b"></i><em>mai</em></span>
+                <span class="col"><i class="c6"></i><i class="c6b"></i><em>jun</em></span>
+              </div>
+              <div class="legenda"><span><i class="lg-bruto"></i>Gasto</span><span><i class="lg-corr"></i>Corrigido</span></div>
+              <div class="grafico-pe"><span>Bruto <b>R$ 612.300</b></span><span>Corrigido <b>R$ 649.010</b></span></div>
+            </div>
+          </div>
+        </article>
+        <article class="recurso" data-cena="2">
+          <span class="recurso-n">03</span>
+          <h3>Saiba o lucro de verdade</h3>
+          <p>Na venda, o Custta mostra o lucro bruto e o lucro acima do que o banco teria pago no mesmo período. Assim você sabe se a obra valeu a pena, não só se deu lucro.</p>
+          <div class="cena cena-lucro" aria-hidden="true">
+            <div class="venda">
+              <span class="venda-k">Casa Recanto Verde · vendida</span>
+              <div class="venda-linha"><span>Venda</span><b>R$ 790.000</b></div>
+              <div class="venda-linha"><span>Custo bruto</span><b>R$ 478.000</b></div>
+              <div class="venda-linha forte"><span>Lucro bruto</span><b class="ouro">R$ 312.000</b></div>
+              <div class="venda-linha"><span>Acima do banco</span><b class="verde">R$ 96.000</b></div>
+              <span class="venda-barra"><i></i></span>
+            </div>
+          </div>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===== DÚVIDAS ===== -->
+  <section class="duvidas" id="duvidas">
+    <p class="rotulo">Dúvidas</p>
+    <h2>Perguntas frequentes</h2>
+    <div class="faq">
+      <details>
+        <summary>Já uso o Custta pelo navegador. O que muda?</summary>
+        <p>Nada nas suas obras. O app agora fica em <a href="/app">custta.com.br/app</a>. Se ele está instalado na Tela de Início, continua abrindo direto no app, como sempre.</p>
+      </details>
+      <details>
+        <summary>Funciona sem internet?</summary>
+        <p>Sim. No canteiro sem sinal você continua lançando os gastos. Quando a conexão volta, tudo vai para a nuvem sozinho.</p>
+      </details>
+      <details>
+        <summary>Meus números ficam seguros?</summary>
+        <p>Cada conta tem os próprios dados, guardados na nuvem do Google (Firebase), e só quem entra na conta consegue ver.</p>
+      </details>
+      <details>
+        <summary>Como faço para testar antes do lançamento?</summary>
+        <p>Entre na lista e marque a opção de testar. Quando abrir uma vaga, mandamos o convite para instalar a versão de teste no seu iPhone.</p>
+      </details>
+      <details>
+        <summary>E quem não tem iPhone?</summary>
+        <p>O Custta também funciona no navegador do computador ou do celular, em <a href="/app">custta.com.br/app</a>.</p>
+      </details>
+      <details>
+        <summary>Quanto vai custar?</summary>
+        <p>Quem está na lista fica sabendo primeiro do preço e da data de lançamento na App Store.</p>
+      </details>
+    </div>
+  </section>
+
+  <!-- ===== LISTA DE ESPERA ===== -->
+  <section class="lista" id="lista" aria-labelledby="lista-titulo">
+    <div class="lista-cartao" id="listaCartao">
+      <i class="luz" aria-hidden="true"></i>
+      <h2 id="lista-titulo">Pronto para ver o lucro de verdade?</h2>
+      <p>Entre na lista de espera. Avisamos quando o Custta chegar à App Store e, se quiser, você testa antes de todo mundo.</p>
+      <button class="botao botao-marca abre-form" id="listaAbrir" type="button" aria-controls="formLista" aria-expanded="false">Entrar na lista</button>
+      <form id="formLista" novalidate>
+        <div class="campos">
+          <label class="campo">
+            <span>Nome</span>
+            <input id="listaNome" name="nome" type="text" autocomplete="name" required minlength="2" maxlength="80">
+          </label>
+          <label class="campo">
+            <span>E-mail</span>
+            <input id="listaEmail" name="email" type="email" autocomplete="email" inputmode="email" required maxlength="254">
+          </label>
+        </div>
+        <label class="marcar">
+          <input id="listaTestar" name="querTestar" type="checkbox">
+          <span>Quero testar a versão de iPhone antes do lançamento</span>
+        </label>
+        <!-- Campo isca: pessoas não veem; robô que preenche tudo é descartado. -->
+        <label class="isca" aria-hidden="true">
+          <span>Não preencha</span>
+          <input id="listaSite" name="site" type="text" tabindex="-1" autocomplete="off">
+        </label>
+        <button class="botao botao-marca" id="listaEnviar" type="submit">Entrar na lista</button>
+        <p class="aviso" id="listaAviso" role="status" aria-live="polite"></p>
+        <p class="letra-miuda">Usamos seu nome e e-mail só para falar do Custta com você. Veja a <a href="privacidade.html">política de privacidade</a>.</p>
+      </form>
+    </div>
+  </section>
+</main>
+
+<footer class="rodape">
+  <div class="rodape-in">
+    <div class="rodape-marca">
+      <span class="logotipo">cus<span>tt</span>a<span>.</span></span>
+      <p>Sua obra. Seus números. Seu lucro.</p>
+    </div>
+    <nav aria-label="Rodapé">
+      <a href="/app">Entrar no app</a>
+      <a href="#lista" data-abre-lista>Lista de espera</a>
+      <a href="privacidade.html">Privacidade</a>
+      <a href="https://www.instagram.com/custta.ai/" rel="noopener noreferrer">Instagram</a>
+      <a href="mailto:suportecustta@gmail.com">Contato</a>
+    </nav>
+  </div>
+  <p class="rodape-nota">As obras, nomes e valores desta página são exemplos.</p>
+  <div class="gigante" aria-hidden="true"><span>c</span><span>u</span><span>s</span><span class="tt">t</span><span class="tt">t</span><span>a</span><span class="tt">.</span></div>
+</footer>
+
+<script src="globe.js"></script>
+<script src="site.js"></script>
+</body>
+</html>

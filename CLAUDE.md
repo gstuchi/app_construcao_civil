@@ -64,6 +64,7 @@ Scripts clássicos com globais, carregados na ordem em que aparecem no `app.html
 | [icons.js](icons.js) | `ICON` | SVGs inline (`data-ico`) |
 | [styles.css](styles.css) | — | **todo o CSS do app** (temas e componentes); `privacidade.css` serve só `privacidade.html` |
 | [app.html](app.html) | — | markup do app, servido em `/app` (rewrite no `vercel.json`); sem CSS e sem JavaScript inline (exigência da CSP) |
+| [index.html](index.html) | `site.css`, `site.js`, `inicio-pwa.js`, `globe.js` | página de apresentação na raiz, com a lista de espera (`listaEspera/` no Firestore); o PWA instalado pula direto para `/app` |
 
 ### Estado e sincronização
 

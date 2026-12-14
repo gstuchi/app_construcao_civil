@@ -24,8 +24,8 @@ const assets = JSON.parse(bloco[1].replace(/'/g, '"')).map(semPrefixo).filter(Bo
 const doHtml = f => [...ler(f).matchAll(/(?:src|href)="([^"#:]+)"/g)].map(m => semPrefixo(m[1].split(/[?#]/)[0])).filter(Boolean).map(reescrito);
 const doCss = f => [...ler(f).matchAll(/url\(['"]?([^'")]+)['"]?\)/g)].map(m => m[1])
   .filter(u => !u.startsWith('data:')).map(u => semPrefixo(u.split(/[?#]/)[0])).filter(Boolean);
-const daPagina = new Set([...assets, ...doHtml('app.html'), ...doHtml('privacidade.html'),
-  ...doCss('styles.css'), ...doCss('privacidade.css')]);
+const daPagina = new Set([...assets, ...doHtml('index.html'), ...doHtml('app.html'), ...doHtml('privacidade.html'),
+  ...doCss('styles.css'), ...doCss('privacidade.css'), ...doCss('site.css')]);
 
 /* O que a função api/ carrega: fecho dos require relativos a partir de api/*.js. */
 const doServidor = new Set();
@@ -39,8 +39,9 @@ while(fila.length){
 
 /* Sobe sem ser referenciado: a Vercel precisa (package*.json instala as dependências da função;
    vercel.json e .vercelignore ela lê e não serve), o app busca por código
-   (sw.js pelo pwa.js, versao.json pelo app nativo) ou é licença (a OFL acompanha a fonte). */
-const tambemSobe = ['package.json', 'package-lock.json', 'vercel.json', '.vercelignore',
+   (sw.js pelo pwa.js, versao.json pelo app nativo), é a raiz do site (index.html, a apresentação)
+   ou é licença (a OFL acompanha a fonte). */
+const tambemSobe = ['index.html', 'package.json', 'package-lock.json', 'vercel.json', '.vercelignore',
   'sw.js', 'versao.json', 'LICENSE', 'fontes/OFL.txt', 'vendor/firebase/LICENSE', 'vendor/sentry/LICENSE'];
 
 const usados = new Set([...daPagina, ...doServidor, ...tambemSobe]);

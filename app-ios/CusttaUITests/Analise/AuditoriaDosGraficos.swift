@@ -145,15 +145,10 @@ extension AuditoriaDaAnaliseUITests {
         }
         // Para ler na CI, que não guarda o resultado dos testes: onde cada peça ficou.
         let lugares = zip(pecas, antes).map { "\($0) de \($1.minY) a \($1.maxY)" }.joined(separator: ", ")
-        // O contraste, o `auditar` só cobra do que fica de max(barra, borda) a min(cápsula, tela - borda), e o achado de fora
-        // sai calado (de 140 a 734 pt no 18 Pro): nas cenas de contraste, as peças ficam inteiras também nessa faixa, mais
-        // estreita que a do `naFaixa`. A conta é a do `topoDoConteudo` e a do `fundoDaTela` do `auditar` (AuditoriaUITests.swift),
-        // sem a folha: se ela mudar lá, muda aqui.
+        // Nas cenas de contraste, as peças ficam inteiras também na faixa que ele cobra, mais estreita que a do `naFaixa`.
         let contraste = tipos.contains(.contrast)
-        let abas = (app.abasDaCapsula + [app.buttons["botaoMais"]]).filter(\.exists).map(\.frame)
-        let fundoDoContraste = abas.isEmpty ? app.frame.maxY : min(abas.map(\.minY).min()!, app.frame.maxY - borda)
-        let barra = app.navigationBars.firstMatch
-        let topoDoContraste = barra.exists ? max(barra.frame.maxY, borda) : 0
+        let faixa = app.faixaDoContraste(borda: borda)
+        let (topoDoContraste, fundoDoContraste) = (faixa.lowerBound, faixa.upperBound)
         Swift.print("auditoria | gasto por mês, \(cena) | \(lugares), faixa de \(app.topoDaFaixa) a \(app.peDaFaixa)"
                     + (contraste ? ", contraste de \(topoDoContraste) a \(fundoDoContraste)" : ""))
         for (peca, elemento) in zip(pecas, elementos) {

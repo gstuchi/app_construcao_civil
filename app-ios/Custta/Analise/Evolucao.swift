@@ -346,6 +346,9 @@ private struct ConteudoDaEvolucao: View {
             } else if let aceso {
                 let leitura = leituraDaEvolucao(serie, indice: aceso, vendida: vendida)
                 LeituraDaEvolucao(leitura: leitura)
+                    .reservaDaLeitura(letra) {
+                        LeiturasDaEvolucaoNaReserva(serie: serie, vendida: vendida).equatable()
+                    }
                     .padding(.bottom, 10)
                 BaseDoGrafico(meses: serie.map(\.mes), escala: escala, disposicao: .pontos, escolhido: aceso,
                               aoEscolher: escolher) {
@@ -392,10 +395,48 @@ private struct ConteudoDaEvolucao: View {
     }
 }
 
+/// As leituras de todos os meses da evolução, escondidas, para a reserva de altura medir a mais alta. Ela se compara
+/// pela série e pela venda (`.equatable()`): um mês aceso novo refaz o body do bloco, e não o dela, e as leituras de
+/// todos os meses não se refazem a cada mês do arrasto (ReservaDaLeituraTests).
+private struct LeiturasDaEvolucaoNaReserva: View, Equatable {
+    let serie: [PontoEvolucao]
+    let vendida: Bool
+    #if DEBUG
+    @Environment(\.contaDaReserva) private var contaDaReserva
+    #endif
+
+    nonisolated static func == (a: Self, b: Self) -> Bool { a.serie == b.serie && a.vendida == b.vendida }
+
+    var body: some View {
+        ForEach(serie.indices, id: \.self) { i in
+            #if DEBUG
+            let _ = contaDaReserva?.contar("evolucao")
+            #endif
+            TextoDaLeituraDaEvolucao(leitura: leituraDaEvolucao(serie, indice: i, vendida: vendida))
+        }
+    }
+}
+
 /// A leitura da evolução, 10 pt acima do gráfico (.leitura, parte1.css:286-289): o mês na nota, de peso médio; o gasto no
 /// número grande, com o R$ e os centavos menores; e, 2 pt abaixo, a amostra tracejada e o "no banco já seria", no
 /// subtítulo e no secundário do vidro, com o corrigido em mono, na cor do texto (parte1.js:216-218).
 private struct LeituraDaEvolucao: View {
+    let leitura: LeituraDoMes
+
+    var body: some View {
+        TextoDaLeituraDaEvolucao(leitura: leitura)
+            // A voz, sem o "·" da tela, com as duas séries pelo nome: "outubro de 2026, até hoje, gasto R$ 777.000,00,
+            // no banco já seria R$ 812.345,67".
+            .accessibilityElement(children: .combine)
+            .accessibilityLabel(leitura.falado)
+            .accessibilityIdentifier("leituraDaEvolucao")
+    }
+}
+
+/// O texto da leitura da evolução, sem a voz. A leitura à vista o põe dentro do elemento da voz, e a reserva de altura,
+/// sem nada em volta: as leituras escondidas dos outros meses não entram na árvore como elemento, rótulo nem
+/// identificador.
+private struct TextoDaLeituraDaEvolucao: View {
     let leitura: LeituraDoMes
     @Environment(\.paleta) private var paleta
     @Environment(\.vidro) private var vidro
@@ -423,11 +464,6 @@ private struct LeituraDaEvolucao: View {
                 }
             }
         }
-        // A voz, sem o "·" da tela, com as duas séries pelo nome: "outubro de 2026, até hoje, gasto R$ 777.000,00, no banco
-        // já seria R$ 812.345,67".
-        .accessibilityElement(children: .combine)
-        .accessibilityLabel(leitura.falado)
-        .accessibilityIdentifier("leituraDaEvolucao")
     }
 }
 

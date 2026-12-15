@@ -79,4 +79,20 @@ private struct BlocoNoAlto: ViewModifier {
             .onScrollPhaseChange { _, fase in if fase == .interacting { segurando = false } }
     }
 }
+
+/// O mês que o teste de tela da reserva de altura acende nos dois gráficos de mês ao abrir os Gráficos
+/// (`-custta.mesAceso AAAA-MM`), sem arrasto: o XCUIElement não tem `increment()` no iOS, e o arrasto perde toques na
+/// VM lenta do iOS 26.5. Nil sem o argumento.
+let mesAcesoPeloTeste: String? = UserDefaults.standard.string(forKey: "custta.mesAceso")
+
+extension View {
+    /// Acende o mês do teste nos dois gráficos ao abrir a tela; sem o argumento, nada.
+    func acendeOMesDoTeste(evolucao: Binding<String?>, gastoPorMes: Binding<String?>) -> some View {
+        onAppear {
+            guard let mes = mesAcesoPeloTeste else { return }
+            evolucao.wrappedValue = mes
+            gastoPorMes.wrappedValue = mes
+        }
+    }
+}
 #endif

@@ -173,18 +173,17 @@ struct BlocoDoGastoPorMes: View {
             if let leitura {
                 // A leitura, 10 pt acima do gráfico (.leitura, parte1.css:286-287): o mês na nota, de peso médio, e o valor no
                 // número grande, com o R$ e os centavos menores (spec `:42`).
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(leitura.rotulo)
-                        .font(.footnote.weight(.medium))
-                        .foregroundStyle(paleta.cor(vidro.secundario))
-                        .fixedSize(horizontal: false, vertical: true)
-                    ValorEmDinheiro(leitura.valor, mono: .grande)
-                }
-                // A voz, sem o "·" da tela: "outubro de 2026, R$ 29.905,40, este mês".
-                .accessibilityElement(children: .combine)
-                .accessibilityLabel(leitura.falado)
-                .accessibilityIdentifier("leituraDoGastoPorMes")
-                .padding(.bottom, 10)
+                TextoDaLeituraDoMes(rotulo: leitura.rotulo, valor: leitura.valor)
+                    // A voz, sem o "·" da tela: "outubro de 2026, R$ 29.905,40, este mês". Ela vem antes da reserva, e
+                    // as leituras escondidas dos outros meses ficam fora do elemento combinado.
+                    .accessibilityElement(children: .combine)
+                    .accessibilityLabel(leitura.falado)
+                    .accessibilityIdentifier("leituraDoGastoPorMes")
+                    .reservaDaLeitura(letra) {
+                        LeiturasDoGastoPorMesNaReserva(serie: serie, referencia: referencia, vendida: vendida)
+                            .equatable()
+                    }
+                    .padding(.bottom, 10)
             }
             BaseDoGrafico(meses: serie.map(\.mes), escala: escala, disposicao: .colunas, escolhido: aceso,
                           aoEscolher: escolher) {
@@ -224,6 +223,51 @@ struct BlocoDoGastoPorMes: View {
             }
             NumerosDoGastoPorMes(numeros: resumo.numeros)
                 .padding(.top, 14)
+        }
+    }
+}
+
+/// As leituras de todos os meses do gasto por mês, escondidas, para a reserva de altura medir a mais alta. Ela se
+/// compara pela série, pela referência e pela venda (`.equatable()`): um mês aceso novo refaz o body do bloco, e não o
+/// dela (ReservaDaLeituraTests). A série sai de novo a cada body do bloco, e por isso a comparação é pelos valores.
+private struct LeiturasDoGastoPorMesNaReserva: View, Equatable {
+    let serie: [PontoMensal]
+    let referencia: String
+    let vendida: Bool
+    #if DEBUG
+    @Environment(\.contaDaReserva) private var contaDaReserva
+    #endif
+
+    nonisolated static func == (a: Self, b: Self) -> Bool {
+        a.serie == b.serie && a.referencia == b.referencia && a.vendida == b.vendida
+    }
+
+    var body: some View {
+        ForEach(serie.indices, id: \.self) { i in
+            #if DEBUG
+            let _ = contaDaReserva?.contar("gastoPorMes")
+            #endif
+            let leitura = leituraDoGastoPorMes(serie[i], referencia: referencia, vendida: vendida)
+            TextoDaLeituraDoMes(rotulo: leitura.rotulo, valor: leitura.valor)
+        }
+    }
+}
+
+/// O texto da leitura do gasto por mês, sem a voz: o mês na nota, de peso médio, e o valor no número grande. A leitura
+/// à vista o põe dentro do elemento da voz, e a reserva de altura, sem nada em volta.
+private struct TextoDaLeituraDoMes: View {
+    let rotulo: String
+    let valor: String
+    @Environment(\.paleta) private var paleta
+    @Environment(\.vidro) private var vidro
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 2) {
+            Text(rotulo)
+                .font(.footnote.weight(.medium))
+                .foregroundStyle(paleta.cor(vidro.secundario))
+                .fixedSize(horizontal: false, vertical: true)
+            ValorEmDinheiro(valor, mono: .grande)
         }
     }
 }

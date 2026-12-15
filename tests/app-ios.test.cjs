@@ -1128,6 +1128,31 @@ test('Gráficos: o gancho do bloco no alto só em DEBUG, só com o argumento do 
                'sem o bloco pedido, a tela fica sem o .scrollPosition');
 });
 
+test('Gráficos: o mês aceso do teste de tela e a conta da reserva só em DEBUG', () => {
+  // O teste de tela da reserva de altura acende o mês pelo gancho (`-custta.mesAceso`), sem arrasto: o XCUIElement não
+  // tem increment() no iOS. Como o bloco no alto, o gancho mora no GanchoDoBloco.swift, inteiro em DEBUG, e a tela o
+  // chama só em DEBUG; sem o argumento, nada muda. A conta das leituras escondidas da reserva (ReservaDaLeituraTests)
+  // também é só de Debug: o Release não leva gancho de teste.
+  const tela = ler('app-ios/Custta/Analise/TelaDosGraficos.swift');
+  assert.match(tela, /\n\s*#if DEBUG\n\s*\.acendeOMesDoTeste\(evolucao: \$mesDaEvolucao, gastoPorMes: \$mesDoGastoPorMes\)\n\s*#endif\n/,
+               'o mês aceso do teste nos Gráficos, só em DEBUG');
+  const gancho = ler('app-ios/Custta/Analise/GanchoDoBloco.swift');
+  assert.match(gancho, /\nlet mesAcesoPeloTeste: String\? = UserDefaults\.standard\.string\(forKey: "custta\.mesAceso"\)\n/,
+               'o mês vem só do argumento do teste');
+  assert.match(gancho, /guard let mes = mesAcesoPeloTeste else \{ return \}/, 'sem o argumento, nada muda');
+  const base = ler('app-ios/Custta/Analise/BaseDosGraficos.swift');
+  assert.match(base, /\n#if DEBUG\n(?:(?!#endif)[\s\S])*\nstruct ContaDaReserva \{(?:(?!#endif)[\s\S])*@Entry var contaDaReserva: ContaDaReserva\? = nil\n\}\n#endif\n/,
+               'a conta da reserva e a chave dela, só em DEBUG');
+  for(const arquivo of ['Evolucao', 'GastoPorMes']){
+    const fonte = ler(`app-ios/Custta/Analise/${arquivo}.swift`);
+    const usos = fonte.match(/contaDaReserva/g) || [];
+    const emDebug = fonte.match(/#if DEBUG\n\s*(?:@Environment\(\\\.contaDaReserva\) private var contaDaReserva|let _ = contaDaReserva\?\.contar\("[a-zA-Z]+"\))\n\s*#endif/g) || [];
+    assert.equal(usos.length, (emDebug.join('\n').match(/contaDaReserva/g) || []).length,
+                 `${arquivo}: toda menção à conta da reserva dentro de um #if DEBUG`);
+    assert.equal(emDebug.length, 2, `${arquivo}: a chave e a chamada`);
+  }
+});
+
 test('Gráficos de mês: a grade e a linha da base fora dos prints do laudo das marcas, só em DEBUG e com o argumento', () => {
   // O laudo das marcas do gasto por mês mede cada barra contra a placa: com `-custta.gradeApagada YES`, nos dois prints, a
   // grade e a linha da base somem, como o fundo de cada pedaço do anel é a placa. Onde a barra cobre uma linha, o fundo

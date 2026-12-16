@@ -355,9 +355,9 @@ assert.match(jobLaudoEtapa4b, /\n    timeout-minutes: 60\n/, 'o laudo-etapa4-b t
 // anel, que saem do LeituraDosGraficosUITests.
 assert.deepStrictEqual(suitesInteiras(jobLaudoEtapa4c, 'only'), ['MarcasDosGraficosUITests'], 'o laudo-etapa4-c roda as marcas dos Gráficos, e só elas');
 assert.match(jobLaudoEtapa4c, /\n    timeout-minutes: 60\n/, 'o laudo-etapa4-c tem o teto de 60 min dos jobs da etapa 4');
-// As auditorias da análise que rodam à parte, num job só delas: hoje, as do Vale a pena, que no 7º push do 2b (#165)
-// levaram 9,0 dos 35,1 min do auditoria-etapa4, onde a evolução do 2c soma auditorias. O 2c põe aqui a cena da legenda
-// dos Gráficos, como extension da mesma classe.
+// As auditorias da análise que rodam à parte, num job só delas: as do Vale a pena, que no 7º push do 2b (#165) levaram 9,0
+// dos 35,1 min do auditoria-etapa4, e as da evolução, que o 2c pôs aqui, como extension da mesma classe. A cena da legenda
+// dos Gráficos ficou no auditoria-etapa4.
 assert.deepStrictEqual(suitesInteiras(jobAuditoriaEtapa4b, 'only'), ['OutrasAuditoriasDaAnaliseUITests'], 'o auditoria-etapa4-b roda as outras auditorias da análise, e só elas');
 assert.match(jobAuditoriaEtapa4b, /\n    timeout-minutes: 60\n/, 'o auditoria-etapa4-b tem o teto de 60 min dos jobs da etapa 4');
 assert.ok(existsSync(join(__dirname, '..', 'app-ios', 'CusttaTests', 'Analise')), 'os testes de unidade da análise moram em CusttaTests/Analise (o filtro de portões conta com a pasta)');

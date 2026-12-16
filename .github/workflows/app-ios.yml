@@ -19,10 +19,11 @@ name: app-ios
 #   etapa 3 moram no laudo-etapa3 desde a primeira);
 # - app-etapa4, laudo-etapa4 e auditoria-etapa4: os testes de tela, o laudo e as auditorias das telas da análise (etapa 4),
 #   que moram nas pastas Analise dos testes;
-# - laudo-etapa4-b: o laudo dos Gráficos (etapa 4, marco 2), que não cabia no laudo-etapa4 nem no app-etapa4;
+# - laudo-etapa4-b: o laudo dos Gráficos (etapa 4, marco 2), que não cabia no laudo-etapa4 nem no app-etapa4, menos o da
+#   evolução, que roda no laudo-etapa4;
 # - laudo-etapa4-c: as marcas dos Gráficos (etapa 4, marco 2), que não cabiam no laudo-etapa4-b com as do gasto por mês;
-# - auditoria-etapa4-b: as auditorias da análise que rodam à parte do auditoria-etapa4 (etapa 4): as do "Vale a pena?",
-#   que saíram dele para ele caber com as da evolução (marco 2).
+# - auditoria-etapa4-b: as auditorias da análise que rodam à parte do auditoria-etapa4 (etapa 4): as do "Vale a pena?" e as
+#   da evolução (marco 2).
 #
 # Também dispara quando muda um script que ele roda, ou que um deles importa (os portões, o simulador e as guardas dos
 # testes repetidos e refeitos), e o tests/workflow.test.cjs confere: sem isso, o PR que só mexe num deles passa sem rodar
@@ -850,7 +851,7 @@ jobs:
     needs: portoes
     if: ${{ !cancelled() && (needs.portoes.outputs.nivel == 'nucleo' || needs.portoes.outputs.nivel == 'telas') }}
     # Nos níveis nucleo e telas, no lugar do app: o build Release sem assinatura e os testes de unidade, sem os de tela.
-    # Sem medida ainda: o primeiro PR que rodar neste nível anota aqui o tempo do job.
+    # No #173, no nível telas, 20,5 min (run 49687150757).
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -917,7 +918,9 @@ jobs:
     needs: portoes
     if: ${{ !cancelled() && needs.portoes.outputs.nivel != 'nucleo' }}
     # Os testes de tela das telas da análise (etapa 4): as suítes da pasta CusttaUITests/Analise. Roda nos níveis telas e
-    # tudo. O mesmo preparo do app-etapa3; como lá, cada PR da etapa anota aqui o tempo do job. Sem medida ainda (4a).
+    # tudo. O mesmo preparo do app-etapa3; como lá, cada PR da etapa anota aqui o tempo do job.
+    # No fim do 2c (#170), 40,0 min: os 34 testes do AnaliseUITests em 23,0 e os 15 do ValeAPenaUITests em 5,7 (run
+    # 49408932266).
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -966,9 +969,11 @@ jobs:
     runs-on: macos-26
     needs: portoes
     if: ${{ !cancelled() && needs.portoes.outputs.nivel != 'nucleo' }}
-    # O laudo de leitura das telas da análise (etapa 4): o LeituraDaAnaliseUITests, que mora na pasta CusttaUITests/Analise.
-    # Roda nos níveis telas e tudo. As marcas da faixa do Vale a pena e o laudo dos Gráficos rodam no laudo-etapa4-b, e
-    # as marcas dos Gráficos, no laudo-etapa4-c. Sem medida ainda (4a): cada PR da etapa anota aqui o tempo.
+    # O laudo de leitura das telas da análise (etapa 4): o LeituraDaAnaliseUITests, que mora na pasta CusttaUITests/Analise,
+    # com as leituras do Vale a pena e, desde o 2c, as da evolução. Roda nos níveis telas e tudo. As marcas da faixa do
+    # Vale a pena e as outras leituras dos Gráficos rodam no laudo-etapa4-b, e as marcas dos Gráficos, no laudo-etapa4-c.
+    # Cada PR da etapa anota aqui o tempo.
+    # No fim do 2c (#170), 32,9 min: as 3 leituras do Vale a pena em 14,0 e as 2 da evolução em 9,1 (run 49408932266).
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -1022,7 +1027,9 @@ jobs:
     # O laudo dos Gráficos (etapa 4, marco 2): o LeituraDosGraficosUITests, que mora na pasta CusttaUITests/Analise. Roda
     # nos níveis telas e tudo. Na fatia 3 do 2a, as cenas de texto e os testes de tela dos Gráficos levavam o app-etapa4 a
     # 45,7 min projetados, acima dos ~45 do spec; o job nasceu antes, com as marcas da faixa do Vale a pena, para não passar
-    # vazio. As marcas dos Gráficos rodam no laudo-etapa4-c. Sem medida ainda: cada PR da etapa anota aqui o tempo.
+    # vazio. As leituras da evolução rodam no laudo-etapa4, e as marcas dos Gráficos, no laudo-etapa4-c. Cada PR da etapa
+    # anota aqui o tempo.
+    # No fim do 2c (#170), 35,1 min: as 5 leituras em 17,7 e as marcas da faixa em 4,0 (run 49408932266).
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -1076,9 +1083,10 @@ jobs:
     # As marcas dos Gráficos (etapa 4, marco 2): o MarcasDosGraficosUITests, que mora na pasta CusttaUITests/Analise.
     # Roda nos níveis telas e tudo. No 2b (#165), o laudo-etapa4-b mediu 40,2 min com as cenas de leitura do gasto por
     # mês, e as marcas do mês o levariam de 44 a 61 min projetados, acima dos ~42 do plano: elas rodaram no laudo-etapa4
-    # e vêm para cá com as marcas do anel, que saem do laudo-etapa4-b. Projeção pelo 7º push do 2b (run 48718078620): as
-    # marcas do anel levaram 153,3 s, e as do mês, 310,0 s; com o preparo daquele run (10 a 14 min), ~18 a 21 min.
-    # Sem medida ainda: cada PR da etapa anota aqui o tempo.
+    # e vieram para cá com as marcas do anel, que saíram do laudo-etapa4-b. As da evolução entraram no 2c. Cada PR da etapa
+    # anota aqui o tempo.
+    # No fim do 2c (#170), 29,2 min: as marcas do anel em 2,5, as do mês em 4,8 e as da evolução em 8,8 (run 49408932266,
+    # 2ª tentativa).
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -1130,8 +1138,9 @@ jobs:
     needs: portoes
     if: ${{ !cancelled() && needs.portoes.outputs.nivel != 'nucleo' }}
     # As auditorias de acessibilidade das telas da análise (etapa 4): o AuditoriaDaAnaliseUITests, que mora na pasta
-    # CusttaUITests/Analise. Roda nos níveis telas e tudo. As do "Vale a pena?" rodam no auditoria-etapa4-b.
-    # Sem medida ainda (4a): cada PR da etapa anota aqui o tempo.
+    # CusttaUITests/Analise. Roda nos níveis telas e tudo. As do "Vale a pena?" e as da evolução rodam no
+    # auditoria-etapa4-b. Cada PR da etapa anota aqui o tempo.
+    # No fim do 2c (#170), 30,4 min: as 6 auditorias em 17,0 (run 49408932266).
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -1182,11 +1191,10 @@ jobs:
     needs: portoes
     if: ${{ !cancelled() && needs.portoes.outputs.nivel != 'nucleo' }}
     # As auditorias de acessibilidade da análise (etapa 4) que rodam à parte do auditoria-etapa4: o
-    # OutrasAuditoriasDaAnaliseUITests, que mora na pasta CusttaUITests/Analise. Roda nos níveis telas e tudo. Hoje são
-    # as do "Vale a pena?", que saíram do auditoria-etapa4, onde a evolução do 2c soma auditorias: o plano o projeta em
-    # ~35 min com ela, e este job em ~23. Projeção pelo 7º push do 2b (run 48718078620): as duas levaram 449,9 s e
-    # 91,7 s; com o preparo daquele run (10 a 14 min), ~19 a 23 min.
-    # Sem medida ainda: cada PR da etapa anota aqui o tempo.
+    # OutrasAuditoriasDaAnaliseUITests, que mora na pasta CusttaUITests/Analise. Roda nos níveis telas e tudo. São as do
+    # "Vale a pena?", que saíram do auditoria-etapa4 antes do 2c, e as da evolução, que entraram aqui com ele. Cada PR da
+    # etapa anota aqui o tempo.
+    # No fim do 2c (#170), 31,2 min: as 2 do Vale a pena em 11,2 e as 2 da evolução em 8,5 (run 49408932266).
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1

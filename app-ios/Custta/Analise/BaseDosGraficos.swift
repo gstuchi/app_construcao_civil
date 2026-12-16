@@ -278,3 +278,51 @@ func corpoDoEixo(_ letra: DynamicTypeSize) -> Double {
     let tracos = UITraitCollection(preferredContentSizeCategory: UIContentSizeCategory(min(letra, .xxxLarge)))
     return UIFont.preferredFont(forTextStyle: .footnote, compatibleWith: tracos).pointSize
 }
+
+/// A reserva de altura da leitura de um gráfico de mês na letra de acessibilidade (decisão do Giovani de 14/12): a
+/// leitura ocupa sempre a altura da mais alta da série, com o texto no alto, e o gráfico embaixo não anda quando o mês
+/// aceso muda. Na maior letra, o mês por extenso e os valores quebram em mais ou menos linhas conforme o mês, e o
+/// gráfico andava sob o dedo no arrasto (52 pt entre outubro e novembro de 2026 na Casa Alphaville, nos dois gráficos).
+/// As leituras de todos os meses ficam no fundo, na largura toda, escondidas e fora da voz, só para dar a altura. Fora
+/// da letra de acessibilidade, nada muda: sem fundo, sem altura mínima e sem largura nova. O conteúdo fica com a mesma
+/// identidade nas duas, e a letra pode mudar com a tela aberta.
+private struct ReservaDaLeitura<Todas: View>: ViewModifier {
+    let ativa: Bool
+    let todas: Todas
+    @State private var altura: CGFloat = 0
+
+    func body(content: Content) -> some View {
+        content
+            .frame(maxWidth: ativa ? .infinity : nil, minHeight: ativa ? altura : nil, alignment: .topLeading)
+            .background(alignment: .topLeading) {
+                if ativa {
+                    ZStack(alignment: .topLeading) { todas }
+                        .fixedSize(horizontal: false, vertical: true)
+                        .hidden()
+                        .accessibilityHidden(true)
+                        .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { altura = $0 }
+                }
+            }
+    }
+}
+
+extension View {
+    /// Reserva para a leitura a altura da mais alta entre `todas`, na letra de acessibilidade.
+    func reservaDaLeitura<Todas: View>(_ letra: DynamicTypeSize, @ViewBuilder todas: () -> Todas) -> some View {
+        modifier(ReservaDaLeitura(ativa: letra.isAccessibilitySize, todas: todas()))
+    }
+}
+
+#if DEBUG
+/// Quem conta as leituras escondidas da reserva, por gráfico ("evolucao" ou "gastoPorMes"): no app, ninguém, e só o
+/// ReservaDaLeituraTests a define, para contar quantas vezes elas se refazem. Só em Debug, como os ganchos do laudo, e
+/// numa struct, como a `ContaDaSerieDaEvolucao`.
+struct ContaDaReserva {
+    let contar: (String) -> Void
+}
+
+extension EnvironmentValues {
+    /// A conta das leituras escondidas da reserva (`ContaDaReserva`); nil no app.
+    @Entry var contaDaReserva: ContaDaReserva? = nil
+}
+#endif

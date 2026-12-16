@@ -93,6 +93,60 @@ extension AnaliseUITests {
         }
     }
 
+    /// A reserva de altura na tela, na maior letra: a conferência da montagem. O portão é o ReservaDaLeituraTests, com
+    /// a obra e o hoje fixos. O mês aceso vem do gancho (`-custta.mesAceso`), um lançamento por mês, sem arrasto. Com
+    /// os dois meses antes do de hoje, o alto de cada gráfico fica no mesmo lugar, e nenhum texto da árvore começa com
+    /// o nome de um mês que não é o aceso: as leituras escondidas dos outros meses ficam fora da voz. Na Casa
+    /// Alphaville de 14/12/2026, os dois meses são novembro e outubro, com 52 pt de salto nos dois gráficos antes da
+    /// reserva; a força do teste depende dos nomes dos meses do dia.
+    @MainActor func testReservaDaLeituraNaMaiorLetra() throws {
+        continueAfterFailure = false
+        let nomes = ["janeiro", "fevereiro", "março", "abril", "maio", "junho", "julho", "agosto", "setembro",
+                     "outubro", "novembro", "dezembro"]
+        let hoje = Calendar(identifier: .gregorian).dateComponents([.year, .month], from: .now)
+        let atual = try XCTUnwrap(hoje.year) * 12 + (try XCTUnwrap(hoje.month)) - 1
+        let outroMes = try NSRegularExpression(pattern: "^\(Self.mesDaEvolucao)")
+        var altos: [[CGFloat]] = []
+        for atras in [1, 2] {
+            let (ano, mes) = ((atual - atras) / 12, (atual - atras) % 12 + 1)
+            let aceso = String(format: "%04d-%02d", ano, mes), nome = "\(nomes[mes - 1]) de \(ano)"
+            let maiorLetra = ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"]
+            let app = abrirApp(conta: "senha", dados: "analise", abrir: "graficos:v1",
+                               argumentos: ["-custta.reduzirMovimento", "YES", "-custta.mesAceso", aceso] + maiorLetra)
+            for grafico in ["evolucao", "gastoPorMes"] {
+                let elemento = app.elemento(grafico)
+                XCTAssertTrue(elemento.waitForExistence(timeout: 30), "\(aceso): o gráfico \(grafico)")
+                // O mês do gancho chega depois de a tela abrir: espera o valor do gráfico com ele.
+                let comOMes = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in
+                    (elemento.value as? String)?.hasPrefix(nome) == true
+                }, object: nil)
+                XCTAssertEqual(XCTWaiter().wait(for: [comOMes], timeout: 10), .completed,
+                               "\(aceso): \(grafico) com \(nome)")
+            }
+            // A reserva mede as leituras escondidas depois do layout e pede outro: o alto dos gráficos vale com a tela
+            // assentada, quando duas leituras seguidas, a 0,3 s uma da outra, dão o mesmo.
+            var alto = ["evolucao", "gastoPorMes"].map { app.elemento($0).frame.minY }
+            for _ in 0..<10 {
+                Thread.sleep(forTimeInterval: 0.3)
+                let agora = ["evolucao", "gastoPorMes"].map { app.elemento($0).frame.minY }
+                if agora == alto { break }
+                alto = agora
+            }
+            altos.append(alto)
+            let textos = arvore(try app.snapshot()).flatMap { [$0.label, $0.value as? String ?? ""] }
+            let vazados = textos.filter { texto in
+                !texto.hasPrefix(nome)
+                    && outroMes.firstMatch(in: texto, range: NSRange(texto.startIndex..., in: texto)) != nil
+            }
+            XCTAssertEqual(vazados, [], "\(aceso): a voz tem a leitura de outro mês")
+            app.terminate()
+        }
+        print("reserva da leitura na tela | o alto da evolução e do gasto por mês, no mês passado e no anterior:"
+              + " \(altos)")
+        XCTAssertEqual(altos[0][0], altos[1][0], accuracy: 0.5, "a evolução andou: \(altos)")
+        XCTAssertEqual(altos[0][1], altos[1][1], accuracy: 0.5, "o gasto por mês andou: \(altos)")
+    }
+
     @MainActor func testEvolucaoCortadaEVendida() {
         continueAfterFailure = false
         let (mes, valor) = (Self.mesDaEvolucao, Self.valorDaEvolucao)

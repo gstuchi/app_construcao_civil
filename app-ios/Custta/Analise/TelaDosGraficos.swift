@@ -95,6 +95,10 @@ struct TelaDosGraficos: View {
         #if DEBUG
         .blocoNoAltoDoLaudo(altoDoBlocoNoLaudo)
         #endif
+        // O mês aceso do teste de tela da reserva de altura (`-custta.mesAceso`), sem arrasto.
+        #if DEBUG
+        .acendeOMesDoTeste(evolucao: $mesDaEvolucao, gastoPorMes: $mesDoGastoPorMes)
+        #endif
         .background { LeitorDaLetra(barra: barra) }
         .pausaOFundoAoRolar()
         .bordaDeRolagem(abas: true)

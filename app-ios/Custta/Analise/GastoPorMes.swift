@@ -292,7 +292,10 @@ struct NumerosDoGastoPorMes: View {
                     NumeroCurto(texto: numero.valor)
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
+                // Um elemento por número, com o rótulo e o valor; o maior diz o mês por extenso e com o ano, que a tela
+                // abrevia ("Maior · jun/24" seria lido com a barra).
                 .accessibilityElement(children: .combine)
+                .accessibilityLabel(numero.falado)
             }
         }
         .padding(.top, 12)

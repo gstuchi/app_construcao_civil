@@ -115,22 +115,17 @@ struct ObraView: View {
                         LinhaDosAfazeresView(linha: linhaDosAfazeres(obra.afazeres))
                     }
                     .buttonStyle(.plain)
-                    // Os gastos por tópico, só com gastos: a barra empilhada no lugar do mini-anel (pedida em 29/10), sem toque
-                    // e sem "Gráficos ›" até os Gráficos chegarem (PR 2b).
+                    // Os gastos por tópico, só com gastos: a barra empilhada no lugar do mini-anel (pedida em 29/10), na
+                    // porta dos Gráficos, como a dos afazeres (marco 2, T8).
                     if !obra.gastos.isEmpty {
-                        let pedacos = pedacosDoAnel(gastoPorTopico(obra))
-                        // Um elemento só para o VoiceOver, como os outros blocos: o título e os pedaços com o %, sem a
-                        // legenda, que repetiria os maiores. Com o .contain, o título vinha duas vezes (no texto e na barra),
-                        // e esconder um filho dentro dele não o tira da árvore.
-                        BlocoDeVidro {
-                            Text("Gastos por tópico").font(.body.weight(.semibold)).foregroundStyle(paleta.cor(.texto))
-                                .padding(.bottom, 8)
-                            BarraDeTopicos(pedacos: pedacos, topicos: topicos)
+                        NavigationLink(value: RotaDeObras.analise(.graficos(obra.id))) {
+                            BlocoDosGastosPorTopico(pedacos: pedacosDoAnel(gastoPorTopico(obra)), topicos: topicos)
                         }
-                        .accessibilityElement(children: .ignore)
-                        .accessibilityLabel("Gastos por tópico")
-                        .accessibilityValue(faladoDaBarra(pedacos, topicos: topicos))
-                        .accessibilityIdentifier("gastosPorTopico")
+                        .buttonStyle(.plain)
+                        // O Controle por Voz chama a porta pelo texto do link ("Tocar Gráficos") e pelo título; a dica diz
+                        // aonde ela leva, que o rótulo não diz.
+                        .accessibilityInputLabels(["Gráficos", "Gastos por tópico"])
+                        .accessibilityHint("Abre os Gráficos")
                     }
                     // 18 pt acima dos lançamentos (mockup, .lan-cab). A marca da ponte cobre a pílula e os 6 pt de cima dela: a
                     // lupa leva o topo da marca ao alto da parte à vista, e a pílula para onde parava na ScrollView (y 129 no 18
@@ -182,7 +177,8 @@ struct ObraView: View {
                     .listSectionSpacing(16)
                 }
                 .linhaDaListaDaObra()
-                // O Orçamento e os afazeres (NavigationLink) sem o chevron da célula, que estreitava o bloco.
+                // O Orçamento, os afazeres e os gastos por tópico (NavigationLink) sem o chevron da célula, que estreitava
+                // o bloco.
                 .navigationLinkIndicatorVisibility(.hidden)
             }
             .listStyle(.plain)

@@ -17,6 +17,7 @@ import CusttaNucleo
    a7  Casa Morumbi, 30 meses de gastos, com 3 meses parados no meio (os últimos 24 meses)
    a8  a Casa Alphaville sem a venda estimada (o Relatório e o PDF sem venda)
    a9  a Casa Alphaville pronta, com os 46 gastos (as ações da fase numa obra de lista longa, para a auditoria na maior letra)
+   a10 Casa Atibaia, só com gastos depois de hoje (amanhã, daqui a 1 mês e daqui a 2 meses): a evolução vazia, com o fora
    A Cotia, o Terreno Granja e o Sobrado Vila Nova começam no dia 1º deste mês, e os gastos deles caem neste mês: o dia do
    mockup, sem passar de hoje (no dia 1º, todos caem nele). */
 extension DadosDeExemplo {
@@ -100,6 +101,11 @@ extension DadosDeExemplo {
             }),
             copiaDaCasa("a8", ["valorEstimadoVenda": .nulo]),
             copiaDaCasa("a9", ["fase": .texto("pronta")]),
+            obra("a10", "Casa Atibaia", inicio: hojeISO, gastos: [
+                gasto("f1", 40_000, "terreno", "Sinal do terreno", dias(1)),
+                gasto("f2", 18_000, "projeto", "Projeto arquitetônico", meses(1)),
+                gasto("f3", 6_500, "fundacao", "Sondagem do solo", meses(2)),
+            ]),
         ])
         return .objeto(raiz)
     }

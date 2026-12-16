@@ -127,7 +127,7 @@ struct DadosDeExemploTests {
             return dataLocalISO(calendario.date(byAdding: .day, value: dia - 1, to: alvo)!, fuso: .current)
         }
         let estado = Estado.de(DadosDeExemplo.vitrineDaAnalise(hoje: hoje))
-        #expect(estado.obras.map(\.id) == ["v1", "v2", "v3", "a1", "a2", "a3", "a4", "a5", "a6", "a7", "a8", "a9"])
+        #expect(estado.obras.map(\.id) == ["v1", "v2", "v3", "a1", "a2", "a3", "a4", "a5", "a6", "a7", "a8", "a9", "a10"])
         #expect(Array(estado.obras.prefix(3)) == Estado.de(DadosDeExemplo.vitrine(hoje: hoje)).obras, "a vitrine de sempre na frente")
         let obra = Dictionary(uniqueKeysWithValues: estado.obras.map { ($0.id, $0) })
         let ids = estado.obras.flatMap { $0.gastos.map(\.id) }
@@ -184,6 +184,12 @@ struct DadosDeExemploTests {
         let pronta = try #require(obra["a9"])
         #expect(pronta.nome == "Casa Alphaville" && pronta.fase == .pronta && pronta.venda == nil && pronta.valorEstimadoVenda == 1_450_000)
         #expect(pronta.gastos.map(\.valor) == casa.gastos.map(\.valor))
+        // a10: só gastos depois de hoje (amanhã, daqui a 1 mês e daqui a 2 meses): a evolução vazia, com o fora a vencer.
+        let atibaia = try #require(obra["a10"])
+        #expect(atibaia.nome == "Casa Atibaia" && atibaia.dataInicio == iso && atibaia.fase == .construcao)
+        #expect(atibaia.gastos.map(\.data) == [dias(1), meses(1), meses(2)] && atibaia.gastos.allSatisfy { $0.data > iso })
+        #expect(evolucaoSemGasto(atibaia, hoje: iso))
+        #expect(fraseForaDaEvolucao(atibaia, hoje: iso) == "Fora do gráfico: \(moeda(64_500)) a vencer (depois de hoje).")
     }
 
     /// A conta de mês para trás dos falsos no fim do mês: o dia que o mês não tem fica no último dele, sem transbordar para 1º de

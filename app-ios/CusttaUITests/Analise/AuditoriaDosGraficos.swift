@@ -2,8 +2,9 @@ import XCTest
 
 /* As auditorias de acessibilidade dos Gráficos (2a, tarefa 8, e o gasto por mês, do 2b), na máquina da
    AuditoriaDaAnaliseUITests (`AuditoriaDeTela`), no job dela (`auditoria-etapa4`), como manda a condição 3 do plano do
-   marco 2. O contraste é auditado com superfícies sólidas, como no resto do app; a leitura sobre o vidro de verdade é o
-   laudo (LeituraDosGraficos.swift). */
+   marco 2. As da evolução (2c) rodam no auditoria-etapa4-b (AuditoriaDaEvolucao.swift), com a máquina de bloco daqui,
+   o `auditarOBloco`. O contraste é auditado com superfícies sólidas, como no resto do app; a leitura sobre o vidro de
+   verdade é o laudo (LeituraDosGraficos.swift). */
 extension AuditoriaDaAnaliseUITests {
     /// Escolhe a Estrutura (o 2º pedaço) pelo toque no anel e espera o "Ver gastos". Com Reduzir movimento, o anel abre
     /// pronto, sem a entrada.
@@ -105,34 +106,47 @@ extension AuditoriaDaAnaliseUITests {
                       (" com Reduzir transparência", solido)]
         for (nome, opcao) in opcoes {
             for (cena, posicao, pecas) in posicoes {
-                try auditarOGastoPorMes("maior letra\(nome), \(cena)", maiorLetra + opcao + posicao, pecas: pecas, tiposDeAuditoria)
+                try auditarOBloco("gasto por mês", "maior letra\(nome), \(cena)", maiorLetra + opcao + posicao, pecas: pecas,
+                                  tiposDeAuditoria)
             }
         }
-        try auditarOGastoPorMes("maior letra, a legenda", maiorLetra + fim, obra: "v1",
-                                pecas: ["legendaDoGastoPorMes", "numerosDoGastoPorMes"], tiposDeAuditoria)
+        try auditarOBloco("gasto por mês", "maior letra, a legenda", maiorLetra + fim, obra: "v1",
+                          pecas: ["legendaDoGastoPorMes", "numerosDoGastoPorMes"], tiposDeAuditoria)
     }
 
     /// O gasto por mês na letra padrão, na Casa Morumbi: o bloco inteiro cabe no fim da tela, com o aviso dos 24 meses. E o
-    /// contraste dele com superfícies sólidas, no escuro e no claro, com o aviso em âmbar.
+    /// contraste dele com superfícies sólidas, no escuro e no claro, com o aviso em âmbar. A legenda, que só aparece com
+    /// parcela a vencer, e a Casa Morumbi não tem: o fim da tela da Casa Alphaville (v1), na letra padrão e no contraste dos
+    /// dois temas, com o quadrado cinza e o hachurado do a vencer.
     @MainActor func testGastoPorMesNaLetraPadrao() throws {
         let fim = ["-custta.rolagem", "99999"]
         let pecas = ["cabecalhoDoGastoPorMes", "leituraDoGastoPorMes", "gastoPorMes", "avisoDos24MesesDoGastoPorMes",
                      "numerosDoGastoPorMes"]
-        try auditarOGastoPorMes("letra padrão", fim, pecas: pecas, tiposDeAuditoria)
+        try auditarOBloco("gasto por mês", "letra padrão", fim, pecas: pecas, tiposDeAuditoria)
         for tema in temas {
-            try auditarOGastoPorMes("contraste no \(tema)", ["-custta.tema", tema] + solido + fim, pecas: pecas, [.contrast])
+            try auditarOBloco("gasto por mês", "contraste no \(tema)", ["-custta.tema", tema] + solido + fim, pecas: pecas,
+                              [.contrast])
+        }
+        let legenda = ["legendaDoGastoPorMes", "numerosDoGastoPorMes"]
+        try auditarOBloco("gasto por mês", "letra padrão, a legenda", fim, obra: "v1", pecas: legenda, tiposDeAuditoria)
+        for tema in temas {
+            try auditarOBloco("gasto por mês", "contraste no \(tema), a legenda", ["-custta.tema", tema] + solido + fim,
+                              obra: "v1", pecas: legenda, [.contrast])
         }
     }
+}
 
+extension AuditoriaDeTela {
     /// Abre os Gráficos da obra (a Casa Morumbi, se não vier outra) com a tela parada na posição dos argumentos, espera as
-    /// peças pedidas assentarem inteiras na faixa, audita e confere que elas ficaram onde estavam: a tela que salta durante
-    /// a auditoria não foi medida.
-    @MainActor private func auditarOGastoPorMes(_ cena: String, _ argumentos: [String], obra: String = "a7", pecas: [String],
-                                                _ tipos: XCUIAccessibilityAuditType) throws {
+    /// peças pedidas do bloco assentarem inteiras na faixa, audita e confere que elas ficaram onde estavam: a tela que salta
+    /// durante a auditoria não foi medida. O nome do bloco ("gasto por mês", "evolução") vai no log e nas falhas. Mora no
+    /// protocolo porque serve às duas classes: o gasto por mês, aqui, e a evolução, no OutrasAuditoriasDaAnaliseUITests.
+    @MainActor func auditarOBloco(_ bloco: String, _ cena: String, _ argumentos: [String], obra: String = "a7",
+                                  pecas: [String], _ tipos: XCUIAccessibilityAuditType) throws {
         let app = abrirApp(conta: "senha", dados: "analise", abrir: "graficos:\(obra)", argumentos: parado + argumentos)
         defer { app.terminate() }
         let elementos = pecas.map { app.elemento($0) }
-        XCTAssertTrue(elementos[0].waitForExistence(timeout: 30), "\(cena): o gasto por mês")
+        XCTAssertTrue(elementos[0].waitForExistence(timeout: 30), "\(bloco), \(cena): \(pecas[0])")
         // A posição chega depois do primeiro layout, e a tela assenta: as peças paradas em duas leituras seguidas.
         Thread.sleep(forTimeInterval: 2)
         var antes = elementos.map(\.frame)
@@ -145,27 +159,24 @@ extension AuditoriaDaAnaliseUITests {
         }
         // Para ler na CI, que não guarda o resultado dos testes: onde cada peça ficou.
         let lugares = zip(pecas, antes).map { "\($0) de \($1.minY) a \($1.maxY)" }.joined(separator: ", ")
-        // O contraste, o `auditar` só cobra do que fica de max(barra, borda) a min(cápsula, tela - borda), e o achado de fora
-        // sai calado (de 140 a 734 pt no 18 Pro): nas cenas de contraste, as peças ficam inteiras também nessa faixa, mais
-        // estreita que a do `naFaixa`. A conta é a do `topoDoConteudo` e a do `fundoDaTela` do `auditar` (AuditoriaUITests.swift),
-        // sem a folha: se ela mudar lá, muda aqui.
+        // Nas cenas de contraste, as peças ficam inteiras também na faixa que ele cobra, mais estreita que a do `naFaixa`.
         let contraste = tipos.contains(.contrast)
-        let abas = (app.abasDaCapsula + [app.buttons["botaoMais"]]).filter(\.exists).map(\.frame)
-        let fundoDoContraste = abas.isEmpty ? app.frame.maxY : min(abas.map(\.minY).min()!, app.frame.maxY - borda)
-        let barra = app.navigationBars.firstMatch
-        let topoDoContraste = barra.exists ? max(barra.frame.maxY, borda) : 0
-        Swift.print("auditoria | gasto por mês, \(cena) | \(lugares), faixa de \(app.topoDaFaixa) a \(app.peDaFaixa)"
+        let faixa = app.faixaDoContraste(borda: borda)
+        let (topoDoContraste, fundoDoContraste) = (faixa.lowerBound, faixa.upperBound)
+        Swift.print("auditoria | \(bloco), \(cena) | \(lugares), faixa de \(app.topoDaFaixa) a \(app.peDaFaixa)"
                     + (contraste ? ", contraste de \(topoDoContraste) a \(fundoDoContraste)" : ""))
         for (peca, elemento) in zip(pecas, elementos) {
-            XCTAssertTrue(app.naFaixa(elemento), "\(cena): \(peca) inteiro na faixa da auditoria")
+            XCTAssertTrue(app.naFaixa(elemento), "\(bloco), \(cena): \(peca) inteiro na faixa da auditoria")
             if contraste {
                 XCTAssertTrue(elemento.frame.minY >= topoDoContraste && elemento.frame.maxY <= fundoDoContraste,
-                              "\(cena): \(peca) inteiro na faixa do contraste, de \(topoDoContraste) a \(fundoDoContraste)")
+                              "\(bloco), \(cena): \(peca) inteiro na faixa do contraste, "
+                                + "de \(topoDoContraste) a \(fundoDoContraste)")
             }
         }
         try auditar(app, tipos)
         for (peca, (elemento, quadro)) in zip(pecas, zip(elementos, antes)) {
-            XCTAssertEqual(elemento.frame.minY, quadro.minY, accuracy: 0.5, "\(cena): \(peca) no mesmo lugar depois da auditoria")
+            XCTAssertEqual(elemento.frame.minY, quadro.minY, accuracy: 0.5,
+                           "\(bloco), \(cena): \(peca) no mesmo lugar depois da auditoria")
         }
     }
 }

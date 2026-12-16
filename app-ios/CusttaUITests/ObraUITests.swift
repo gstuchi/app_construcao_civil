@@ -195,7 +195,7 @@ final class ObraUITests: XCTestCase {
 
     /// Embaixo das ações, os afazeres e os gastos por tópico, blocos de vidro na grade, 12 pt um do outro: o bloco dos gastos
     /// por tópico é um elemento só no VoiceOver, com o título e os pedaços no rótulo e no valor (a legenda, dentro dele, não
-    /// é lida de novo), sem toque (a porta para os Gráficos chega com eles); depois, os lançamentos.
+    /// é lida de novo), e é o botão que abre os Gráficos, com o "Gráficos" dentro; depois, os lançamentos.
     func testAfazeresEGastosPorTopicoEmBlocos() {
         let app = abrirApp(conta: "senha", dados: "vitrine", abrir: "obra:v1")
         XCTAssertTrue(app.elemento("tituloDaObra").waitForExistence(timeout: 10))
@@ -215,8 +215,25 @@ final class ObraUITests: XCTestCase {
         // O VoiceOver lê só o bloco. O XCUITest mostra os textos de dentro como filhos dele, como os do `indicadorTotal`
         // (.combine) e o dos afazeres (.ignore); com o .contain de antes, o bloco não tinha rótulo nem valor.
         XCTAssertTrue(topicos.staticTexts["e mais 10 tópicos"].exists, "a legenda dentro do bloco")
-        XCTAssertFalse(app.buttons["gastosPorTopico"].exists, "o bloco não é botão")
+        XCTAssertTrue(topicos.staticTexts["Gráficos"].exists, "o \"Gráficos ›\" dentro do bloco")
+        XCTAssertTrue(app.buttons["gastosPorTopico"].exists, "o bloco é botão")
         XCTAssertGreaterThan(app.elemento("lancamentos").frame.minY, bloco.maxY, "os lançamentos depois")
+    }
+
+    /// O bloco dos gastos por tópico é a porta dos Gráficos (marco 2, T8): o toque empurra a tela dos Gráficos da obra, e o
+    /// voltar devolve a obra.
+    func testGastosPorTopicoAbreOsGraficos() {
+        let app = abrirApp(conta: "senha", dados: "vitrine", abrir: "obra:v1")
+        XCTAssertTrue(app.elemento("tituloDaObra").waitForExistence(timeout: 10))
+        let porta = app.buttons["gastosPorTopico"]
+        app.rolarAte(app.elemento("gastosPorTopico"))
+        XCTAssertTrue(porta.exists, "o bloco é botão")
+        porta.tap()
+        XCTAssertTrue(app.navigationBars["Gráficos"].waitForExistence(timeout: 5), "o toque empurra os Gráficos")
+        XCTAssertEqual(app.elemento("obraDaAnalise").label, "Casa Alphaville")
+        app.navigationBars.buttons.firstMatch.tap()
+        XCTAssertTrue(app.elemento("gastosPorTopico").waitForExistence(timeout: 5), "o voltar devolve a obra")
+        XCTAssertFalse(app.navigationBars["Gráficos"].exists)
     }
 
     /// O "<1%" falado como "menos de 1%" no bloco: a Casa Granja Viana tem o Outros (R$ 950,00) e o Extras (R$ 180,00) abaixo

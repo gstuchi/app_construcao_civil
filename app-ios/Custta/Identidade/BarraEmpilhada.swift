@@ -4,8 +4,8 @@ import CusttaNucleo
 /* A barra empilhada de tópicos e a hachura da identidade nova (etapa 4; a barra foi pedida pelo Giovani em 29/10, no lugar
    do mini-anel da obra: parte1.css:206-216 e "Mudanças de 29/10" do LEIA-ME). Desenhadas em Shape, sem Swift Charts. Os
    pedaços e as larguras vêm do núcleo (Pedacos.swift): os 6 maiores nas cores do anel e o "Outros" em cinza (onde o tópico
-   fixo "Outros" sempre fica), com o vão e o piso de largura. A barra não tem toque: a porta para os Gráficos chega com eles
-   (PR 2b). */
+   fixo "Outros" sempre fica), com o vão e o piso de largura. A barra não tem toque próprio: o bloco dos gastos por tópico
+   da obra, em volta dela, é a porta dos Gráficos (BlocoDosGastosPorTopico, em BlocosDaObra.swift). */
 
 /// A cor de um pedaço: as seis do anel, do maior para o menor, e o cinza do "Outros" (ou do tópico sozinho no cinza: o fixo
 /// "Outros", ou o 7º de uma obra com 7 sem ele).
@@ -78,10 +78,9 @@ struct BarraDeTopicos: View {
             BarraEmpilhada(pedacos: pedacos)
                 .padding(8)
                 .placa(forte: true)
+                // Só o identificador, para os testes acharem o quadro da barra: o que o VoiceOver diz é do bloco em volta
+                // (BlocoDosGastosPorTopico).
                 .accessibilityElement(children: .ignore)
-                .accessibilityLabel("Gastos por tópico")
-                .accessibilityValue(faladoDaBarra(pedacos, topicos: topicos))
-                .accessibilityAddTraits(.isImage)
                 .accessibilityIdentifier("barraDeTopicos")
                 .padding(.top, 2)
                 .padding(.bottom, 8)
@@ -108,8 +107,8 @@ struct BarraDeTopicos: View {
 }
 
 /// O que o VoiceOver diz da barra: cada pedaço com o nome e o % da obra, separados por ponto e vírgula, com o "<1%" falado
-/// como "menos de 1%" (o `porcentoFalado` do núcleo), como no rótulo do mockup. Serve à barra e ao bloco "Gastos por
-/// tópico" da obra, que é um elemento só.
+/// como "menos de 1%" (o `porcentoFalado` do núcleo), como no rótulo do mockup. É o valor do bloco "Gastos por tópico" da
+/// obra, que é um elemento só.
 func faladoDaBarra(_ pedacos: [PedacoDoAnel], topicos: [String: Topico]) -> String {
     let total = pedacos.reduce(0) { $0 + $1.bruto }
     return pedacos.map { pedaco in

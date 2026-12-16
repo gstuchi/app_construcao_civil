@@ -1106,14 +1106,18 @@ test('tela Orçamento: a rolagem fixa do laudo só em DEBUG, só com o argumento
 });
 
 test('Gráficos: o gancho do bloco no alto só em DEBUG, só com o argumento do teste e sem folha aberta', () => {
-  // As cenas do gasto por mês no laudo param pelo bloco (`-custta.blocoNoAlto`), e não por pt: no 2c, a evolução entra acima
-  // dele (conselho de 09/12). Como a rolagem fixa, o gancho só existe em Debug, só com o argumento do teste e nunca com uma
-  // folha na cena: no iOS 26, rolar a tela atrás da folha parou a thread principal de 14 a 21 s (run 40590390423).
+  // As cenas dos gráficos de mês no laudo param pelo bloco (`-custta.blocoNoAlto`), e não por pt: a evolução, que entrou acima
+  // do gasto por mês no 2c, não mexe nas cenas dele (conselho de 09/12). Como a rolagem fixa, o gancho só existe em Debug, só
+  // com o argumento do teste e nunca com uma folha na cena: no iOS 26, rolar a tela atrás da folha parou a thread principal de
+  // 14 a 21 s (run 40590390423).
   const tela = ler('app-ios/Custta/Analise/TelaDosGraficos.swift');
   assert.match(tela, /\n\s*#if DEBUG\n\s*\.blocoNoAltoDoLaudo\(altoDoBlocoNoLaudo\)\n\s*#endif\n/,
                'o gancho na rolagem dos Gráficos, só em DEBUG');
-  assert.match(tela, /\n\s*#if DEBUG\n\s*\.blocoDoLaudo\("gastoPorMes", alto: \$altoDoBlocoNoLaudo\)\n\s*#endif\n/,
-               'a medida do bloco, só em DEBUG');
+  for(const bloco of ['evolucao', 'gastoPorMes']){
+    assert.match(tela, new RegExp(`\\n\\s*#if DEBUG\\n\\s*\\.blocoDoLaudo\\("${bloco}", alto: \\$altoDoBlocoNoLaudo\\)\\n\\s*#endif\\n`),
+                 `a medida do bloco ${bloco}, só em DEBUG`);
+  }
+  assert.equal((tela.match(/\.blocoDoLaudo\(/g) || []).length, 2, 'só os dois blocos têm a medida');
   const gancho = ler('app-ios/Custta/Analise/GanchoDoBloco.swift');
   assert.match(gancho, /^#if DEBUG\n/, 'o arquivo do gancho começa em DEBUG');
   assert.match(gancho, /\n#endif\n$/, 'e termina no #endif');
@@ -1162,35 +1166,41 @@ test('Gráficos de mês: o arrasto para o fundo, e cada mês novo vibra', () => 
                'o fundo para no começo do arrasto e volta no fim dele');
   assert.match(gesto, /case \.began:\n\s*comecou\(\)\n\s*mudou\(context\.converter\.localLocation\.x\)\n\s*case \.changed: mudou\(context\.converter\.localLocation\.x\)\n\s*case \.ended, \.cancelled: terminou\(\)\n/,
                'o começo e o fim do arrasto chegam do pan: solto ou cancelado, o fundo volta');
-  assert.match(ler('app-ios/Custta/Analise/GastoPorMes.swift'), /\n\s*\.sensoryFeedback\(\.selection, trigger: escolhido\)\n/,
-               'a vibração de seleção a cada mês novo');
+  for(const arquivo of ['GastoPorMes', 'Evolucao']){
+    assert.match(ler(`app-ios/Custta/Analise/${arquivo}.swift`), /\n\s*\.sensoryFeedback\(\.selection, trigger: escolhido\)\n/,
+                 `${arquivo}: a vibração de seleção a cada mês novo`);
+  }
 });
 
-test('gasto por mês: o dedo compara com a escolha lida na hora, sem depender do arrasto na VM', () => {
-  // Durante o arrasto, o pan do UIKit segue com a closure de quando ele começou (GestoNosMeses.swift). O `escolher` do bloco
-  // compara o mês sob o dedo com o mês aceso da escolha lida do binding na hora da chamada, e não com o `aceso` do `body`
-  // nem com uma cópia da escolha: senão, o arrasto que termina no mês que estava aceso deixa aceso o vizinho (o conserto do
-  // 4b). O teste de tela desse arrasto passa sem provar nada quando o arrasto se perde na VM do iOS 26; esta guarda não
-  // depende dela. A comparação também deixa de gravar o mês que já está aceso: o toque no mês padrão não vibra.
-  const texto = ler('app-ios/Custta/Analise/GastoPorMes.swift').replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/.*$/gm, '');
-  const escolher = texto.match(/let escolher: \(Int\) -> Void = \{ mes in\n([\s\S]*?)\n {8}\}\n/);
-  assert.ok(escolher, 'o escolher do bloco');
-  assert.match(escolher[1], /^\s*guard serie\.indices\.contains\(mes\) else \{ return \}\s+if mes != mesAceso\(serie, escolhido: escolhido, referencia: referencia\) \{\s*escolhido = serie\[mes\]\.mes\s*\}\s*$/,
-               'o mês sob o dedo contra o aceso da escolha lida na hora, e só o mês novo vira a escolha');
-  assert.match(texto, /\baoEscolher: escolher\)/, 'a base recebe esse escolher');
+test('Gráficos de mês: o dedo compara com a escolha lida na hora, sem depender do arrasto na VM', () => {
+  // Durante o arrasto, o pan do UIKit segue com a closure de quando ele começou (GestoNosMeses.swift). O `escolher` de cada
+  // bloco compara o mês sob o dedo com o mês aceso da escolha lida do binding na hora da chamada, e não com o `aceso` do
+  // `body` nem com uma cópia da escolha: senão, o arrasto que termina no mês que estava aceso deixa aceso o vizinho (o
+  // conserto do 4b). Os testes de tela desse arrasto passam sem provar nada quando o arrasto se perde na VM do iOS 26; esta
+  // guarda não depende dela. A comparação também deixa de gravar o mês que já está aceso: o toque no mês padrão não vibra.
+  const blocos = [['GastoPorMes', 'mesAceso\\(serie, escolhido: escolhido, referencia: referencia\\)'],
+                  ['Evolucao', 'mesAcesoDaEvolucao\\(serie, escolhido: escolhido\\)']];
+  for(const [arquivo, aceso] of blocos){
+    const texto = ler(`app-ios/Custta/Analise/${arquivo}.swift`).replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/.*$/gm, '');
+    const escolher = texto.match(/let escolher: \(Int\) -> Void = \{ mes in\n([\s\S]*?)\n {8}\}\n/);
+    assert.ok(escolher, `${arquivo}: o escolher do bloco`);
+    assert.match(escolher[1], new RegExp(`^\\s*guard serie\\.indices\\.contains\\(mes\\) else \\{ return \\}\\s+if mes != ${aceso} \\{\\s*escolhido = serie\\[mes\\]\\.mes\\s*\\}\\s*$`),
+                 `${arquivo}: o mês sob o dedo contra o aceso da escolha lida na hora, e só o mês novo vira a escolha`);
+    assert.match(texto, /\baoEscolher: escolher\)/, `${arquivo}: a base recebe esse escolher`);
+  }
 });
 
 test('Gráficos de mês: o VoiceOver ouve um aviso só por dado novo, o da tela', () => {
   // Com dado novo, a tela dos Gráficos avisa o VoiceOver uma vez (plano do marco 2, PR 2b). Um aviso por gráfico cortaria o outro:
   // os gráficos de mês não avisam por conta própria.
-  // Os arquivos dos gráficos são os que usam as peças deles: a evolução, no 2c, entra sem mudar a guarda. A `Mensagem` também
-  // avisa, a cada texto novo (Componentes.swift).
+  // Os arquivos dos gráficos são os que usam as peças deles; a lista abaixo prende os que já existem, para um que deixe de
+  // usá-las não sair da guarda calado. A `Mensagem` também avisa, a cada texto novo (Componentes.swift).
   const pasta = 'app-ios/Custta/Analise';
   const tela = ler(`${pasta}/TelaDosGraficos.swift`);
   assert.equal((tela.match(/AccessibilityNotification\.|UIAccessibility\.post/g) || []).length, 1, 'a tela avisa num lugar só');
   const graficos = readdirSync(join(RAIZ, pasta)).filter(a => a.endsWith('.swift') && a !== 'TelaDosGraficos.swift')
     .filter(a => /\b(BaseDoGrafico|DescritorDoGrafico|ArrastoNosMeses|GestoNosMeses)\b/.test(ler(`${pasta}/${a}`)));
-  for(const arquivo of ['BaseDosGraficos', 'GastoPorMes', 'GestoNosMeses', 'DescritorDoGrafico']){
+  for(const arquivo of ['BaseDosGraficos', 'GastoPorMes', 'Evolucao', 'GestoNosMeses', 'DescritorDoGrafico']){
     assert.ok(graficos.includes(`${arquivo}.swift`), `${arquivo}.swift está entre os gráficos`);
   }
   for(const arquivo of graficos){
@@ -1375,4 +1385,21 @@ test('tela dos Gráficos: o título nos dois prints do laudo do Fosco, só em DE
   assert.match(ler('app-ios/CusttaUITests/Analise/LeituraDosGraficos.swift'),
                /cenaDosGraficos\("\\\(tema\), Fosco", combo \+ \["-custta\.vidro", "fosco", "-custta\.tituloNoLaudo", "YES"\]/,
                'as cenas do Fosco com o título nos dois prints');
+});
+
+test('porta dos Gráficos na obra: o bloco dos gastos por tópico abre os Gráficos, atende por "Gráficos", diz aonde leva e a seta para no AX2', () => {
+  // A porta (marco 2, T8). O Controle por Voz chama o bloco pelo texto do link ("Tocar Gráficos") e pelo título, e a dica do
+  // VoiceOver diz aonde ele leva, que o rótulo não diz. Os dois ficam no NavigationLink, como o nome da voz do Orçamento e do
+  // A pagar. Nenhum teste de tela vê o nome da voz, a dica nem a seta (fora da árvore de acessibilidade e do laudo).
+  const obra = ler('app-ios/Custta/Telas/ObraView.swift');
+  const porta = obra.slice(obra.indexOf('NavigationLink(value: RotaDeObras.analise(.graficos(obra.id)))'),
+                           obra.indexOf('CabecalhoDosLancamentos('));
+  assert.match(porta, /^NavigationLink\(value: RotaDeObras\.analise\(\.graficos\(obra\.id\)\)\) \{\n\s*BlocoDosGastosPorTopico\(/,
+    'o bloco é a porta dos Gráficos');
+  assert.match(porta, /\.accessibilityInputLabels\(\["Gráficos", "Gastos por tópico"\]\)/, 'o nome para a voz');
+  assert.match(porta, /\.accessibilityHint\("Abre os Gráficos"\)/, 'a dica do VoiceOver');
+  const t = ler('app-ios/Custta/Telas/BlocosDaObra.swift');
+  const link = t.slice(t.indexOf('private struct LinkDosGraficos'), t.indexOf('struct SetaDoBloco'));
+  assert.match(link, /Image\(systemName: "chevron\.right"\)\n\s*\.font\(\.footnote\.weight\(\.semibold\)\)\n\s*\.dynamicTypeSize\(\.\.\.DynamicTypeSize\.accessibility2\)\n\s*\.frame\(width: letra\.isAccessibilitySize \? 22 : 14\)\n\s*\.accessibilityHidden\(true\)\n\s*\.foraDoLaudo\(\)/,
+    'a seta do link: para no AX2, ocupa 14 pt (22 na letra de acessibilidade) e fica fora do VoiceOver e do laudo');
 });

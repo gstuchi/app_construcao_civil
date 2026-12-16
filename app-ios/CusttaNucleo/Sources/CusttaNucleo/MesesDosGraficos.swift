@@ -27,6 +27,15 @@ public func foraDaEvolucao(_ obra: Obra, hoje: String) -> Double {
     return obra.gastos.filter { menorJS(fim, $0.data) }.reduce(0) { $0 + $1.valor }
 }
 
+/// A evolução sem gasto até o fim da correção: todo gasto tem data depois de hoje (ou da venda), e o bloco fica vazio, com
+/// a frase do que ficou fora embaixo (plano, nota de 09/12 da tarefa 4). A comparação é a do `foraDaEvolucao`: o gasto do
+/// dia do fim conta. Sem o vazio, a série teria um ponto só, o mês do 1º gasto, com R$ 0,00 "até hoje". Sem gasto nenhum,
+/// dá true, mas a tela nem mostra o bloco: ela traz o vazio dos Gráficos (`VazioDosGraficos`, TelaDosGraficos.swift).
+public func evolucaoSemGasto(_ obra: Obra, hoje: String) -> Bool {
+    let fim = fimCorrecao(obra, hoje: hoje)
+    return obra.gastos.allSatisfy { menorJS(fim, $0.data) }
+}
+
 /// A frase embaixo da evolução: "Fora do gráfico: R$ … a vencer (depois de hoje)." ou, na vendida, "Fora do gráfico: R$ …
 /// com data depois da venda."; nil sem nada fora.
 public func fraseForaDaEvolucao(_ obra: Obra, hoje: String) -> String? {
@@ -70,6 +79,13 @@ public func evolucaoFoiCortada(_ obra: Obra, hoje: String) -> Bool {
 public struct NumeroDoResumo: Equatable, Sendable {
     public let rotulo: String
     public let valor: String
+    /// O que o VoiceOver lê do número, num elemento só: o rótulo e o valor.
+    public let falado: String
+
+    public init(rotulo: String, valor: String, falado: String? = nil) {
+        (self.rotulo, self.valor) = (rotulo, valor)
+        self.falado = falado ?? "\(rotulo), \(valor)"
+    }
 }
 
 /// A média, o maior e os meses embaixo do gasto por mês.
@@ -79,12 +95,23 @@ public struct ResumoDosMeses: Equatable, Sendable {
     /// O mês de maior bruto; no empate, o primeiro. nil sem meses.
     public let maior: PontoMensal?
     public let meses: Int
+    /// O maior mês fica antes da janela do gráfico, os últimos 24 meses do `serieMensal`: o rótulo leva o ano ("Maior ·
+    /// jun/24"), para não se ler como o junho que está no gráfico.
+    public let anoNoMaior: Bool
 
-    /// "Média por mês", "Maior · mai" e "Meses", com os valores no `moedaCurta`, como o mockup.
+    init(media: Double, maior: PontoMensal?, meses: Int, anoNoMaior: Bool = false) {
+        (self.media, self.maior, self.meses, self.anoNoMaior) = (media, maior, meses, anoNoMaior)
+    }
+
+    /// "Média por mês", "Maior · mai" (ou "Maior · jun/24", fora da janela) e "Meses", com os valores no `moedaCurta`,
+    /// como o mockup.
     public var numeros: [NumeroDoResumo] {
         [NumeroDoResumo(rotulo: "Média por mês", valor: moedaCurta(media)),
-         NumeroDoResumo(rotulo: maior.map { "Maior · " + mesAbreviado($0.mes, comAno: false) } ?? "Maior",
-                        valor: maior.map { moedaCurta($0.total) } ?? "—"),
+         NumeroDoResumo(rotulo: maior.map { "Maior · " + mesAbreviado($0.mes, comAno: anoNoMaior) } ?? "Maior",
+                        valor: maior.map { moedaCurta($0.total) } ?? "—",
+                        // A voz diz o mês por extenso e com o ano, com ou sem o ano na tela: o "jun/24" seria lido com a
+                        // barra.
+                        falado: maior.map { "Maior, \(mesPorExtenso($0.mes)), \(moedaCurta($0.total))" }),
          NumeroDoResumo(rotulo: "Meses", valor: "\(meses)")]
     }
 }
@@ -104,5 +131,9 @@ public func resumoDosMeses(_ obra: Obra, hoje: String) -> ResumoDosMeses {
         return PontoMensal(mes: chaveMes(ano, mes), total: porMes[chaveMes(ano, mes)] ?? 0)
     }
     let maior = pontos.dropFirst().reduce(pontos[0]) { $1.total > $0.total ? $1 : $0 }
-    return ResumoDosMeses(media: pontos.reduce(0) { $0 + $1.total } / Double(pontos.count), maior: maior, meses: pontos.count)
+    // A janela é a do gráfico, que vai até o último gasto, a vencer ou não, e não a desta conta, que para no mês de
+    // referência: na obra parada há tempo, a conta passa de 24 meses e o gráfico, não.
+    let janela = serieMensal(obra.gastos).first?.mes ?? primeiro
+    return ResumoDosMeses(media: pontos.reduce(0) { $0 + $1.total } / Double(pontos.count), maior: maior, meses: pontos.count,
+                          anoNoMaior: menorJS(maior.mes, janela))
 }

@@ -162,6 +162,57 @@ struct BlocosDaObra: View {
     }
 }
 
+/// O bloco dos gastos por tópico da obra (parte1.js:309): "Gastos por tópico" e o "Gráficos ›" na linha do título, nas
+/// pontas (o .cab-bloco, parte1.css:170) ou, sem caber, o link embaixo do título, a 8 pt (a letra grande, :331); 8 pt
+/// abaixo, a barra com a legenda. Na obra, é a porta dos Gráficos (o NavigationLink do ObraView). Um elemento só no
+/// VoiceOver, como os outros blocos: o título e os pedaços com o %, sem a legenda, que repetiria os maiores. A
+/// acessibilidade do bloco mora só aqui: a barra de dentro leva só o identificador, que os testes usam pelo quadro.
+struct BlocoDosGastosPorTopico: View {
+    let pedacos: [PedacoDoAnel]
+    let topicos: [String: Topico]
+    @Environment(\.paleta) private var paleta
+
+    var body: some View {
+        BlocoDeVidro {
+            LinhaOuPilha(espaco: 10, entreLinhas: 8, separar: true) {
+                Text("Gastos por tópico").font(.body.weight(.semibold)).foregroundStyle(paleta.cor(.texto))
+                    .fixedSize(horizontal: false, vertical: true)
+                LinkDosGraficos()
+            }
+            .padding(.bottom, 8)
+            BarraDeTopicos(pedacos: pedacos, topicos: topicos)
+        }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("Gastos por tópico")
+        .accessibilityValue(faladoDaBarra(pedacos, topicos: topicos))
+        .accessibilityIdentifier("gastosPorTopico")
+    }
+}
+
+/// O "Gráficos ›" do cabeçalho dos gastos por tópico (o .link do mockup, parte1.css:176-178): o subtítulo médio no
+/// secundário do vidro e a seta numa caixa de 14 pt, 2 pt depois do texto (22 e 4 na letra de acessibilidade: a largura
+/// do svg de 22 × 34 do mockup). Assim, o vão do texto ao traço fica o do mockup, ~6,7 pt na letra padrão e ~9,5 na AX5
+/// (medido em 14/12). A seta para no AX2, como a SetaDoBloco, e é figura, fora do VoiceOver e do laudo.
+private struct LinkDosGraficos: View {
+    @Environment(\.paleta) private var paleta
+    @Environment(\.vidro) private var vidro
+    @Environment(\.dynamicTypeSize) private var letra
+
+    var body: some View {
+        HStack(spacing: letra.isAccessibilitySize ? 4 : 2) {
+            Text("Gráficos").fixedSize(horizontal: false, vertical: true)
+            Image(systemName: "chevron.right")
+                .font(.footnote.weight(.semibold))
+                .dynamicTypeSize(...DynamicTypeSize.accessibility2)
+                .frame(width: letra.isAccessibilitySize ? 22 : 14)
+                .accessibilityHidden(true)
+                .foraDoLaudo()
+        }
+        .font(.subheadline.weight(.medium))
+        .foregroundStyle(paleta.cor(vidro.secundario))
+    }
+}
+
 /// A seta dos blocos tocáveis (Orçamento, A pagar, Afazeres): 14 pt de largura, no secundário do vidro (o .chev do
 /// mockup); para no AX2 e ocupa 20 pt na letra de acessibilidade. Figura, fora do VoiceOver e do laudo.
 struct SetaDoBloco: View {

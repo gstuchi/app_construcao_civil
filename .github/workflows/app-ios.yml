@@ -747,9 +747,14 @@ jobs:
     # (SegundaLeituraDaAuditoria) salvou 0 de 2, e a 1ª auditoria boa veio 218 s depois do 1º -56; a repetição do
     # app-etapa3-b roda logo depois da queda, na mesma janela. Quando o xcodebuild cai com teste caído, um 2º xcodebuild, no
     # mesmo passo, roda de novo só os que caíram, lidos do xcresult: ~2 min por teste, só na queda. Mesmo passo porque o job
-    # é portão (nenhum passo passa com erro); o scripts/testes-refeitos.mjs falha fechado. Teto de 90 min desde então: o
-    # #152 t2 levou 70 dos 75, e os 2 refeitos o levariam ao teto.
-    timeout-minutes: 90
+    # é portão (nenhum passo passa com erro); o scripts/testes-refeitos.mjs falha fechado. O teto do job foi de 75 a 90 min:
+    # o #152 t2 levou 70, e os 2 refeitos o levariam aos 75.
+    # O simulador é religado antes da 2ª rodada (decisão do Giovani, 15/12/2026): no #170 t2, duas auditorias de contraste
+    # ficaram presas no testmanagerd do simulador, e o runner da 2ª rodada, no mesmo simulador, não inicializou (run
+    # 49408932266). Na sonda (run 49697094359, uma VM só, das rápidas), desligar e ligar levou de 37 a 47 s, e a 1ª abertura
+    # do app depois, de 14 a 20 s, contra 18 s sem religar na mesma VM. O teto do job foi a 100 min: os 10 a mais são o teto
+    # da religada.
+    timeout-minutes: 100
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
@@ -766,8 +771,9 @@ jobs:
 
       # A mesma varredura curta do job laudo: uma leitura troca de job sem mudar o que mede. Duas rodadas no mesmo passo: o
       # job inteiro e, quando ele cai, só os testes que caíram, no fim. Entre elas, o scripts/testes-refeitos.mjs confere o
-      # log contra o xcresult em todo job e grava a lista dos que caíram (vazia no verde e em todo vermelho dele); depois da
-      # 2ª, confere que ela rodou os que caíram e que todos passaram. O código do passo é o do último script.
+      # log contra o xcresult em todo job e grava a lista dos que caíram (vazia no verde e em todo vermelho dele), e, com
+      # teste a refazer, o simulador é religado: se a religada falha, o passo cai ali, sem a 2ª rodada. Depois da 2ª, o
+      # testes-refeitos.mjs confere que ela rodou os que caíram e que todos passaram. O código do passo é o do último script.
       - name: Auditorias de acessibilidade e leitura da folha do gasto no simulador, com as que caem refeitas no fim
         id: testes
         env:
@@ -804,6 +810,7 @@ jobs:
             "$RUNNER_TEMP/refazer.txt"
           if [ "$PRIMEIRA" = passou ]; then exit 0; fi
           read -r -a REFAZER < "$RUNNER_TEMP/refazer.txt"
+          node scripts/simulador-ios.mjs --religar
           xcodebuild test \
             -project app-ios/Custta.xcodeproj \
             -scheme Custta \

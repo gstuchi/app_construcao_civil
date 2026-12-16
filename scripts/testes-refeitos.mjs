@@ -1,5 +1,6 @@
 // Os testes refeitos no fim do job auditoria do app nativo (decisão do Giovani, 04/12/2026). Quando o xcodebuild test do job
-// cai com teste caído, um 2º xcodebuild, no mesmo passo, roda de novo só os testes que caíram, com o simulador já assentado.
+// cai com teste caído, um 2º xcodebuild, no mesmo passo, roda de novo só os testes que caíram, com o simulador religado (o
+// --religar do simulador-ios.mjs), para não herdar o testmanagerd que uma auditoria deixou preso, como no #170 t2.
 // O -56 do começo frio derrubou o job 3 vezes em 2 dias (#130 t1, #130 t2 e #152 t2): no #152 t2, a VM do iOS 26 ficou
 // degradada ~3 min, e a pausa de 20 s da nova tentativa da auditoria salvou 0 de 2. A repetição do xcodebuild
 // (-retry-tests-on-failure, a do app-etapa3-b) roda logo depois da queda, na mesma janela.

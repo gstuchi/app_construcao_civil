@@ -1319,6 +1319,89 @@ test('simulador da CI: o --esperar desiste no teto, com mensagem, quando o boot 
   assert.match(r.stderr, /^Simulador C: o boot não acabou em 1 s/m);
 });
 
+test('simulador da CI: o --religar desliga e espera o boot de novo, quem decide é o estado do simulador, e a falha de qualquer parte sai 1', () => {
+  const { existsSync, mkdtempSync, writeFileSync } = require('node:fs');
+  const { tmpdir } = require('node:os');
+  const { spawnSync } = require('node:child_process');
+  // xcrun falso que guarda num arquivo o estado do simulador, um por linha: cada `simctl list` lê a 1ª e, se houver outra,
+  // passa a ela. Sem nada no caso, o shutdown o deixa Shutdown, e o bootstatus -b, Booted; o que o caso passa, em shell, entra
+  // no lugar.
+  const fica = (...estados) => `printf '%s\\n' ${estados.map(e => `'${e}'`).join(' ')} > "$PASTA/estado"`;
+  const religar = ({ estado = 'Booted', lista = '', shutdown = fica('Shutdown'), bootstatus = fica('Booted'), teto = '', udid = 'C' } = {}) => {
+    const pasta = mkdtempSync(join(tmpdir(), 'xcrun-falso-')), chamadas = join(pasta, 'chamadas');
+    writeFileSync(join(pasta, 'estado'), `${estado}\n`);
+    writeFileSync(join(pasta, 'xcrun'), `#!/bin/sh
+echo "$*" >> "$PASTA/chamadas"
+case "$2" in
+  list) ${lista}
+    printf '{"devices":{"com.apple.CoreSimulator.SimRuntime.iOS-26-5":[{"udid":"A","name":"iPhone 17","isAvailable":true,"state":"Shutdown"},{"udid":"C","name":"iPhone 17 Pro","isAvailable":true,"state":"%s"}]}}' "$(head -n 1 "$PASTA/estado")"
+    if [ "$(wc -l < "$PASTA/estado")" -gt 1 ]; then tail -n +2 "$PASTA/estado" > "$PASTA/resto"; mv "$PASTA/resto" "$PASTA/estado"; fi ;;
+  shutdown) ${shutdown} ;;
+  bootstatus) ${bootstatus} ;;
+esac
+`, { mode: 0o755 });
+    // O limite de 10 s é do teste: a chamada sem teto passa dele, e a religada sem prazo não sai do Shutting Down que não acaba.
+    const r = spawnSync('node', [join(RAIZ, 'scripts/simulador-ios.mjs'), '--religar'], { encoding: 'utf8', timeout: 10_000,
+      env: { ...process.env, PASTA: pasta, PATH: `${pasta}:${process.env.PATH}`, CUSTTA_SIMULADOR: udid, CUSTTA_TETO_DO_BOOT: teto } });
+    const todas = existsSync(chamadas) ? readFileSync(chamadas, 'utf8').trim().split('\n') : [];
+    return { codigo: r.status, dito: r.stdout + r.stderr, todas, mudancas: todas.filter(c => !c.startsWith('simctl list ')) };
+  };
+  const DESLIGA = 'simctl shutdown C', LIGA = 'simctl bootstatus C -b';
+  const certo = religar();
+  assert.deepEqual(certo.mudancas, [DESLIGA, LIGA], 'desliga, e só então liga de novo');
+  assert.equal(certo.codigo, 0, certo.dito);
+  assert.match(certo.dito, /^Simulador C desligado em \d+ s\nSimulador C pronto em \d+ s\n$/, 'os dois tempos ficam no log do job');
+
+  // O estado decide, e não o código de saída do shutdown. Com o simulador ainda ligado, o bootstatus voltaria na hora, e a 2ª
+  // rodada herdaria o testmanagerd preso sem ninguém ver.
+  for(const [codigo, caso] of [[0, 'que volta sem desligar'], [149, 'que falha']]){
+    const ligado = religar({ shutdown: `exit ${codigo}` });
+    assert.deepEqual(ligado.mudancas, [DESLIGA], `o shutdown ${caso} para ali, sem o boot`);
+    assert.equal(ligado.codigo, 1, ligado.dito);
+    assert.match(ligado.dito, new RegExp(`^::error title=Simulador não religado::Simulador C: o shutdown saiu com ${codigo}, e o simulador segue Booted$`, 'm'));
+  }
+  const sozinho = religar({ shutdown: `${fica('Shutdown')}; exit 149` });
+  assert.deepEqual(sozinho.mudancas, [DESLIGA, LIGA], 'o simulador que caiu no meio do shutdown está desligado, e segue para o boot');
+  assert.equal(sozinho.codigo, 0, sozinho.dito);
+  const passagem = religar({ shutdown: fica('Shutting Down', 'Shutting Down', 'Shutdown') });
+  assert.deepEqual(passagem.mudancas, [DESLIGA, LIGA], 'o Shutting Down é de passagem: espera o Shutdown');
+  assert.equal(passagem.codigo, 0, passagem.dito);
+  const desligado = religar({ estado: 'Shutdown' });
+  assert.deepEqual(desligado.mudancas, [LIGA], 'o que já estava desligado só liga: o shutdown dele seria um erro do simctl');
+  assert.equal(desligado.codigo, 0, desligado.dito);
+  const semBoot = religar({ bootstatus: 'exit 2' });
+  assert.equal(semBoot.codigo, 1, 'o boot que falha reprova');
+  assert.match(semBoot.dito, /^::error title=Simulador não religado::Simulador C: o boot falhou \(o bootstatus saiu com 2\)$/m);
+
+  // Um prazo só, do começo do comando, para todas as chamadas do simctl: o teto do job auditoria conta com a religada inteira
+  // dentro dele.
+  for(const [caso, trava, frase] of [
+    ['a lista', { lista: 'exec sleep 20' }, 'a lista dos simuladores não veio'],
+    ['o shutdown', { shutdown: 'exec sleep 20' }, 'não desligou'],
+    ['o Shutting Down', { shutdown: fica('Shutting Down') }, 'não desligou'],
+  ]){
+    const preso = religar({ ...trava, teto: '1' });
+    assert.equal(preso.codigo, 1, `${caso} que não acaba: ${preso.dito}`);
+    assert.match(preso.dito, new RegExp(`^::error title=Simulador não religado::Simulador C: ${frase} em 1 s \\(o teto do --religar\\)$`, 'm'));
+  }
+  const lento = religar({ shutdown: `sleep 1; ${fica('Shutdown')}`, bootstatus: `sleep 1.6; ${fica('Booted')}`, teto: '2' });
+  assert.equal(lento.codigo, 1, 'o shutdown de 1 s e o boot de 1,6 s passam juntos dos 2 s');
+  assert.match(lento.dito, /^::error title=Simulador não religado::Simulador C: o boot não acabou em 2 s \(o teto do --religar\)$/m);
+
+  // O id que não está na lista para antes do shutdown: o simctl aceita "booted" e "all", e desligaria o simulador de outra rodada.
+  for(const id of ['booted', 'all', 'X']){
+    const outro = religar({ udid: id });
+    assert.deepEqual(outro.mudancas, [], `CUSTTA_SIMULADOR=${id} não desliga nada`);
+    assert.equal(outro.codigo, 1, outro.dito);
+    assert.match(outro.dito, new RegExp(`^::error title=Simulador não religado::CUSTTA_SIMULADOR=${id}: nenhum simulador disponível com esse id`, 'm'));
+  }
+
+  // Sem o id, o simulador de sempre pode ser o de outra rodada do Mac. Na CI, o --ligar o guarda no ambiente do job.
+  const semId = religar({ udid: '' });
+  assert.deepEqual(semId.todas, [], 'sem o CUSTTA_SIMULADOR, o simctl nem é chamado');
+  assert.equal(semId.codigo, 1, semId.dito);
+});
+
 test('apagar com a linha aberta: ela fecha dentro da transação do apagar, na lista da obra e na da folha de origem', () => {
   // Nenhum teste de tela vê isso. A linha sai aberta, com o "Apagar": fechar antes, fora da transação, a fazia voltar num
   // quadro e só então sair (o comentário do `apagar` de cada lista). A guarda: o `linhaAberta = nil` e o `modelo.gravar`

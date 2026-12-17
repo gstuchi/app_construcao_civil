@@ -169,9 +169,12 @@ struct ReservaDaLeituraTests {
     /// todos os meses (11 aqui, mais de 30 na obra pesada) a cada mês novo do arrasto pesaria no quadro, como a série
     /// da evolução pesava (SerieDaEvolucaoTests). A conta vem pela Environment, definida uma vez na raiz da janela, e é
     /// chamada logo antes de cada leitura escondida: o SwiftUI pode pular o body de um filho com a entrada igual, e uma
-    /// conta nele não veria o desperdício. A régua: nos 3 meses novos, no máximo uma volta pelas leituras de cada
-    /// gráfico. Uma casca que as refaz a cada mês dá 3 voltas; no Mac, o esperado é 0, impresso. A folga é para o
-    /// binário da CI, que já refez a série da evolução onde o Mac não refazia (o 1 e 1 do SerieDaEvolucaoTests).
+    /// conta nele não veria o desperdício. A régua: numa rodada de 3 meses novos, nenhuma leitura escondida refeita.
+    ///
+    /// A rodada se repete até uma passar na régua, com prazo de 60 s: o SwiftUI monta a comparação de cada tipo numa
+    /// fila de fundo, de prioridade baixa, e, até ela ficar pronta, compara a vista por bytes, sem o `==`. As primeiras
+    /// rodadas podem refazer tudo, mais ainda com a máquina ocupada (33 e 33 na CI do #174, run 49708326661,
+    /// tentativa 1). Com as leituras no body do bloco, toda rodada dá 3 voltas, e o teste cai no fim do prazo.
     @Test func asLeiturasEscondidasNaoSeRefazemACadaMes() async throws {
         let desligar = try ligarAAutomacao()
         defer { desligar() }
@@ -194,19 +197,25 @@ struct ReservaDaLeituraTests {
         _ = try await assentadas(raiz)
         let abertura = (evolucao: contagem.evolucao, gastoPorMes: contagem.gastoPorMes)
 
-        // Três meses novos, cada um com a leitura nova na árvore e a tela assentada.
+        // Rodadas de três meses novos, até uma passar na régua. Cada mês espera a leitura nova na árvore e a tela
+        // assentada, e é diferente do anterior, também na virada da rodada.
         let meses = ["2026-05", "2026-08", "2026-03"]
-        for mes in meses { _ = try await medir(raiz, escolha, mes) }
-        let novos = (evolucao: contagem.evolucao - abertura.evolucao,
-                     gastoPorMes: contagem.gastoPorMes - abertura.gastoPorMes)
+        let relogio = ContinuousClock(), prazo = relogio.now + .seconds(60)
+        var novos = (evolucao: Int.max, gastoPorMes: Int.max), rodadas: [String] = []
+        while novos != (0, 0), relogio.now < prazo {
+            let antes = (evolucao: contagem.evolucao, gastoPorMes: contagem.gastoPorMes)
+            for mes in meses { _ = try await medir(raiz, escolha, mes) }
+            novos = (contagem.evolucao - antes.evolucao, contagem.gastoPorMes - antes.gastoPorMes)
+            rodadas.append("\(novos.evolucao) e \(novos.gastoPorMes)")
+        }
         let linha = "leituras escondidas da reserva | abertura: evolução \(abertura.evolucao) e gasto por mês"
             + " \(abertura.gastoPorMes), com \(serie.count) e \(mensal.count) meses | em \(meses.count) meses novos:"
-            + " evolução \(novos.evolucao) e gasto por mês \(novos.gastoPorMes)"
+            + " evolução \(novos.evolucao) e gasto por mês \(novos.gastoPorMes) | rodadas: "
+            + rodadas.joined(separator: ", ")
         FileHandle.standardError.write(Data((linha + "\n").utf8))
         #expect(abertura.evolucao >= serie.count && abertura.gastoPorMes >= mensal.count,
                 "a reserva não montou as leituras escondidas na abertura: \(linha)")
-        #expect(novos.evolucao <= serie.count, "as leituras escondidas da evolução se refazem a cada mês: \(linha)")
-        #expect(novos.gastoPorMes <= mensal.count,
-                "as leituras escondidas do gasto por mês se refazem a cada mês: \(linha)")
+        #expect(novos.evolucao == 0, "as leituras escondidas da evolução se refazem a cada mês: \(linha)")
+        #expect(novos.gastoPorMes == 0, "as leituras escondidas do gasto por mês se refazem a cada mês: \(linha)")
     }
 }

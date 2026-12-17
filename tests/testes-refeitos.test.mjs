@@ -415,12 +415,15 @@ test('a linha de comando, conferir: lê as duas árvores e o stdout do app da 2�
 });
 
 /* O passo do job auditoria, como está no app-ios.yml, num bash -e (o shell do run: do GitHub) com o node, o xcodebuild e o
-   xcrun falsos no PATH. O node falso responde pelo scripts/simulador-ios.mjs e passa o resto ao node de verdade; o xcodebuild
-   falso grava os argumentos, escreve o log da rodada, deixa o xcresult (a árvore e o stdout ao lado, para o xcrun falso) e
-   sai com o código da rodada. */
+   xcrun falsos no PATH. O node falso responde pelo scripts/simulador-ios.mjs (o --religar sai com RELIGAR_SAI) e passa o resto
+   ao node de verdade; o xcodebuild falso grava os argumentos, escreve o log da rodada, deixa o xcresult (a árvore e o stdout
+   ao lado, para o xcrun falso) e sai com o código da rodada. Os dois marcam numa trilha só a ordem do passo, e o node, só os
+   scripts que o passo chama: os outros dois falsos também rodam nele. */
 const NODE_FALSO = `#!/bin/bash
+case "$1" in scripts/*) echo "$(basename "$1" .mjs) $2" >> "$TRILHA" ;; esac
 if [ "$1" = scripts/simulador-ios.mjs ]; then
-  if [ "$2" != --esperar ]; then echo 'platform=iOS Simulator,id=FALSO'; fi
+  if [ -z "$2" ]; then echo 'platform=iOS Simulator,id=FALSO'; fi
+  if [ "$2" = --religar ]; then exit "$RELIGAR_SAI"; fi
   exit 0
 fi
 exec "$NODE_DE_VERDADE" "$@"
@@ -433,6 +436,7 @@ const vez = fs.readFileSync(process.env.XCODEBUILD_CHAMADAS, 'utf8').trim().spli
 const rodada = JSON.parse(fs.readFileSync(process.env.RODADAS, 'utf8'))[vez - 1];
 if (!rodada) process.exit(70);
 const xcresult = a[a.indexOf('-resultBundlePath') + 1];
+fs.appendFileSync(process.env.TRILHA, 'xcodebuild ' + require('path').basename(xcresult) + '\\n');
 process.stdout.write(rodada.log);
 if (rodada.arvore) { fs.mkdirSync(xcresult, { recursive: true }); fs.writeFileSync(xcresult + '.arvore.json', JSON.stringify(rodada.arvore)); }
 if (rodada.stdout != null) fs.writeFileSync(xcresult + '.stdout.txt', rodada.stdout);
@@ -447,7 +451,8 @@ function passoDoJob() {
   return passo[1].replace(/^ {10}/gm, '');
 }
 
-function rodarOPasso(...rodadas) {
+const rodarOPasso = (...rodadas) => rodarOPassoCom({}, ...rodadas);
+function rodarOPassoCom({ religar = 0 }, ...rodadas) {
   const f = pastaFalsa();
   for (const [nome, texto] of [['node', NODE_FALSO], ['xcodebuild', XCODEBUILD_FALSO]]) {
     writeFileSync(join(f.pasta, 'bin', nome), texto);
@@ -455,11 +460,16 @@ function rodarOPasso(...rodadas) {
   }
   writeFileSync(join(f.pasta, 'passo.sh'), passoDoJob());
   writeFileSync(join(f.pasta, 'rodadas.json'), JSON.stringify(rodadas));
-  const env = { ...f.env, NODE_DE_VERDADE: process.execPath, RODADAS: join(f.pasta, 'rodadas.json'), XCODEBUILD_CHAMADAS: join(f.pasta, 'xcodebuild') };
+  const env = { ...f.env, NODE_DE_VERDADE: process.execPath, RODADAS: join(f.pasta, 'rodadas.json'), XCODEBUILD_CHAMADAS: join(f.pasta, 'xcodebuild'),
+    TRILHA: join(f.pasta, 'trilha'), RELIGAR_SAI: String(religar) };
   const r = spawnSync('bash', ['-e', join(f.pasta, 'passo.sh')], { cwd: raiz, env, encoding: 'utf8' });
   const chamadas = f.ler('xcodebuild').trim().split('\n').filter(Boolean).map(l => JSON.parse(l).map(x => x.replace(f.pasta, '$RUNNER_TEMP')));
-  return { codigo: r.status, dito: r.stdout + r.stderr, saida: f.ler('saida'), resumo: f.ler('resumo'), chamadas };
+  const trilha = f.ler('trilha').trim().split('\n').map(l => l.trim());
+  return { codigo: r.status, dito: r.stdout + r.stderr, saida: f.ler('saida'), resumo: f.ler('resumo'), chamadas, trilha };
 }
+// A ordem do passo até o fim da 1ª rodada, igual em todo job, e o que a queda refeita põe depois dela.
+const ATE_QUEM_CAIU = ['simulador-ios', 'simulador-ios --esperar', 'xcodebuild auditoria.xcresult', 'testes-refeitos caidos'];
+const REFEITA = ['simulador-ios --religar', 'xcodebuild auditoria-refeita.xcresult', 'testes-refeitos conferir'];
 const selecao = args => args.filter(x => /^-(?:only|skip)-testing:/.test(x));
 const semSelecao = args => args.filter(x => !/^-(?:only|skip)-testing:/.test(x));
 
@@ -470,9 +480,10 @@ test('o passo do job, verde: um xcodebuild só, o log e o xcresult conferidos, e
   assert.ok(r.chamadas[0].includes('-only-testing:CusttaUITests/AuditoriaUITests'), 'a 1ª rodada é a do job inteiro');
   assert.equal(r.saida, 'refez=false\n');
   assert.match(r.dito, /^Nenhum teste caiu, em 2 testes\.$/m);
+  assert.deepEqual(r.trilha, ATE_QUEM_CAIU, 'sem queda, o simulador não é religado');
 });
 
-test('o passo do job, no #152 t2: o 2º xcodebuild repete o 1º, só com os 2 que caíram e outro xcresult, e o job fica verde', () => {
+test('o passo do job, no #152 t2: o simulador é religado, o 2º xcodebuild repete o 1º só com os 2 que caíram, e o job fica verde', () => {
   const r = rodarOPasso({ log: LOG_T2, arvore: JSON.parse(ARVORE_T2), stdout: STDOUT_LIMPO, codigo: 65 },
     { log: LOG_2, arvore: ARVORE_2, stdout: STDOUT_LIMPO, codigo: 0 });
   assert.equal(r.codigo, 0, r.dito);
@@ -485,6 +496,15 @@ test('o passo do job, no #152 t2: o 2º xcodebuild repete o 1º, só com os 2 qu
   assert.equal(r.saida, 'refez=true\n');
   assert.equal((r.dito.match(/^::warning title=Teste refeito::/gm) || []).length, 2, r.dito);
   assert.match(r.resumo, /^### Testes refeitos \(auditoria\)\n[\s\S]*\n#### A 2ª rodada, no fim do job\n[\s\S]*o job segue verde\.\n$/);
+  assert.deepEqual(r.trilha, [...ATE_QUEM_CAIU, ...REFEITA], 'o simulador é religado uma vez, entre a lista dos que caíram e a 2ª rodada');
+});
+
+test('o passo do job: a falha ao religar o simulador deixa o passo vermelho, sem a 2ª rodada', () => {
+  const r = rodarOPassoCom({ religar: 1 }, { log: LOG_T2, arvore: JSON.parse(ARVORE_T2), stdout: STDOUT_LIMPO, codigo: 65 },
+    { log: LOG_2, arvore: ARVORE_2, stdout: STDOUT_LIMPO, codigo: 0 });
+  assert.deepEqual(r.trilha, [...ATE_QUEM_CAIU, REFEITA[0]], 'a 2ª rodada herdaria o testmanagerd preso, e não roda');
+  assert.equal(r.codigo, 1, r.dito);
+  assert.equal(r.chamadas.length, 1);
 });
 
 test('o passo do job: o que cai de novo no fim deixa o passo vermelho', () => {
@@ -500,7 +520,9 @@ test('o passo do job: o build que cai antes do 1º teste, ou a trava do app, dei
   assert.equal(build.codigo, 1, build.dito);
   assert.equal(build.chamadas.length, 1);
   assert.equal(build.saida, 'refez=false\n');
+  assert.deepEqual(build.trilha, ATE_QUEM_CAIU, 'sem nada a refazer, o simulador não é religado');
   const trava = rodarOPasso({ log: LOG_T2, arvore: JSON.parse(ARVORE_T2), stdout: STDOUT_TRAVADO, codigo: 65 });
   assert.equal(trava.codigo, 1, trava.dito);
   assert.equal(trava.chamadas.length, 1);
+  assert.deepEqual(trava.trilha, ATE_QUEM_CAIU);
 });

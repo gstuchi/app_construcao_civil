@@ -355,9 +355,9 @@ assert.match(jobLaudoEtapa4b, /\n    timeout-minutes: 60\n/, 'o laudo-etapa4-b t
 // anel, que saem do LeituraDosGraficosUITests.
 assert.deepStrictEqual(suitesInteiras(jobLaudoEtapa4c, 'only'), ['MarcasDosGraficosUITests'], 'o laudo-etapa4-c roda as marcas dos Gráficos, e só elas');
 assert.match(jobLaudoEtapa4c, /\n    timeout-minutes: 60\n/, 'o laudo-etapa4-c tem o teto de 60 min dos jobs da etapa 4');
-// As auditorias da análise que rodam à parte, num job só delas: hoje, as do Vale a pena, que no 7º push do 2b (#165)
-// levaram 9,0 dos 35,1 min do auditoria-etapa4, onde a evolução do 2c soma auditorias. O 2c põe aqui a cena da legenda
-// dos Gráficos, como extension da mesma classe.
+// As auditorias da análise que rodam à parte, num job só delas: as do Vale a pena, que no 7º push do 2b (#165) levaram 9,0
+// dos 35,1 min do auditoria-etapa4, e as da evolução, que o 2c pôs aqui, como extension da mesma classe. A cena da legenda
+// dos Gráficos ficou no auditoria-etapa4.
 assert.deepStrictEqual(suitesInteiras(jobAuditoriaEtapa4b, 'only'), ['OutrasAuditoriasDaAnaliseUITests'], 'o auditoria-etapa4-b roda as outras auditorias da análise, e só elas');
 assert.match(jobAuditoriaEtapa4b, /\n    timeout-minutes: 60\n/, 'o auditoria-etapa4-b tem o teto de 60 min dos jobs da etapa 4');
 assert.ok(existsSync(join(__dirname, '..', 'app-ios', 'CusttaTests', 'Analise')), 'os testes de unidade da análise moram em CusttaTests/Analise (o filtro de portões conta com a pasta)');
@@ -455,7 +455,9 @@ for(const nome of schemes){
    2 dias (#130 t1, #130 t2 e #152 t2), e a repetição do app-etapa3-b roda logo depois da queda, na mesma janela. Quando o
    xcodebuild cai com teste caído, um 2º xcodebuild, no mesmo passo e com as mesmas opções, roda de novo só os que caíram,
    lidos do xcresult (scripts/testes-refeitos.mjs, que falha fechado). Num passo só, e não num passo com continue-on-error: o
-   job é portão, e nenhum passo passa com erro. O passo roda com xcodebuild falso em tests/testes-refeitos.test.mjs. */
+   job é portão, e nenhum passo passa com erro. Antes do 2º, o simulador é religado (decisão do Giovani, 15/12/2026): no #170
+   t2, o testmanagerd preso da 1ª rodada não deixou o runner da 2ª inicializar. O passo roda com xcodebuild falso em
+   tests/testes-refeitos.test.mjs, e o --religar, com xcrun falso em tests/app-ios.test.cjs. */
 const passoDasAuditorias = (jobAuditoria.match(/\n      - name: [^\n]*\n        id: testes\n[\s\S]*?(?=\n      - |$)/) || [''])[0];
 assert.match(passoDasAuditorias, /\n        id: testes\n        env:\n          TEST_RUNNER_CUSTTA_VARREDURA: curta\n        run: \|\n          set -o pipefail\n          PRIMEIRA=passou\n          SEGUNDA=passou\n          DESTINO=/,
   'o passo das auditorias liga o pipefail e começa com as duas rodadas em passou');
@@ -474,15 +476,15 @@ assert.match(rodada2, /\n            -resultBundlePath "\$RUNNER_TEMP\/auditoria
 assert.ok(!/-(?:only|skip)-testing:/.test(rodada2), 'a 2ª rodada roda só a lista dos que caíram');
 // Entre as rodadas, o script decide em todo job (o log contra o xcresult) e só deixa a 2ª rodar com a lista dos que caíram;
 // depois dela, confere a 2ª, e o código dele é o do passo.
-assert.match(passoDasAuditorias, /\|\| PRIMEIRA=caiu\n          node scripts\/testes-refeitos\.mjs caidos "\$PRIMEIRA" "\$RUNNER_TEMP\/auditoria\.log" "\$RUNNER_TEMP\/auditoria\.xcresult" \\\n            "\$RUNNER_TEMP\/refazer\.txt"\n          if \[ "\$PRIMEIRA" = passou \]; then exit 0; fi\n          read -r -a REFAZER < "\$RUNNER_TEMP\/refazer\.txt"\n          xcodebuild test \\\n/,
-  'depois da 1ª rodada: quem caiu, em todo job, a saída no verde e a lista lida antes da 2ª');
+assert.match(passoDasAuditorias, /\|\| PRIMEIRA=caiu\n          node scripts\/testes-refeitos\.mjs caidos "\$PRIMEIRA" "\$RUNNER_TEMP\/auditoria\.log" "\$RUNNER_TEMP\/auditoria\.xcresult" \\\n            "\$RUNNER_TEMP\/refazer\.txt"\n          if \[ "\$PRIMEIRA" = passou \]; then exit 0; fi\n          read -r -a REFAZER < "\$RUNNER_TEMP\/refazer\.txt"\n          node scripts\/simulador-ios\.mjs --religar\n          xcodebuild test \\\n/,
+  'depois da 1ª rodada: quem caiu, em todo job, a saída no verde, a lista lida e o simulador religado antes da 2ª');
 assert.match(passoDasAuditorias, /\|\| SEGUNDA=caiu\n          node scripts\/testes-refeitos\.mjs conferir "\$SEGUNDA" "\$RUNNER_TEMP\/auditoria\.log" "\$RUNNER_TEMP\/auditoria\.xcresult" \\\n            "\$RUNNER_TEMP\/auditoria-refeita\.log" "\$RUNNER_TEMP\/auditoria-refeita\.xcresult"\n$/,
   'o conferir é o último comando do passo: o código dele é o do passo');
 assert.match(jobAuditoria, /\n        if: failure\(\) \|\| cancelled\(\) \|\| steps\.testes\.outputs\.refez == 'true'\n        uses: actions\/upload-artifact@[^\n]*\n        with:\n          name: auditoria-app-ios\n          path: \$\{\{ runner\.temp \}\}\/auditoria\.xcresult\n/,
   'o xcresult da 1ª rodada sobe quando o job reprova, quando um teste foi refeito e quando o job é cortado no teto');
 assert.match(jobAuditoria, /\n        if: always\(\) && steps\.testes\.outputs\.refez == 'true'\n        uses: actions\/upload-artifact@[^\n]*\n        with:\n          name: auditoria-refeita-app-ios\n          path: \$\{\{ runner\.temp \}\}\/auditoria-refeita\.xcresult\n/,
   'o xcresult da 2ª rodada sobe num artefato à parte sempre que ela roda: o da 1ª fica como era');
-assert.match(jobAuditoria, /\n    timeout-minutes: 90\n/, 'o auditoria tem teto de 90 min: no #152 t2 ele levou 70 dos 75, sem os refeitos');
+assert.match(jobAuditoria, /\n    timeout-minutes: 100\n/, 'o auditoria tem teto de 100 min: os 90 dos testes refeitos (o #152 t2 levou 70 dos 75 sem eles) e os 10 do teto do --religar');
 assert.deepStrictEqual(jobsDoAppIos.filter(nome => jobAppIos(nome).includes('testes-refeitos.mjs')), ['auditoria'], 'só o auditoria refaz no fim os testes que caem');
 assert.ok(existsSync(join(__dirname, '..', 'scripts', 'testes-refeitos.mjs')), 'falta o script dos testes refeitos');
 const appIosTf = readFileSync(join(dir, 'app-ios-testflight.yml'), 'utf8');

@@ -73,6 +73,19 @@ test('inscrição vai no formato que as rules aceitam', () => {
   assert.ok(rules.includes("hasOnly(['nome', 'email', 'querTestar', 'criadoEm'])"), 'rules e site.js precisam gravar os mesmos campos');
 });
 
+test('depois de gravar, o site pede o e-mail de boas-vindas mandando só o id', async () => {
+  const pedidos = [];
+  await site.pedeBoasVindas('A'.repeat(20), async (url, op) => { pedidos.push({ url, op }); return { ok: true }; });
+  assert.strictEqual(pedidos[0].url, '/api/boas-vindas');
+  assert.strictEqual(pedidos[0].op.method, 'POST');
+  assert.deepStrictEqual(JSON.parse(pedidos[0].op.body), { id: 'A'.repeat(20) });
+  await site.pedeBoasVindas('A'.repeat(20), async () => { throw new Error('sem rede'); });
+  await site.pedeBoasVindas('A'.repeat(20), () => { throw new Error('quebrou na hora'); });
+  const js = ler('site.js');
+  assert.ok(js.indexOf('pedeBoasVindas(id)') > js.indexOf("if(!r.ok) throw new Error('http '"),
+    'o e-mail só é pedido depois que a inscrição foi gravada');
+});
+
 test('validação do formulário espelha os limites das rules', () => {
   assert.strictEqual(site.valida({ nome: 'Maria', email: 'maria@exemplo.com' }), '');
   assert.notStrictEqual(site.valida({ nome: 'M', email: 'maria@exemplo.com' }), '');

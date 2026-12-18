@@ -1,10 +1,11 @@
 import XCTest
 
-/* As auditorias de acessibilidade da evolução (2c), na máquina da OutrasAuditoriasDaAnaliseUITests (`AuditoriaDeTela`),
-   no job dela (`auditoria-etapa4-b`): por que aqui está no cabeçalho da classe. A máquina de bloco, o `auditarOBloco`, é
-   a do gasto por mês (AuditoriaDosGraficos.swift). O contraste é auditado com superfícies sólidas, como no resto do app;
-   a leitura sobre o vidro de verdade é o laudo. */
-extension OutrasAuditoriasDaAnaliseUITests {
+/* As auditorias de acessibilidade da evolução (2c), na máquina das auditorias (`AuditoriaDeTela`), em dois jobs: a da
+   letra padrão na AuditoriasDoRelatorioUITests (`auditoria-etapa4-c`), que ela abre desde o PR só de CI do marco 3, e a
+   da maior letra na OutrasAuditoriasDaAnaliseUITests (`auditoria-etapa4-b`). Por que cada uma está onde está, no
+   cabeçalho de cada classe. A máquina de bloco, o `auditarOBloco`, é a do gasto por mês (AuditoriaDosGraficos.swift). O
+   contraste é auditado com superfícies sólidas, como no resto do app; a leitura sobre o vidro de verdade é o laudo. */
+extension AuditoriasDoRelatorioUITests {
     /// A evolução na letra padrão (2c), parada pelo gancho do laudo com o alto do bloco a 140 pt, onde ela cabe inteira: na
     /// Casa Morumbi (a7), com o aviso dos 24 meses, e na Casa Alphaville (v1), com a frase do que ficou fora (as parcelas a
     /// vencer). E o contraste das duas com superfícies sólidas, no escuro e no claro, com o aviso e a frase em âmbar.
@@ -19,7 +20,9 @@ extension OutrasAuditoriasDaAnaliseUITests {
             }
         }
     }
+}
 
+extension OutrasAuditoriasDaAnaliseUITests {
     /// A evolução na maior letra, em que o bloco é mais alto que a tela: como no gasto por mês, a tela fica parada por
     /// argumento, em duas posições.
     /// - O alto do bloco, pelo gancho do laudo (`-custta.blocoNoAlto`): o cabeçalho e a leitura inteiros na faixa. O gráfico

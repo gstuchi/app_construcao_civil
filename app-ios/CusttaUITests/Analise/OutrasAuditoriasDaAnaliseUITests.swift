@@ -1,8 +1,9 @@
 import XCTest
 
 /* As auditorias de acessibilidade da análise (etapa 4, marco 2) que rodam à parte do auditoria-etapa4, num job só
-   delas, o auditoria-etapa4-b: as do "Vale a pena?" (AuditoriaDoValeAPena.swift) e as da evolução do 2c
-   (AuditoriaDaEvolucao.swift). No 7º push do 2b (#165), as do "Vale a pena?" levaram 9,0 dos 35,1 min do
+   delas, o auditoria-etapa4-b: as do "Vale a pena?" (AuditoriaDoValeAPena.swift) e a da evolução do 2c na maior letra
+   (AuditoriaDaEvolucao.swift). A da letra padrão foi ao auditoria-etapa4-c, que ela abre (AuditoriasDoRelatorioUITests),
+   no PR só de CI do marco 3. No 7º push do 2b (#165), as do "Vale a pena?" levaram 9,0 dos 35,1 min do
    auditoria-etapa4. A cena da legenda do gasto por mês ficou no auditoria-etapa4, com as outras do gasto por mês
    (Lupa, 13/12). A evolução veio pela regra dos 35 min (Lupa, 14/12, 00h48): se a base do 2c, com os commits 1 a 4
    e a legenda, passasse de 35 min, ela vinha para cá. O rerun do 1º push do 2c (#170, run 49227158865, tentativa 2)

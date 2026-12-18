@@ -4,7 +4,8 @@ import XCTest
    laudo no job laudo-etapa4, sem o laudo inteiro (spec, "Portões por superfície"). A máquina é a do LeituraNoVidroUITests
    (`LaudoDeLeitura`): cada cena em dois prints, um normal e um com o texto apagado, com o fundo parado no pior caso, e o
    portão de 4,5:1 no pior ponto de cada palavra. As marcas da faixa do "Vale a pena?" moram no LeituraDosGraficosUITests, no
-   job laudo-etapa4-b.
+   job laudo-etapa4-b. A leitura dos estados do "Vale a pena?" mora no OutrasLeiturasDaAnaliseUITests, no job laudo-etapa4-d,
+   e as cenas do "Vale a pena?" (`cena`), que as duas classes usam, no CenaDoValeAPena.swift.
    A leitura da evolução da obra (2c) mora na mesma classe, no LeituraDaEvolucao.swift. O tempo do job: 21,5 min no 1º
    push do 2c (#170, run 49227158865), sem ela, e 42,3 min no 4º (run 49373065021), com as 11 cenas dela, que levaram
    577 s na letra padrão e 199 s na maior letra, contra 180 e 66 s no Mac (iOS 27, 14/12): razão CI/Mac de 3,2 e 3,0. A
@@ -16,24 +17,6 @@ import XCTest
    ficou de fora pelo tempo: na AX5, o fora é medido na cena "o fora da v1", e o vazio, na auditoria
    (AuditoriaDaEvolucao.swift). */
 final class LeituraDaAnaliseUITests: XCTestCase, LaudoDeLeitura {
-    /// Uma cena do "Vale a pena?", com os falsos da análise: a Casa Alphaville é a primeira obra elegível, com a venda
-    /// estimada em R$ 1.450.000,00 (vale a pena).
-    private func cena(_ nome: String, _ argumentos: [String], espera: String = "tituloValeAPena", dados: String = "analise",
-                      rolagem: Int? = nil, assunto: [String] = [], toques: (@MainActor (XCUIApplication) -> Void)? = nil) -> Cena {
-        Cena(nome: "vale a pena, \(nome)", conta: "senha", argumentos: argumentos + (rolagem.map { ["-custta.rolagem", "\($0)"] } ?? []),
-             espera: espera, escopo: "tudo", dados: dados, abrir: "aba:valeAPena", rolada: rolagem != nil, toques: toques,
-             assunto: assunto)
-    }
-
-    /// Escolhe uma obra na lista "Obra" e espera a lista fechar.
-    @MainActor private static func escolherObra(_ app: XCUIApplication, _ nome: String) {
-        app.buttons["simObra"].tap()
-        let obra = app.buttons[nome].firstMatch
-        XCTAssertTrue(obra.waitForExistence(timeout: 10), "a obra \(nome) na lista")
-        obra.tap()
-        XCTAssertTrue(app.buttons["simObra"].waitForExistence(timeout: 10))
-    }
-
     /// Abre as teclas do preço e digita: cada tecla pelo nome ("8", "00", "del").
     @MainActor private static func digitarOPreco(_ app: XCUIApplication, _ teclas: [String] = [], ok: Bool = false) {
         app.elemento("simPreco").tap()
@@ -70,20 +53,6 @@ final class LeituraDaAnaliseUITests: XCTestCase, LaudoDeLeitura {
         cobrar(cenas)
     }
 
-    /// Os estados do site, no escuro: sem obra elegível, sem preço (o Sobrado Granja Viana não tem venda estimada) e a obra
-    /// com menos de 1 mês (o Sobrado Vila Nova: o veredito sem taxa, com a frase do site); e o alto com "Aumentar contraste".
-    @MainActor func testLeituraDosEstadosDoValeAPena() {
-        let escuro = ["-custta.tema", "escuro"] + piorMomento
-        cobrar([
-            cena("sem obra", escuro, dados: "vazio", assunto: ["simSemObra", "simNota"]),
-            cena("sem preço", escuro, assunto: ["simSemPreco"]) { app in Self.escolherObra(app, "Sobrado Granja Viana") },
-            cena("obra com menos de 1 mês", escuro, rolagem: Self.rolagemDoVeredito, assunto: ["simVeredito"]) { app in
-                Self.escolherObra(app, "Sobrado Vila Nova")
-            },
-            cena("com Aumentar contraste", escuro + ["-custta.aumentarContraste", "YES"], assunto: ["simObra", "simPreco", "simNota"]),
-        ])
-    }
-
     /// Na maior letra, no escuro: os campos um embaixo do outro, o veredito, a faixa com a legenda, a tabela com um valor por
     /// linha (o começo e o lucro, em verde) e as teclas do preço abertas, com a linha do preço acima delas.
     @MainActor func testLeituraDoValeAPenaNaMaiorLetra() {
@@ -102,8 +71,7 @@ final class LeituraDaAnaliseUITests: XCTestCase, LaudoDeLeitura {
 
     // As rolagens das cenas, em pontos, medidas no 18 Pro (402 × 874): cada uma deixa o assunto inteiro entre a borda de cima
     // (140 pt) e a de baixo (734), e o `assunto` de cada cena confere isso antes do print, em qualquer aparelho. A do
-    // veredito deixa a obra e o preço à vista, para o toque; a da tabela é quase o fim da tela.
-    private static let rolagemDoVeredito = 50
+    // veredito, que a leitura dos estados também usa, mora no CenaDoValeAPena.swift; a da tabela é quase o fim da tela.
     // A da faixa serve também às marcas da faixa, no LeituraDosGraficosUITests.
     static let rolagemDaFaixa = 300
     private static let rolagemDaTabela = 605

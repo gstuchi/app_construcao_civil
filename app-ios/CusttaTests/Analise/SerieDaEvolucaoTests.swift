@@ -85,12 +85,12 @@ struct SerieDaEvolucaoTests {
                 "a série se refez \(contagem.series - primeiras) vezes em 3 meses novos, sem dado novo")
 
         // (c) Bodies novos da peça, com a obra igual, como estados novos da tela (um gasto de outra obra, um eco do
-        // sync). No Mac (Xcode 27; iOS 27 e 26.5 de build 23F73), o 1º, depois do mês novo, refaz a série uma vez (o
-        // binding chega ao bloco com o mês novo, e o SwiftUI compara o valor dele), e o 2º, nenhuma. Na CI do #170 (o
-        // Xcode 26.6, que compila o binário do TestFlight, e o iOS 26.5 de build 23F77), os dois refazem: 1 e 1, com 0
-        // na espera do fim (run 49373065021). Uma corrida, o refazer do 1º caindo na janela do 2º, daria 0 e 1. Qual
-        // entrada do bloco a CI dá por nova a cada body (o binding ou a obra), e se a diferença vem do SDK ou do
-        // runtime, o teste não separa. A (c) só mede e imprime; o teto vem no fim, com a (b).
+        // sync). Depois do mês novo, o 1º refaz a série uma vez: o binding chega ao bloco com o mês novo, e o SwiftUI
+        // compara o valor dele. Os seguintes não a refazem, mas só depois que o SwiftUI monta a comparação do tipo da
+        // casca, numa fila de fundo de prioridade baixa. Até lá, ele compara os bytes da casca, e cada body novo a refaz:
+        // foi o 1 e 1 da CI até o #174, que o mesmo binário não repetiu no #175. O Mac o repete com a fila presa, e a
+        // sonda do run 50109596059 o mostrou na CI, sem a comparação da casca montada até o fim do teste.
+        // Por isso o toque se repete até um não refazer a série, com prazo, e todos vão para o log.
         func toque() async throws -> Int {
             let corpos = contagem.corposDaPeca, antes = contagem.series
             dados.toque += 1
@@ -104,7 +104,9 @@ struct SerieDaEvolucaoTests {
             return contagem.series - antes
         }
         let seriesAntesDaC = contagem.series, corposAntesDaC = contagem.corposDaPeca
-        let primeiro = try await toque(), segundo = try await toque()
+        let prazo = ContinuousClock.now + .seconds(60)
+        var toques = [try await toque()]
+        while toques.last != 0 && ContinuousClock.now < prazo { toques.append(try await toque()) }
         let antesDaEspera = contagem.series
         try await Task.sleep(for: .milliseconds(500))
         let tarde = contagem.series - antesDaEspera
@@ -120,17 +122,17 @@ struct SerieDaEvolucaoTests {
         #expect(novo.accessibilityValue == lida, "a leitura de janeiro ficou velha: a série não se refez com o dado novo")
         #expect(contagem.series > antesDoDado, "um dado novo não refez a série")
 
-        // O teto, da (c) ao fim da (b): no máximo uma série por body novo da peça. Ele aceita as leituras do Mac (1 e 0),
-        // de uma corrida (0 e 1) e de um binário que refaz a cada body (1 e 1), e pega o dobro, a casca pedindo a série
-        // duas vezes por body. A (b) refaz o bloco em toda leitura, e por isso o dobro aparece também no Mac, onde só o 1º
-        // toque da (c) refaz a série. O refazer a cada mês é a (a). A linha vai ao stderr, que não fica em buffer: ela
-        // chega ao log da CI mesmo se o app for encerrado no fim.
+        // O teto, da (c) ao fim da (b): no máximo uma série por body novo da peça. Ele pega o dobro, a casca pedindo a
+        // série duas vezes por body: a (b) refaz o bloco em toda leitura, e por isso o dobro aparece também quando a (c)
+        // já não refaz. O refazer a cada mês é a (a), e o refazer a cada body da tela, a (c). A linha vai ao stderr, que
+        // não fica em buffer: ela chega ao log da CI mesmo se o app for encerrado no fim.
         try await Task.sleep(for: .milliseconds(500))
         let dadoNovo = contagem.series - antesDoDado
         let soma = contagem.series - seriesAntesDaC, corpos = contagem.corposDaPeca - corposAntesDaC
-        let medida = "série da evolução | abertura \(primeiras) em \(corposNaAbertura) bodies | (c) primeiro \(primeiro)"
-            + " | segundo \(segundo) | tarde \(tarde) | (b) dado novo \(dadoNovo) | soma \(soma) em \(corpos) bodies novos"
+        let medida = "série da evolução | abertura \(primeiras) em \(corposNaAbertura) bodies | (c) toques \(toques)"
+            + " | tarde \(tarde) | (b) dado novo \(dadoNovo) | soma \(soma) em \(corpos) bodies novos"
         FileHandle.standardError.write(Data((medida + "\n").utf8))
+        #expect(toques.last == 0, "todo body novo da peça refez a série, por 60 s: \(medida)")
         #expect(soma <= corpos, "mais de uma série por body novo da peça: \(medida)")
     }
 }

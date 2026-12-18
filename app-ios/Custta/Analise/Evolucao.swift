@@ -284,12 +284,12 @@ struct BlocoDaEvolucao: View {
     let taxa: Double
     let hoje: String
     /// O mês escolhido (AAAA-MM), que mora na tela e zera ao sair, como o do gasto por mês; nil, o último ponto. A
-    /// casca só o passa ao conteúdo, sem ler. Depois de um mês novo, o 1º body da tela ainda refaz a casca uma vez, e o
-    /// 2º, nenhuma: o binding chega com o valor novo, e o SwiftUI o compara. Esses valores são os do Mac (Xcode 27). No
-    /// binário do TestFlight, que a CI do #170 compila com o Xcode 26.6 e roda no iOS 26.5 de build 23F77, cada body
-    /// novo da tela refaz a casca uma vez, e com ela a série: 1 e 1 no (c) do SerieDaEvolucaoTests (run 49373065021),
-    /// que só reprova mais de uma série por body. Qual entrada da casca ele dá por nova (o binding ou a obra), o teste
-    /// não separa.
+    /// casca só o passa ao conteúdo, sem ler. Depois de um mês novo, o 1º body da tela ainda refaz a casca uma vez (o
+    /// binding chega com o valor novo, e o SwiftUI o compara), e os seguintes, nenhuma. Isso depois que o SwiftUI monta
+    /// a comparação do tipo da casca, numa fila de fundo de prioridade baixa: até lá, ele compara os bytes, e cada body
+    /// novo da tela refaz a casca e a série. Na CI, essa fila já levou mais que um toque (o 1 e 1 do
+    /// SerieDaEvolucaoTests, que a sonda do run 50109596059 mostrou sem a comparação da casca até o fim do teste) e
+    /// segundos (as rodadas do ReservaDaLeituraTests no #175).
     @Binding var escolhido: String?
     /// A conta da série (a da Environment; no app, a do núcleo).
     @Environment(\.serieDaEvolucao) private var serieDaObra

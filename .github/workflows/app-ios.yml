@@ -24,7 +24,9 @@ name: app-ios
 # - laudo-etapa4-c: as marcas dos Gráficos (etapa 4, marco 2), que não cabiam no laudo-etapa4-b com as do gasto por mês;
 # - auditoria-etapa4-b: as auditorias da análise que rodam à parte do auditoria-etapa4 (etapa 4): as do "Vale a pena?" e as
 #   da evolução (marco 2);
-# - app-etapa4-b: os testes de tela do Relatório (etapa 4, marco 3), que não cabem no app-etapa4.
+# - app-etapa4-b: os testes de tela do Relatório (etapa 4, marco 3), que não cabem no app-etapa4;
+# - laudo-etapa4-d: as leituras da análise que não cabem no laudo-etapa4 (etapa 4): a dos estados do "Vale a pena?" e
+#   as do Relatório (marco 3).
 #
 # Também dispara quando muda um script que ele roda, ou que um deles importa (os portões, o simulador e as guardas dos
 # testes repetidos e refeitos), e o tests/workflow.test.cjs confere: sem isso, o PR que só mexe num deles passa sem rodar
@@ -32,7 +34,7 @@ name: app-ios
 #
 # Portões por superfície (spec da etapa 4): o job portoes, no Ubuntu, lê o diff do PR e escolhe o nível
 # (scripts/portoes-app-ios.mjs). No nível tudo rodam todos os jobs, menos o unidade (o app já compila e roda os testes de
-# unidade); no telas, o nucleo, o unidade e os sete da etapa 4; no nucleo, o nucleo e o unidade. Na dúvida, tudo: o job que
+# unidade); no telas, o nucleo, o unidade e os oito da etapa 4; no nucleo, o nucleo e o unidade. Na dúvida, tudo: o job que
 # roda em todo nível tudo só é pulado quando o portoes disse nucleo ou telas, e roda se ele falhar. No botão, o nível é o
 # pedido (tudo, se ninguém escolher).
 # Os testes contra os emuladores do Firebase e a conferência cruzada com o site rodam no Mac
@@ -226,6 +228,7 @@ jobs:
             -skip-testing:CusttaUITests/AuditoriaDaAnaliseUITests \
             -skip-testing:CusttaUITests/OutrasAuditoriasDaAnaliseUITests \
             -skip-testing:CusttaUITests/RelatorioUITests \
+            -skip-testing:CusttaUITests/OutrasLeiturasDaAnaliseUITests \
             CODE_SIGNING_ALLOWED=NO
 
       # Unidade ou tela reprovadas: o resultado dos testes fica 7 dias no artefato. Também quando o job é cancelado: o run
@@ -1028,9 +1031,11 @@ jobs:
     if: ${{ !cancelled() && needs.portoes.outputs.nivel != 'nucleo' }}
     # O laudo de leitura das telas da análise (etapa 4): o LeituraDaAnaliseUITests, que mora na pasta CusttaUITests/Analise,
     # com as leituras do Vale a pena e, desde o 2c, as da evolução. Roda nos níveis telas e tudo. As marcas da faixa do
-    # Vale a pena e as outras leituras dos Gráficos rodam no laudo-etapa4-b, e as marcas dos Gráficos, no laudo-etapa4-c.
-    # Cada PR da etapa anota aqui o tempo.
+    # Vale a pena e as outras leituras dos Gráficos rodam no laudo-etapa4-b; as marcas dos Gráficos, no laudo-etapa4-c; e a
+    # leitura dos estados do Vale a pena e as do Relatório, no laudo-etapa4-d. Cada PR da etapa anota aqui o tempo.
     # No fim do 2c (#170), 32,9 min: as 3 leituras do Vale a pena em 14,0 e as 2 da evolução em 9,1 (run 49408932266).
+    # A dos estados do Vale a pena foi ao laudo-etapa4-d no PR só de CI do marco 3: sem ela, os 5 runs de PR do fim do
+    # 2c em diante (de 49408932266 a 49751997408) dariam de 25,6 a 38,0 min.
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -1188,6 +1193,63 @@ jobs:
         with:
           name: laudo-etapa4-c-app-ios
           path: ${{ runner.temp }}/laudo-etapa4-c.xcresult
+          retention-days: 7
+
+  laudo-etapa4-d:
+    runs-on: macos-26
+    needs: portoes
+    if: ${{ !cancelled() && needs.portoes.outputs.nivel != 'nucleo' }}
+    # As leituras da análise que não cabem no laudo-etapa4 (etapa 4): o OutrasLeiturasDaAnaliseUITests, que mora na pasta
+    # CusttaUITests/Analise. Roda nos níveis telas e tudo. O laudo-etapa4 chegou a 41,1 min depois do 2c (#174, run
+    # 49751997408), e o laudo do Relatório não cabe nele: o job nasce no PR só de CI que abre o marco 3, com a leitura dos
+    # estados do Vale a pena, que saiu do LeituraDaAnaliseUITests. Projeção pelos 5 runs de PR do fim do 2c em diante (de
+    # 49408932266 a 49751997408): a leitura levou de 131,4 a 183,3 s; com o preparo do laudo-etapa4 nesses runs (7,7 a
+    # 12,3 min), ~10 a ~15 min.
+    # Sem medida ainda: cada PR da etapa anota aqui o tempo.
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        with:
+          node-version: 22
+
+      # O boot sai de dentro do xcodebuild test: o --esperar, no passo dos testes, espera o fim do boot antes dele, e o
+      # simulador assenta durante a compilação do Debug, que o xcodebuild test faz (ver scripts/simulador-ios.mjs).
+      - name: Ligar o simulador
+        run: node scripts/simulador-ios.mjs --ligar
+
+      - name: Versão do Xcode
+        run: xcodebuild -version
+
+      # A mesma varredura curta do job laudo.
+      - name: Outras leituras da análise no simulador
+        env:
+          TEST_RUNNER_CUSTTA_VARREDURA: curta
+        run: |
+          set -o pipefail
+          DESTINO="$(node scripts/simulador-ios.mjs)"
+          echo "Simulador: $DESTINO"
+          node scripts/simulador-ios.mjs --esperar
+          xcodebuild test \
+            -project app-ios/Custta.xcodeproj \
+            -scheme Custta \
+            -destination "$DESTINO" \
+            -derivedDataPath app-ios/build \
+            -skipMacroValidation \
+            -skipPackagePluginValidation \
+            -onlyUsePackageVersionsFromResolvedFile \
+            -resultBundlePath "$RUNNER_TEMP/laudo-etapa4-d.xcresult" \
+            -only-testing:CusttaUITests/OutrasLeiturasDaAnaliseUITests \
+            CODE_SIGNING_ALLOWED=NO
+
+      # Laudo reprovado ou cortado no teto: o resultado e os prints anotados ficam 7 dias no artefato (o log só traz
+      # as notas).
+      - name: Resultado das outras leituras da análise quando reprovam ou o job é cortado
+        if: failure() || cancelled()
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: laudo-etapa4-d-app-ios
+          path: ${{ runner.temp }}/laudo-etapa4-d.xcresult
           retention-days: 7
 
   auditoria-etapa4:

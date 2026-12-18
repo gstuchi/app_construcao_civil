@@ -2,9 +2,9 @@ import XCTest
 
 /* As auditorias de acessibilidade dos Gráficos (2a, tarefa 8, e o gasto por mês, do 2b), na máquina da
    AuditoriaDaAnaliseUITests (`AuditoriaDeTela`), no job dela (`auditoria-etapa4`), como manda a condição 3 do plano do
-   marco 2. As da evolução (2c) rodam no auditoria-etapa4-b (AuditoriaDaEvolucao.swift), com a máquina de bloco daqui,
-   o `auditarOBloco`. O contraste é auditado com superfícies sólidas, como no resto do app; a leitura sobre o vidro de
-   verdade é o laudo (LeituraDosGraficos.swift). */
+   marco 2. As da evolução (2c) rodam no auditoria-etapa4-b e no auditoria-etapa4-c (AuditoriaDaEvolucao.swift), com a
+   máquina de bloco daqui, o `auditarOBloco`. O contraste é auditado com superfícies sólidas, como no resto do app; a
+   leitura sobre o vidro de verdade é o laudo (LeituraDosGraficos.swift). */
 extension AuditoriaDaAnaliseUITests {
     /// Escolhe a Estrutura (o 2º pedaço) pelo toque no anel e espera o "Ver gastos". Com Reduzir movimento, o anel abre
     /// pronto, sem a entrada.

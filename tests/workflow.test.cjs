@@ -242,10 +242,10 @@ assert.ok(!/^on:\n(?:.*\n)*?\s{2}push:/m.test(appIos), 'o app nativo não roda e
 assert.match(appIos, /workflow_dispatch:/, 'o app nativo precisa do botão manual');
 assert.match(appIos, /resolver_de_novo:/, 'sem o botão de resolver os pacotes Swift do app nativo de novo');
 assert.match(appIosSemComentario, /- name: Resolver os pacotes Swift de novo\n\s+if: inputs\.resolver_de_novo\n/, 'o passo de resolver de novo só roda no botão (if: inputs.resolver_de_novo)');
-assert.equal((appIosSemComentario.match(/CODE_SIGNING_ALLOWED=NO/g) || []).length, 22, 'build, testes, os testes da etapa 3 (app-etapa3, app-etapa3-b, app-etapa3-c e app-etapa3-d), os quatro laudos, auditoria (as duas rodadas), o unidade (build e testes) e os oito jobs da etapa 4 sem assinatura');
+assert.equal((appIosSemComentario.match(/CODE_SIGNING_ALLOWED=NO/g) || []).length, 23, 'build, testes, os testes da etapa 3 (app-etapa3, app-etapa3-b, app-etapa3-c e app-etapa3-d), os quatro laudos, auditoria (as duas rodadas), o unidade (build e testes) e os nove jobs da etapa 4 sem assinatura');
 assert.match(appIosSemComentario, /-project app-ios\/Custta\.xcodeproj[\s\S]*-configuration Release[\s\S]*CODE_SIGNING_ALLOWED=NO/, 'o app compila em Release sem assinatura');
 assert.match(appIosSemComentario, /xcodebuild test[\s\S]*-destination "\$DESTINO"/, 'os testes rodam no simulador escolhido pelo script');
-assert.equal((appIosSemComentario.match(/-onlyUsePackageVersionsFromResolvedFile/g) || []).length, 22, 'build, testes, os testes da etapa 3 (app-etapa3, app-etapa3-b, app-etapa3-c e app-etapa3-d), os quatro laudos, auditoria (as duas rodadas), o unidade (build e testes) e os oito jobs da etapa 4 com os pacotes travados');
+assert.equal((appIosSemComentario.match(/-onlyUsePackageVersionsFromResolvedFile/g) || []).length, 23, 'build, testes, os testes da etapa 3 (app-etapa3, app-etapa3-b, app-etapa3-c e app-etapa3-d), os quatro laudos, auditoria (as duas rodadas), o unidade (build e testes) e os nove jobs da etapa 4 com os pacotes travados');
 // O laudo de leitura e as auditorias moram nos jobs laudo, laudo-parte3, laudo-etapa3, laudo-etapa3-b e auditoria, em
 // paralelo: o app pula os dois. O laudo roda a leitura; o laudo-parte3 (as leituras da parte 3 da etapa 2), o laudo-etapa3 e
 // o laudo-etapa3-b (as da etapa 3) e o auditoria rodam as leituras que o laudo pula, e o auditoria também as auditorias, menos
@@ -260,6 +260,7 @@ const jobAppEtapa3c = jobAppIos('app-etapa3-c'), jobAppEtapa3d = jobAppIos('app-
 // Os jobs da etapa 4 (as telas da análise) e os dos portões por superfície.
 const jobAppEtapa4 = jobAppIos('app-etapa4'), jobAppEtapa4b = jobAppIos('app-etapa4-b'), jobLaudoEtapa4 = jobAppIos('laudo-etapa4'), jobAuditoriaEtapa4 = jobAppIos('auditoria-etapa4');
 const jobLaudoEtapa4b = jobAppIos('laudo-etapa4-b'), jobLaudoEtapa4c = jobAppIos('laudo-etapa4-c'), jobLaudoEtapa4d = jobAppIos('laudo-etapa4-d'), jobAuditoriaEtapa4b = jobAppIos('auditoria-etapa4-b');
+const jobAuditoriaEtapa4c = jobAppIos('auditoria-etapa4-c');
 const jobPortoes = jobAppIos('portoes'), jobUnidade = jobAppIos('unidade'), jobNucleo = jobAppIos('nucleo');
 assert.match(jobApp, /-skip-testing:CusttaUITests\/LeituraNoVidroUITests[\s\S]*-skip-testing:CusttaUITests\/AuditoriaUITests/,
   'o job app pula o laudo e as auditorias');
@@ -291,7 +292,7 @@ for(const metodo of puladasNoAuditoria)
   assert.match(auditoria, new RegExp(`func ${metodo}\\(`), `o app-ios.yml divide ${metodo}, que não existe mais no AuditoriaUITests`);
 for(const [nome, job] of [['laudo', jobLaudo], ['laudo-parte3', jobParte3], ['laudo-etapa3', jobEtapa3], ['laudo-etapa3-b', jobEtapa3b], ['auditoria', jobAuditoria],
   ['laudo-etapa4', jobLaudoEtapa4], ['laudo-etapa4-b', jobLaudoEtapa4b], ['laudo-etapa4-c', jobLaudoEtapa4c], ['laudo-etapa4-d', jobLaudoEtapa4d],
-  ['auditoria-etapa4', jobAuditoriaEtapa4], ['auditoria-etapa4-b', jobAuditoriaEtapa4b]]){
+  ['auditoria-etapa4', jobAuditoriaEtapa4], ['auditoria-etapa4-b', jobAuditoriaEtapa4b], ['auditoria-etapa4-c', jobAuditoriaEtapa4c]]){
   assert.match(job, /\n    runs-on: macos-26\n/, `o job ${nome} roda no macOS 26 fixo`);
   assert.match(job, /\n\s+TEST_RUNNER_CUSTTA_VARREDURA: curta\n/, `o job ${nome} usa a varredura curta (a lista sob a cápsula só em 0, 20, 40 e 260 pt)`);
 }
@@ -306,14 +307,15 @@ const suitesQueRodam = job => [...job.matchAll(/-only-testing:CusttaUITests\/(\w
 assert.ok(!/-skip-testing:CusttaUITests\/\w+\//.test(jobApp), 'o app pula suítes de tela inteiras');
 for(const [nome, job] of [['app-etapa3', jobAppEtapa3], ['app-etapa3-b', jobAppEtapa3b], ['app-etapa3-c', jobAppEtapa3c], ['app-etapa3-d', jobAppEtapa3d],
   ['app-etapa4', jobAppEtapa4], ['app-etapa4-b', jobAppEtapa4b], ['laudo-etapa4', jobLaudoEtapa4], ['laudo-etapa4-b', jobLaudoEtapa4b], ['laudo-etapa4-c', jobLaudoEtapa4c],
-  ['laudo-etapa4-d', jobLaudoEtapa4d], ['auditoria-etapa4', jobAuditoriaEtapa4], ['auditoria-etapa4-b', jobAuditoriaEtapa4b]]){
+  ['laudo-etapa4-d', jobLaudoEtapa4d], ['auditoria-etapa4', jobAuditoriaEtapa4], ['auditoria-etapa4-b', jobAuditoriaEtapa4b],
+  ['auditoria-etapa4-c', jobAuditoriaEtapa4c]]){
   assert.ok(!/-(?:only|skip)-testing:CusttaUITests\/\w+\//.test(job), `o ${nome} roda suítes de tela inteiras`);
   assert.ok(suitesInteiras(job, 'only').length > 0, `o ${nome} roda só as suítes dele (sem -only-testing, rodaria todas)`);
   assert.match(job, /\n    runs-on: macos-26\n/, `o job ${nome} roda no macOS 26 fixo`);
 }
 const puladasNoApp = suitesInteiras(jobApp, 'skip');
 const nosLaudos = [...new Set([jobLaudo, jobParte3, jobEtapa3, jobEtapa3b, jobAuditoria].flatMap(suitesQueRodam))];
-const daEtapa4 = [jobAppEtapa4, jobAppEtapa4b, jobLaudoEtapa4, jobLaudoEtapa4b, jobLaudoEtapa4c, jobLaudoEtapa4d, jobAuditoriaEtapa4, jobAuditoriaEtapa4b].flatMap(job => suitesInteiras(job, 'only'));
+const daEtapa4 = [jobAppEtapa4, jobAppEtapa4b, jobLaudoEtapa4, jobLaudoEtapa4b, jobLaudoEtapa4c, jobLaudoEtapa4d, jobAuditoriaEtapa4, jobAuditoriaEtapa4b, jobAuditoriaEtapa4c].flatMap(job => suitesInteiras(job, 'only'));
 assert.deepStrictEqual([...nosLaudos, ...[jobAppEtapa3, jobAppEtapa3b, jobAppEtapa3c, jobAppEtapa3d].flatMap(job => suitesInteiras(job, 'only')), ...daEtapa4].sort(), [...puladasNoApp].sort(),
   'a suíte de tela que o app pula roda nos laudos, no auditoria, no app-etapa3, no app-etapa3-b, no app-etapa3-c, no app-etapa3-d ou num job da etapa 4, uma vez só, e eles rodam só o que o app pula');
 // O app passou de 85 min e foi cortado no teto de 90 três vezes, em 26 e 27/11 (33f611c, #129 e #131):
@@ -335,7 +337,7 @@ const suitesDaAnalise = readdirSync(pastaDaAnalise).filter(f => f.endsWith('.swi
   .flatMap(f => [...readFileSync(join(pastaDaAnalise, f), 'utf8').matchAll(/^(?:@MainActor\s+)?final class (\w+): XCTestCase/gm)].map(m => m[1]));
 assert.ok(suitesDaAnalise.length >= 4, `as suítes de tela da análise: ${suitesDaAnalise}`);
 assert.deepStrictEqual([...daEtapa4].sort(), [...suitesDaAnalise].sort(),
-  'cada suíte de CusttaUITests/Analise roda num job da etapa 4 (app-etapa4, app-etapa4-b, laudo-etapa4, laudo-etapa4-b, laudo-etapa4-c, laudo-etapa4-d, auditoria-etapa4 ou auditoria-etapa4-b), uma vez só, e eles só rodam as dela');
+  'cada suíte de CusttaUITests/Analise roda num job da etapa 4 (app-etapa4, app-etapa4-b, laudo-etapa4, laudo-etapa4-b, laudo-etapa4-c, laudo-etapa4-d, auditoria-etapa4, auditoria-etapa4-b ou auditoria-etapa4-c), uma vez só, e eles só rodam as dela');
 // Uma suíte vazia passa verde com 0 teste: cada uma tem teste, na classe ou numa extension dela da pasta. Conta só o que o
 // XCTest roda: `func test…()` sem parâmetro, dentro do tipo. Uma função solta na coluna 0, ou com parâmetro, não é teste, e
 // `teste…` é nome natural de função de apoio (Lupa, revisão do #163, menor 2).
@@ -361,10 +363,14 @@ assert.match(jobLaudoEtapa4c, /\n    timeout-minutes: 60\n/, 'o laudo-etapa4-c t
 assert.deepStrictEqual(suitesInteiras(jobLaudoEtapa4d, 'only'), ['OutrasLeiturasDaAnaliseUITests'], 'o laudo-etapa4-d roda as outras leituras da análise, e só elas');
 assert.match(jobLaudoEtapa4d, /\n    timeout-minutes: 60\n/, 'o laudo-etapa4-d tem o teto de 60 min dos jobs da etapa 4');
 // As auditorias da análise que rodam à parte, num job só delas: as do Vale a pena, que no 7º push do 2b (#165) levaram 9,0
-// dos 35,1 min do auditoria-etapa4, e as da evolução, que o 2c pôs aqui, como extension da mesma classe. A cena da legenda
-// dos Gráficos ficou no auditoria-etapa4.
+// dos 35,1 min do auditoria-etapa4, e a da evolução na maior letra, que o 2c pôs aqui, como extension da mesma classe. A
+// cena da legenda dos Gráficos ficou no auditoria-etapa4, e a da evolução na letra padrão foi ao auditoria-etapa4-c.
 assert.deepStrictEqual(suitesInteiras(jobAuditoriaEtapa4b, 'only'), ['OutrasAuditoriasDaAnaliseUITests'], 'o auditoria-etapa4-b roda as outras auditorias da análise, e só elas');
 assert.match(jobAuditoriaEtapa4b, /\n    timeout-minutes: 60\n/, 'o auditoria-etapa4-b tem o teto de 60 min dos jobs da etapa 4');
+// As auditorias do Relatório num job só delas: o auditoria-etapa4-b mediu até 33,3 min depois do 2c (#173), e com elas
+// chegaria ao portão de 45 min. O job nasce com a auditoria da evolução na letra padrão, que saiu do auditoria-etapa4-b.
+assert.deepStrictEqual(suitesInteiras(jobAuditoriaEtapa4c, 'only'), ['AuditoriasDoRelatorioUITests'], 'o auditoria-etapa4-c roda as auditorias do Relatório, e só elas');
+assert.match(jobAuditoriaEtapa4c, /\n    timeout-minutes: 60\n/, 'o auditoria-etapa4-c tem o teto de 60 min dos jobs da etapa 4');
 // Os testes de tela do Relatório (etapa 4, marco 3) num job só deles: o app-etapa4 passou de 45 min em dois runs depois
 // do 2c (46,1 no #175), e o marco 3 não põe nada nele. O job nasce com o teste da costura do Relatório, que saiu do
 // AnaliseUITests.
@@ -385,7 +391,8 @@ for(const [nome, job, resultado] of [['app', jobApp, 'testes'], ['app-etapa3', j
   ['laudo', jobLaudo, 'laudo'], ['laudo-parte3', jobParte3, 'laudo-parte3'], ['laudo-etapa3', jobEtapa3, 'laudo-etapa3'],
   ['laudo-etapa3-b', jobEtapa3b, 'laudo-etapa3-b'], ['laudo-etapa4', jobLaudoEtapa4, 'laudo-etapa4'], ['laudo-etapa4-b', jobLaudoEtapa4b, 'laudo-etapa4-b'], ['laudo-etapa4-c', jobLaudoEtapa4c, 'laudo-etapa4-c'],
   ['laudo-etapa4-d', jobLaudoEtapa4d, 'laudo-etapa4-d'],
-  ['auditoria-etapa4', jobAuditoriaEtapa4, 'auditoria-etapa4'], ['auditoria-etapa4-b', jobAuditoriaEtapa4b, 'auditoria-etapa4-b']])
+  ['auditoria-etapa4', jobAuditoriaEtapa4, 'auditoria-etapa4'], ['auditoria-etapa4-b', jobAuditoriaEtapa4b, 'auditoria-etapa4-b'],
+  ['auditoria-etapa4-c', jobAuditoriaEtapa4c, 'auditoria-etapa4-c']])
   assert.match(job, new RegExp(`-resultBundlePath "\\$RUNNER_TEMP/${resultado}\\.xcresult"[\\s\\S]*\\n\\s+if: failure\\(\\) \\|\\| cancelled\\(\\)\\n[\\s\\S]*path: \\$\\{\\{ runner\\.temp \\}\\}/${resultado}\\.xcresult`),
     `o job ${nome} guarda o próprio resultado quando reprova e quando é cortado no teto`);
 /* Portões por superfície (spec da etapa 4): o job portoes escolhe o nível pelo diff do PR, e cada job diz em que nível roda.
@@ -403,7 +410,7 @@ const NIVEL_DOS_JOBS = {
   laudo: 'tudo', 'laudo-parte3': 'tudo', 'laudo-etapa3': 'tudo', 'laudo-etapa3-b': 'tudo', auditoria: 'tudo',
   unidade: 'nucleoETelas',
   'app-etapa4': 'telasETudo', 'app-etapa4-b': 'telasETudo', 'laudo-etapa4': 'telasETudo', 'laudo-etapa4-b': 'telasETudo', 'laudo-etapa4-c': 'telasETudo', 'laudo-etapa4-d': 'telasETudo', 'auditoria-etapa4': 'telasETudo',
-  'auditoria-etapa4-b': 'telasETudo',
+  'auditoria-etapa4-b': 'telasETudo', 'auditoria-etapa4-c': 'telasETudo',
 };
 const jobsDoAppIos = [...appIosSemComentario.slice(appIosSemComentario.indexOf('\njobs:\n')).matchAll(/\n  ([\w-]+):\n/g)].map(m => m[1]);
 assert.deepStrictEqual(jobsDoAppIos.sort(), Object.keys(NIVEL_DOS_JOBS).sort(), 'todo job do app-ios.yml tem nível na tabela dos portões, e a tabela não tem job que não existe');
@@ -527,7 +534,7 @@ console.log('ok - Actions com SHA imutável e permissão mínima; build iOS sem 
 // abria o runner em 70 s, e o xcodebuild segurou a 1ª abertura do app por 75 s, além do prazo de 60 s do XCTest (runs
 // 45409820911, 45892167230 e 46038573604; no 46016899019, a 2ª abertura ficou 113 s sem processo).
 const comSimulador = jobsDoAppIos.filter(nome => jobAppIos(nome).includes('DESTINO="$(node scripts/simulador-ios.mjs)"'));
-assert.equal(comSimulador.length, 19, `os jobs que testam no simulador: ${comSimulador}`);
+assert.equal(comSimulador.length, 20, `os jobs que testam no simulador: ${comSimulador}`);
 for(const nome of comSimulador){
   const job = jobAppIos(nome);
   const ligar = job.indexOf('\n        run: node scripts/simulador-ios.mjs --ligar\n');

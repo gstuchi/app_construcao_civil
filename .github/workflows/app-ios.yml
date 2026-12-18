@@ -22,11 +22,13 @@ name: app-ios
 # - laudo-etapa4-b: o laudo dos Gráficos (etapa 4, marco 2), que não cabia no laudo-etapa4 nem no app-etapa4, menos o da
 #   evolução, que roda no laudo-etapa4;
 # - laudo-etapa4-c: as marcas dos Gráficos (etapa 4, marco 2), que não cabiam no laudo-etapa4-b com as do gasto por mês;
-# - auditoria-etapa4-b: as auditorias da análise que rodam à parte do auditoria-etapa4 (etapa 4): as do "Vale a pena?" e as
-#   da evolução (marco 2);
+# - auditoria-etapa4-b: as auditorias da análise que rodam à parte do auditoria-etapa4 (etapa 4): as do "Vale a pena?" e a
+#   da evolução na maior letra (marco 2);
 # - app-etapa4-b: os testes de tela do Relatório (etapa 4, marco 3), que não cabem no app-etapa4;
 # - laudo-etapa4-d: as leituras da análise que não cabem no laudo-etapa4 (etapa 4): a dos estados do "Vale a pena?" e
-#   as do Relatório (marco 3).
+#   as do Relatório (marco 3);
+# - auditoria-etapa4-c: as auditorias do Relatório (etapa 4, marco 3), que não cabem no auditoria-etapa4-b, e a da
+#   evolução na letra padrão, que saiu dele.
 #
 # Também dispara quando muda um script que ele roda, ou que um deles importa (os portões, o simulador e as guardas dos
 # testes repetidos e refeitos), e o tests/workflow.test.cjs confere: sem isso, o PR que só mexe num deles passa sem rodar
@@ -34,7 +36,7 @@ name: app-ios
 #
 # Portões por superfície (spec da etapa 4): o job portoes, no Ubuntu, lê o diff do PR e escolhe o nível
 # (scripts/portoes-app-ios.mjs). No nível tudo rodam todos os jobs, menos o unidade (o app já compila e roda os testes de
-# unidade); no telas, o nucleo, o unidade e os oito da etapa 4; no nucleo, o nucleo e o unidade. Na dúvida, tudo: o job que
+# unidade); no telas, o nucleo, o unidade e os nove da etapa 4; no nucleo, o nucleo e o unidade. Na dúvida, tudo: o job que
 # roda em todo nível tudo só é pulado quando o portoes disse nucleo ou telas, e roda se ele falhar. No botão, o nível é o
 # pedido (tudo, se ninguém escolher).
 # Os testes contra os emuladores do Firebase e a conferência cruzada com o site rodam no Mac
@@ -229,6 +231,7 @@ jobs:
             -skip-testing:CusttaUITests/OutrasAuditoriasDaAnaliseUITests \
             -skip-testing:CusttaUITests/RelatorioUITests \
             -skip-testing:CusttaUITests/OutrasLeiturasDaAnaliseUITests \
+            -skip-testing:CusttaUITests/AuditoriasDoRelatorioUITests \
             CODE_SIGNING_ALLOWED=NO
 
       # Unidade ou tela reprovadas: o resultado dos testes fica 7 dias no artefato. Também quando o job é cancelado: o run
@@ -1257,8 +1260,9 @@ jobs:
     needs: portoes
     if: ${{ !cancelled() && needs.portoes.outputs.nivel != 'nucleo' }}
     # As auditorias de acessibilidade das telas da análise (etapa 4): o AuditoriaDaAnaliseUITests, que mora na pasta
-    # CusttaUITests/Analise. Roda nos níveis telas e tudo. As do "Vale a pena?" e as da evolução rodam no
-    # auditoria-etapa4-b. Cada PR da etapa anota aqui o tempo.
+    # CusttaUITests/Analise. Roda nos níveis telas e tudo. As do "Vale a pena?" e a da evolução na maior letra rodam no
+    # auditoria-etapa4-b; a da evolução na letra padrão e as do Relatório, no auditoria-etapa4-c. Cada PR da etapa anota
+    # aqui o tempo.
     # No fim do 2c (#170), 30,4 min: as 6 auditorias em 17,0 (run 49408932266).
     timeout-minutes: 60
     steps:
@@ -1311,9 +1315,11 @@ jobs:
     if: ${{ !cancelled() && needs.portoes.outputs.nivel != 'nucleo' }}
     # As auditorias de acessibilidade da análise (etapa 4) que rodam à parte do auditoria-etapa4: o
     # OutrasAuditoriasDaAnaliseUITests, que mora na pasta CusttaUITests/Analise. Roda nos níveis telas e tudo. São as do
-    # "Vale a pena?", que saíram do auditoria-etapa4 antes do 2c, e as da evolução, que entraram aqui com ele. Cada PR da
-    # etapa anota aqui o tempo.
-    # No fim do 2c (#170), 31,2 min: as 2 do Vale a pena em 11,2 e as 2 da evolução em 8,5 (run 49408932266).
+    # "Vale a pena?", que saíram do auditoria-etapa4 antes do 2c, e a da evolução na maior letra, que entrou aqui com ele;
+    # a da letra padrão foi ao auditoria-etapa4-c no PR só de CI do marco 3. Cada PR da etapa anota aqui o tempo.
+    # No fim do 2c (#170), 31,2 min: as 2 do Vale a pena em 11,2 e as 2 da evolução em 8,5 (run 49408932266). A da
+    # evolução na letra padrão foi ao auditoria-etapa4-c no PR só de CI do marco 3: sem ela, os 5 runs de PR do fim do
+    # 2c em diante (de 49408932266 a 49751997408) dariam de 19,0 a 29,0 min.
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -1357,4 +1363,60 @@ jobs:
         with:
           name: auditoria-etapa4-b-app-ios
           path: ${{ runner.temp }}/auditoria-etapa4-b.xcresult
+          retention-days: 7
+
+  auditoria-etapa4-c:
+    runs-on: macos-26
+    needs: portoes
+    if: ${{ !cancelled() && needs.portoes.outputs.nivel != 'nucleo' }}
+    # As auditorias de acessibilidade do Relatório (etapa 4, marco 3): o AuditoriasDoRelatorioUITests, que mora na pasta
+    # CusttaUITests/Analise. Roda nos níveis telas e tudo. O auditoria-etapa4-b mediu até 33,3 min depois do 2c (#173, run
+    # 49687150757) e, com as do Relatório, chegaria ao portão de 45 min ou passaria dele no pior run: o job nasce no PR só
+    # de CI que abre o marco, com a auditoria da evolução na letra padrão, que saiu do auditoria-etapa4-b e não toca na
+    # tela. Projeção pelos 5 runs de PR do fim do 2c em diante (de 49408932266 a 49751997408): ela levou de 173,2 a 261,2 s;
+    # com o preparo do auditoria-etapa4-b nesses runs (7,9 a 12,8 min), ~11 a ~17 min.
+    # Sem medida ainda: cada PR da etapa anota aqui o tempo.
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        with:
+          node-version: 22
+
+      # O boot sai de dentro do xcodebuild test: o --esperar, no passo dos testes, espera o fim do boot antes dele, e o
+      # simulador assenta durante a compilação do Debug, que o xcodebuild test faz (ver scripts/simulador-ios.mjs).
+      - name: Ligar o simulador
+        run: node scripts/simulador-ios.mjs --ligar
+
+      - name: Versão do Xcode
+        run: xcodebuild -version
+
+      # A mesma varredura curta do job laudo: uma auditoria troca de job sem mudar o que mede.
+      - name: Auditorias do Relatório no simulador
+        env:
+          TEST_RUNNER_CUSTTA_VARREDURA: curta
+        run: |
+          set -o pipefail
+          DESTINO="$(node scripts/simulador-ios.mjs)"
+          echo "Simulador: $DESTINO"
+          node scripts/simulador-ios.mjs --esperar
+          xcodebuild test \
+            -project app-ios/Custta.xcodeproj \
+            -scheme Custta \
+            -destination "$DESTINO" \
+            -derivedDataPath app-ios/build \
+            -skipMacroValidation \
+            -skipPackagePluginValidation \
+            -onlyUsePackageVersionsFromResolvedFile \
+            -resultBundlePath "$RUNNER_TEMP/auditoria-etapa4-c.xcresult" \
+            -only-testing:CusttaUITests/AuditoriasDoRelatorioUITests \
+            CODE_SIGNING_ALLOWED=NO
+
+      # Auditoria reprovada ou cortada no teto: o resultado e os prints anotados ficam 7 dias no artefato.
+      - name: Resultado das auditorias do Relatório quando reprovam ou o job é cortado
+        if: failure() || cancelled()
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: auditoria-etapa4-c-app-ios
+          path: ${{ runner.temp }}/auditoria-etapa4-c.xcresult
           retention-days: 7

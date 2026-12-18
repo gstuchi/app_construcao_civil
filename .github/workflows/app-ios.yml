@@ -23,7 +23,8 @@ name: app-ios
 #   evolução, que roda no laudo-etapa4;
 # - laudo-etapa4-c: as marcas dos Gráficos (etapa 4, marco 2), que não cabiam no laudo-etapa4-b com as do gasto por mês;
 # - auditoria-etapa4-b: as auditorias da análise que rodam à parte do auditoria-etapa4 (etapa 4): as do "Vale a pena?" e as
-#   da evolução (marco 2).
+#   da evolução (marco 2);
+# - app-etapa4-b: os testes de tela do Relatório (etapa 4, marco 3), que não cabem no app-etapa4.
 #
 # Também dispara quando muda um script que ele roda, ou que um deles importa (os portões, o simulador e as guardas dos
 # testes repetidos e refeitos), e o tests/workflow.test.cjs confere: sem isso, o PR que só mexe num deles passa sem rodar
@@ -31,7 +32,7 @@ name: app-ios
 #
 # Portões por superfície (spec da etapa 4): o job portoes, no Ubuntu, lê o diff do PR e escolhe o nível
 # (scripts/portoes-app-ios.mjs). No nível tudo rodam todos os jobs, menos o unidade (o app já compila e roda os testes de
-# unidade); no telas, o nucleo, o unidade e os seis da etapa 4; no nucleo, o nucleo e o unidade. Na dúvida, tudo: o job que
+# unidade); no telas, o nucleo, o unidade e os sete da etapa 4; no nucleo, o nucleo e o unidade. Na dúvida, tudo: o job que
 # roda em todo nível tudo só é pulado quando o portoes disse nucleo ou telas, e roda se ele falhar. No botão, o nível é o
 # pedido (tudo, se ninguém escolher).
 # Os testes contra os emuladores do Firebase e a conferência cruzada com o site rodam no Mac
@@ -224,6 +225,7 @@ jobs:
             -skip-testing:CusttaUITests/MarcasDosGraficosUITests \
             -skip-testing:CusttaUITests/AuditoriaDaAnaliseUITests \
             -skip-testing:CusttaUITests/OutrasAuditoriasDaAnaliseUITests \
+            -skip-testing:CusttaUITests/RelatorioUITests \
             CODE_SIGNING_ALLOWED=NO
 
       # Unidade ou tela reprovadas: o resultado dos testes fica 7 dias no artefato. Também quando o job é cancelado: o run
@@ -917,10 +919,12 @@ jobs:
     runs-on: macos-26
     needs: portoes
     if: ${{ !cancelled() && needs.portoes.outputs.nivel != 'nucleo' }}
-    # Os testes de tela das telas da análise (etapa 4): as suítes da pasta CusttaUITests/Analise. Roda nos níveis telas e
-    # tudo. O mesmo preparo do app-etapa3; como lá, cada PR da etapa anota aqui o tempo do job.
+    # Os testes de tela das telas da análise (etapa 4): o AnaliseUITests e o ValeAPenaUITests, da pasta
+    # CusttaUITests/Analise; os do Relatório rodam no app-etapa4-b. Roda nos níveis telas e tudo. O mesmo preparo do
+    # app-etapa3; como lá, cada PR da etapa anota aqui o tempo do job.
     # No fim do 2c (#170), 40,0 min: os 34 testes do AnaliseUITests em 23,0 e os 15 do ValeAPenaUITests em 5,7 (run
-    # 49408932266).
+    # 49408932266). Um dos 34, o da costura do Relatório, foi ao app-etapa4-b no PR só de CI do marco 3: levava de
+    # 14,6 a 22,0 s nos 5 runs de PR do fim do 2c em diante (de 49408932266 a 49751997408).
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -963,6 +967,59 @@ jobs:
         with:
           name: testes-etapa4-app-ios
           path: ${{ runner.temp }}/testes-etapa4.xcresult
+          retention-days: 7
+
+  app-etapa4-b:
+    runs-on: macos-26
+    needs: portoes
+    if: ${{ !cancelled() && needs.portoes.outputs.nivel != 'nucleo' }}
+    # Os testes de tela do Relatório (etapa 4, marco 3): o RelatorioUITests, que mora na pasta CusttaUITests/Analise. Roda
+    # nos níveis telas e tudo. O app-etapa4 passou de 45 min em dois runs depois do 2c (46,1 no #175, run 49741354388), e
+    # o marco 3 não põe nada nele: o job nasce no PR só de CI que abre o marco, com o teste da costura do Relatório, que
+    # saiu do AnaliseUITests. Projeção pelos 5 runs de PR do fim do 2c em diante (de 49408932266 a 49751997408): o teste
+    # levou de 14,6 a 22,0 s; com o preparo do app-etapa4 nesses runs (11,2 a 16,4 min), ~11 a ~17 min.
+    # Sem medida ainda: cada PR da etapa anota aqui o tempo.
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        with:
+          node-version: 22
+
+      # O boot sai de dentro do xcodebuild test: o --esperar, no passo dos testes, espera o fim do boot antes dele, e o
+      # simulador assenta durante a compilação do Debug, que o xcodebuild test faz (ver scripts/simulador-ios.mjs).
+      - name: Ligar o simulador
+        run: node scripts/simulador-ios.mjs --ligar
+
+      - name: Versão do Xcode
+        run: xcodebuild -version
+
+      # Os mesmos serviços falsos do job app, que pula esta suíte.
+      - name: Testes de tela do Relatório no simulador
+        run: |
+          set -o pipefail
+          DESTINO="$(node scripts/simulador-ios.mjs)"
+          echo "Simulador: $DESTINO"
+          node scripts/simulador-ios.mjs --esperar
+          xcodebuild test \
+            -project app-ios/Custta.xcodeproj \
+            -scheme Custta \
+            -destination "$DESTINO" \
+            -derivedDataPath app-ios/build \
+            -skipMacroValidation \
+            -skipPackagePluginValidation \
+            -onlyUsePackageVersionsFromResolvedFile \
+            -resultBundlePath "$RUNNER_TEMP/testes-etapa4-b.xcresult" \
+            -only-testing:CusttaUITests/RelatorioUITests \
+            CODE_SIGNING_ALLOWED=NO
+
+      # Tela reprovada: o resultado dos testes fica 7 dias no artefato, também quando o job é cortado no teto.
+      - name: Resultado dos testes do Relatório quando reprovam ou o job é cortado
+        if: failure() || cancelled()
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: testes-etapa4-b-app-ios
+          path: ${{ runner.temp }}/testes-etapa4-b.xcresult
           retention-days: 7
 
   laudo-etapa4:

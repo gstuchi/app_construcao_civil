@@ -153,8 +153,9 @@ struct MetadadosDoRelatorio: View {
 struct ConviteDoRelatorio: View {
     let fase: Fase
 
+    var linhas: LinhasDoVazio { LinhasDoVazio(icone: "Icones/notas", dica: dicaDoVazioDoRelatorio(fase)) }
+
     var body: some View {
-        let linhas = LinhasDoVazio(icone: "Icones/notas", dica: dicaDoVazioDoRelatorio(fase))
         BlocoDeVidro { linhas }
             .accessibilityElement(children: .ignore)
             .accessibilityLabel(linhas.voz)

@@ -32,6 +32,9 @@ struct TelaDoRelatorio: View {
                 // cima da linha de baixo, e aqui a cápsula fica sempre na frente dele. Até a de metadados, 16 pt.
                 VStack(alignment: .leading, spacing: 4) {
                     TituloMono(texto: "Relatório", identificador: "tituloDoRelatorio")
+                        #if DEBUG
+                        .rolagemFixaDoRelatorio()
+                        #endif
                     CapsulaDaObra(nome: obra.nome)
                 }
                 .padding(.vertical, 4)

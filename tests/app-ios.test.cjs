@@ -1106,6 +1106,16 @@ test('tela Orçamento: a rolagem fixa do laudo só em DEBUG, só com o argumento
                'sem o -custta.rolagem, ou com uma folha aberta, a tela Orçamento fica sem o .scrollPosition');
 });
 
+test('Relatório: o leitor do laço e os ganchos em arquivos inteiros de DEBUG', () => {
+  // O LacoNoLog não tem chave custta.*, e a guarda dos ganchos não o vê: fora do DEBUG, ele iria no Release.
+  for(const nome of ['LacoNoLog', 'GuardaDoLaco', 'GanchosDoRelatorio']){
+    const t = ler(`app-ios/Custta/Analise/${nome}.swift`);
+    assert.match(t, /^#if DEBUG\n/, `${nome} começa em DEBUG`);
+    assert.match(t, /\n#endif\n$/, `${nome} termina no #endif`);
+    assert.equal((t.match(/#if |#endif/g) || []).length, 2, `${nome} sem outro #if no meio, que abriria um pedaço fora do DEBUG`);
+  }
+});
+
 test('Gráficos: o gancho do bloco no alto só em DEBUG, só com o argumento do teste e sem folha aberta', () => {
   // As cenas dos gráficos de mês no laudo param pelo bloco (`-custta.blocoNoAlto`), e não por pt: a evolução, que entrou acima
   // do gasto por mês no 2c, não mexe nas cenas dele (conselho de 09/12). Como a rolagem fixa, o gancho só existe em Debug, só

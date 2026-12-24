@@ -1,0 +1,18 @@
+import XCTest
+
+/* As auditorias de acessibilidade do Relatório (etapa 4, PR 3a), no job delas (auditoria-etapa4-c), na máquina de bloco dos
+   Gráficos (AuditoriaDosGraficos.swift): a tela parada por argumento, e o app aberto de novo a cada cena. */
+extension AuditoriasDoRelatorioUITests {
+    /// O Relatório fechado na maior letra: o alto e o fim, onde a lista curta não muda de lugar quando a auditoria troca a letra.
+    /// No Galpão Jundiaí (a5), o título com a cápsula da obra e, no fim, o bloco do tópico; na Casa Alphaville (v1), o bloco do
+    /// fim, que a a5, sem venda estimada, não tem.
+    @MainActor func testRelatorioNoMaiorTamanho() throws {
+        let fim = ["-custta.rolagemDoRelatorio", "99999"]
+        for (cena, obra, posicao, pecas) in [("o alto", "a5", [], ["tituloDoRelatorio", "obraDaAnalise"]),
+                                             ("o fim", "a5", fim, ["topicoDoRelatorio-estrutura"]),
+                                             ("o bloco do fim", "v1", fim, ["fimDoRelatorio"])] {
+            try auditarOBloco("Relatório", "maior letra, \(cena), \(obra)", maiorLetra + posicao, tela: "relatorio", obra: obra,
+                              pecas: pecas, tiposDeAuditoria)
+        }
+    }
+}

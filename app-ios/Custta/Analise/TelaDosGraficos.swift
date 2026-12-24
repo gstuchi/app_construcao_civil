@@ -223,10 +223,9 @@ struct CabecalhoDosGraficos: View {
 private struct VazioDosGraficos: View {
     let fase: Fase
     @Environment(\.paleta) private var paleta
-    @Environment(\.vidro) private var vidro
 
     var body: some View {
-        let dica = dicaDoVazioDosGraficos(fase)
+        let linhas = LinhasDoVazio(dica: dicaDoVazioDosGraficos(fase))
         BlocoDeVidro {
             CabecalhoDosGraficos(titulo: "Gastos por tópico", identificador: "cabecalhoDoAnel")
             TrilhoDoAnel(furos: [])
@@ -236,23 +235,10 @@ private struct VazioDosGraficos: View {
                 .padding(.top, 6)
                 .padding(.bottom, 10)
                 .accessibilityHidden(true)
-            VStack(spacing: 2) {
-                Text(gastoVazioDosGraficos)
-                    .font(.body.weight(.semibold))
-                    .foregroundStyle(paleta.cor(.texto))
-                if let dica {
-                    Text(dica)
-                        .font(.subheadline)
-                        .foregroundStyle(paleta.cor(vidro.secundario))
-                }
-            }
-            .multilineTextAlignment(.center)
-            .fixedSize(horizontal: false, vertical: true)
-            .frame(maxWidth: .infinity)
-            .padding(EdgeInsets(top: 14, leading: 4, bottom: 6, trailing: 4))
-            .accessibilityElement(children: .ignore)
-            .accessibilityLabel([gastoVazioDosGraficos, dica].compactMap { $0 }.joined(separator: " "))
-            .accessibilityIdentifier("vazioDosGraficos")
+            linhas
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel(linhas.voz)
+                .accessibilityIdentifier("vazioDosGraficos")
         }
     }
 }

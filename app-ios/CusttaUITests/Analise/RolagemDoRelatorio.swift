@@ -1,4 +1,5 @@
 import XCTest
+import notify
 
 /* As cenas da sonda S1 na tela de verdade: a List do Relatório na VM do iOS 26, na maior letra, onde o laço de layout e a parada
    da principal apareceram no #99, e na letra padrão, com um tópico comprido. O critério foi escrito no relato antes do push:
@@ -41,13 +42,49 @@ extension RelatorioUITests {
         conferirOLaco(cena)
     }
 
+    /// O último gasto apagado noutro aparelho com a lista rolada até o fim, na maior letra: o conteúdo encolhe por baixo da rolagem.
+    /// O convite vem inteiro à vista, com o título na tela ou na barra, nunca nos dois nem em nenhum. Laço e passo de 30 s contam
+    /// como nas outras cenas; o convite fora da vista e o título trocado são defeito da tela, e não da List.
+    @MainActor func testUltimoGastoApagadoComAListaNoFimMostraOConvite() {
+        guard let cena = abrirACena("o4", dados: "exemplo", maiorLetra: true, argumentos: ["-custta.topicosAbertos", "estrutura"],
+                                    extra: ["CUSTTA_APAGAR_REMOTO": "o4/j1@0"]) else { return }
+        let app = cena.app, gasto = app.elemento("gastoDoRelatorio-j1"), convite = app.elemento("vazioDoRelatorio")
+        var arrastos = 0
+        while arrastos < 4 || arrastos < 8 && !app.naFaixa(gasto) { arrastos += 1; subir(app, arrastos, marca: cena.titulo) }
+        guard vale({ app.naFaixa(gasto) && !naTela(app.elemento("metadadosDoRelatorio"), app) }) else {
+            return XCTFail("não provou: a lista não chegou ao gasto, a última peça dela, em \(arrastos) arrastos")
+        }
+        // 25 s, menos que o limite do passo: o convite que não vem não se confunde com a principal presa.
+        passo("do aviso ao convite") {
+            notify_post("br.com.custta.falso.apagarRemoto")
+            _ = convite.waitForExistence(timeout: 25)
+        }
+        XCTAssertTrue(vale { app.naFaixa(convite) }, "o convite fora da vista: \(convite.exists ? "\(convite.frame)" : "não existe")")
+        XCTAssertTrue(vale { naTela(cena.titulo, app) != app.elemento("tituloPequenoDaBarra").exists }, "o título nos dois lugares, ou em nenhum")
+        conferirOLaco(cena)
+    }
+
+    /// Uma peça do alto da lista, com alguma parte abaixo da barra.
+    @MainActor private func naTela(_ peca: XCUIElement, _ app: XCUIApplication) -> Bool {
+        peca.exists && peca.frame.maxY > app.topoDaFaixa
+    }
+
+    /// Lê a condição até ela valer, por 20 s: na VM, a tela assenta depois.
+    @MainActor private func vale(_ condicao: () -> Bool) -> Bool {
+        let limite = Date.now.addingTimeInterval(20)
+        while !condicao() { if Date.now > limite { return false }; usleep(200_000) }
+        return true
+    }
+
     /// Uma cena aberta: o app, o título, que marca o alto da lista, e o leitor do laço.
     private struct Cena { let app: XCUIApplication, titulo: XCUIElement, alto: CGFloat, leitor: LeitorDoLaco }
 
-    @MainActor private func abrirACena(_ obra: String, dados: String, maiorLetra: Bool) -> Cena? {
+    @MainActor private func abrirACena(_ obra: String, dados: String, maiorLetra: Bool, argumentos: [String] = [],
+                                       extra: [String: String] = [:]) -> Cena? {
         let leitor = LeitorDoLaco(), inicio = ContinuousClock.now
         let letra = ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"]
-        let app = abrirORelatorio(obra, dados: dados, argumentos: leitor.argumentos + (maiorLetra ? letra : []), movimento: true)
+        let app = abrirORelatorio(obra, dados: dados, argumentos: leitor.argumentos + (maiorLetra ? letra : []) + argumentos,
+                                  movimento: true, extra: extra)
         let titulo = app.elemento("tituloDoRelatorio")
         guard titulo.waitForExistence(timeout: 90) else { XCTFail("a tela não abriu"); return nil }
         Swift.print("RELATORIO abriu em \(String(format: "%.1f", (ContinuousClock.now - inicio) / .seconds(1))) s")

@@ -210,6 +210,22 @@ struct BlocosDoRelatorioTests {
         #expect(abs(capsula - largura) < 0.5, "a cápsula com \(capsula) pt")
     }
 
+    /// O vazio: na letra padrão, o ícone de 34 pt e os 8 até a frase, no meio do bloco; na de acessibilidade, só o texto. A dica
+    /// que não vem não deixa vão.
+    @Test func oVazioComOIconeSoNaLetraPadrao() throws {
+        func alto(_ icone: String?, _ dica: String?, _ letra: DynamicTypeSize = .large) -> Double {
+            Double(altura(LinhasDoVazio(icone: icone, dica: dica), 334, letra))
+        }
+        let dica = dicaDoVazioDoRelatorio(.construcao), notas = "Icones/notas"
+        #expect(abs(alto(notas, dica) - alto(nil, dica) - 42) < 0.1, "o ícone e o vão: \(alto(notas, dica) - alto(nil, dica))")
+        #expect(alto(notas, dica, .accessibility1) == alto(nil, dica, .accessibility1), "na letra de acessibilidade, sem o ícone")
+        #expect(abs(alto(nil, nil) - 40.3) < 1, "só a frase, com 14 em cima e 6 embaixo: \(alto(nil, nil))")
+        let noRelatorio = Double(altura(ConviteDoRelatorio(fase: .construcao), 370) - altura(BlocoDeVidro { LinhasDoVazio(dica: dica) }, 370))
+        #expect(abs(noRelatorio - 42) < 0.1, "o convite do Relatório, com o ícone: \(noRelatorio)")
+        let icone = try #require(try linhasDeTinta(LinhasDoVazio(icone: notas, dica: nil), 334).first)
+        #expect((28...34).contains(icone.direita - icone.esquerda) && abs(icone.esquerda + icone.direita - 333) <= 2, "o notas no meio: \(icone)")
+    }
+
     /// O tamanho que a peça pede, com a largura dada e a altura livre (ou com a proposta em `em`).
     private func tamanho(_ conteudo: some View, _ largura: CGFloat, _ letra: DynamicTypeSize = .large, em proposta: CGFloat = .infinity) -> CGSize {
         UIHostingController(rootView: conteudo.dynamicTypeSize(letra)).sizeThatFits(in: CGSize(width: largura, height: proposta))

@@ -104,16 +104,6 @@ extension RelatorioUITests {
         }
     }
 
-    /// Sem gastos (a Casa Cotia): o título e as duas cápsulas, sem o sólido de R$ 0,00, sem bloco e sem fim.
-    @MainActor func testSemGastosFicamOTituloEAsCapsulas() {
-        let app = abrirORelatorio("a2", dados: "analise")
-        XCTAssertTrue(app.elemento("metadadosDoRelatorio").waitForExistence(timeout: 30), "a cápsula de metadados")
-        XCTAssertEqual(app.elemento("tituloDoRelatorio").label, "Relatório")
-        XCTAssertEqual(app.elemento("obraDaAnalise").label, "Casa Cotia")
-        XCTAssertFalse(app.elemento("totalDoRelatorio").exists, "sem o sólido")
-        XCTAssertFalse(app.elemento("fimDoRelatorio").exists, "sem o fim")
-    }
-
     /// O tópico abre no toque do cabeçalho, com os gastos dele do mais antigo para o mais novo, entre o cabeçalho, que fica onde
     /// estava, e o bloco de baixo, que desce; e fecha no mesmo lugar. Tocar num gasto não fecha, abrir um não mexe no outro, e o
     /// que saiu da tela aberto volta aberto.
@@ -184,9 +174,10 @@ extension RelatorioUITests {
               cena: "o tópico do Relatório")
     }
 
-    @MainActor func abrirORelatorio(_ id: String, dados: String, argumentos: [String] = [], movimento: Bool = false) -> XCUIApplication {
+    @MainActor func abrirORelatorio(_ id: String, dados: String, argumentos: [String] = [], movimento: Bool = false,
+                                    extra: [String: String] = [:]) -> XCUIApplication {
         abrirApp(conta: "senha", dados: dados, abrir: "relatorio:\(id)",
-                 argumentos: (movimento ? [] : ["-custta.reduzirMovimento", "YES"]) + argumentos)
+                 argumentos: (movimento ? [] : ["-custta.reduzirMovimento", "YES"]) + argumentos, extra: extra)
     }
 }
 

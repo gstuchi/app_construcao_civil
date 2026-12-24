@@ -3,8 +3,9 @@ import CusttaNucleo
 
 /* O Relatório da obra (etapa 4, PR 3a; mockup aprovado, parte 2, `telaRelatorio`): o título solto em mono, a cápsula com o nome
    da obra, a de metadados, com a regra da correção, o total da obra no sólido, um bloco por tópico, do maior bruto para o menor,
-   que abre com os gastos dele, e o fim, com a venda e a margem. Os números e a ordem são os do `relatorioObra`. Só a abertura de
-   Debug chega aqui (`CUSTTA_ABRIR=relatorio:<id>`): a porta entra no 3b. */
+   que abre com os gastos dele, e o fim, com a venda e a margem. Sem gastos, o convite toma o lugar do total, dos tópicos e do fim.
+   Os números e a ordem são os do `relatorioObra`. Só a abertura de Debug chega aqui (`CUSTTA_ABRIR=relatorio:<id>`): a porta
+   entra no 3b. */
 
 /// O Relatório de uma obra, empurrado sobre ela no caminho de Obras pelo `DestinoDaAnalise`, que o tira do caminho quando a obra
 /// some.
@@ -13,6 +14,7 @@ import CusttaNucleo
 /// (#99). O arranjo é o da `ObraView`, e a cena da sonda S1 vigia o laço e a parada na tela de verdade (RolagemDoRelatorio).
 struct TelaDoRelatorio: View {
     let obraId: String
+    private static let convite = "convite"
     @Environment(ModeloApp.self) private var modelo
     @State private var barra = BarraDaObra()
     /// Os tópicos abertos, pelo id.
@@ -25,13 +27,15 @@ struct TelaDoRelatorio: View {
     var body: some View {
         let estado = modelo.sincronizador.estado
         if let obra = estado.obras.first(where: { $0.id == obraId }) {
-            lista(obra, taxa: estado.config.taxaMensal, proprios: estado.config.topicosProprios)
+            ScrollViewReader { leitor in
+                lista(obra, taxa: estado.config.taxaMensal, proprios: estado.config.topicosProprios, leitor: leitor)
+            }
         }
     }
 
-    private func lista(_ obra: Obra, taxa: Double, proprios: [TopicoProprio]) -> some View {
+    private func lista(_ obra: Obra, taxa: Double, proprios: [TopicoProprio], leitor: ScrollViewProxy) -> some View {
         let hoje = dataLocalISO(.now, fuso: .current)
-        let relatorio = relatorioObra(obra, hoje: hoje, taxa: taxa)
+        let relatorio = relatorioObra(obra, hoje: hoje, taxa: taxa), semGastos = relatorio.grupos.isEmpty
         return List {
             Group {
                 // O título, 4 pt abaixo da barra, e a cápsula da obra, 4 abaixo dele, numa linha só: o halo do título desce por
@@ -45,9 +49,10 @@ struct TelaDoRelatorio: View {
                 }
                 .padding(.vertical, 4)
                 MetadadosDoRelatorio(obra: obra, hoje: hoje, taxa: taxa)
-                // Sem gastos, ficam o título e as cápsulas; o convite entra na tarefa 3.
-                if !relatorio.grupos.isEmpty {
-                    Section {
+                Section {
+                    if semGastos {
+                        ConviteDoRelatorio(fase: obra.fase).id(Self.convite)
+                    } else {
                         TotalDoRelatorio(relatorio: relatorio, gastos: obra.gastos.count, ateAVenda: obra.venda != nil)
                         ForEach(topicosDoRelatorio(relatorio, de: obra, proprios: proprios)) { topico in
                             BlocoDoTopicoNoRelatorio(topico: topico, aberto: abertos.contains(topico.id)) {
@@ -58,11 +63,15 @@ struct TelaDoRelatorio: View {
                             BlocoDoFimDoRelatorio(fim: fim)
                         }
                     }
-                    .listSectionSpacing(16)
                 }
+                .listSectionSpacing(16)
             }
             .linhaDaListaDaObra()
         }
+        // Quando o último gasto sai, as linhas de cima voltam à altura estimada e a List corre até o alto: na maior letra, o convite
+        // ficaria abaixo da dobra. Sem a âncora, ele pararia atrás da cápsula de abas; com ela, a List vai no máximo ao fim, que já
+        // tem a folga.
+        .onChange(of: semGastos) { _, vazio in if vazio { leitor.scrollTo(Self.convite, anchor: .top) } }
         .listStyle(.plain)
         .listRowSpacing(Grade.entreBlocos)
         .environment(\.defaultMinListRowHeight, 0)
@@ -105,6 +114,20 @@ struct MetadadosDoRelatorio: View {
         }
         .accessibilityElement(children: .combine)
         .accessibilityIdentifier("metadadosDoRelatorio")
+    }
+}
+
+/// Sem gastos, o convite no lugar do total, dos tópicos e do fim (parte2-relatorio-sem-gastos.html): um bloco sem cabeçalho e um
+/// elemento só para o VoiceOver.
+struct ConviteDoRelatorio: View {
+    let fase: Fase
+
+    var body: some View {
+        let linhas = LinhasDoVazio(icone: "Icones/notas", dica: dicaDoVazioDoRelatorio(fase))
+        BlocoDeVidro { linhas }
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel(linhas.voz)
+            .accessibilityIdentifier("vazioDoRelatorio")
     }
 }
 

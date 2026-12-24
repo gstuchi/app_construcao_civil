@@ -77,6 +77,7 @@ struct TextosDoAnelTests {
         for fase in Fase.allCases {
             let vendida = fase == .vendida
             #expect(dicaDoVazioDosGraficos(fase) == (vendida ? nil : "Lance o primeiro gasto no + e os gráficos aparecem aqui."), "\(fase)")
+            #expect(dicaDoVazioDoRelatorio(fase) == (vendida ? nil : "Lance o primeiro gasto no + e o relatório aparece aqui."), "\(fase)")
         }
     }
 }

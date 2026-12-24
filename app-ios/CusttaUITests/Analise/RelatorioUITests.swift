@@ -7,6 +7,17 @@ import XCTest
    deles da pasta, sem mudar o yml. */
 @MainActor
 final class RelatorioUITests: XCTestCase {
+    /// Sem abrir o app: o mesmo número do `oEstadoDoAvisoLevaALeituraInteira` (LacoNoLogTests), lido do lado do teste.
+    func test0OEstadoDoAvisoNoLadoDoTeste() {
+        let lido = LeitorDoLaco.Resposta(estado: 0x3_8400_0407)
+        XCTAssertEqual(lido.lacos, 3)
+        XCTAssertEqual(lido.milissegundos, 900)
+        XCTAssertTrue(lido.valeu)
+        XCTAssertFalse(LeitorDoLaco.Resposta(estado: 0x3_8400_0007).valeu, "a conta se perdeu no caminho, e a leitura valeu")
+        XCTAssertFalse(LeitorDoLaco.Resposta(estado: 0x3_8400_0405).valeu, "valeu sem a linha do começo")
+        XCTAssertFalse(LeitorDoLaco.Resposta(estado: 0x3_8400_0403).valeu, "valeu sem a linha do fim")
+    }
+
     func testRelatorioAbreSobreAObraEVoltaParaEla() {
         let app = abrir("relatorio:v3", titulo: "Relatório", obra: "Casa Tamboré 4")
         app.navigationBars.buttons.firstMatch.tap()

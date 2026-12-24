@@ -85,8 +85,9 @@ extension RelatorioUITests {
     }
 
     /// Lança um gasto pelo + e devolve o valor que a folha mostrou antes do Salvar: uma tecla perdida na VM muda o número, e não o
-    /// teste. O + e o "Avançar" vão uma vez só, com espera longa, como no GastoUITests: repetidos, cairiam dentro da folha.
-    @MainActor private func lancarPeloMais(_ app: XCUIApplication) -> String {
+    /// teste. O + e o "Avançar" vão uma vez só, com espera longa, como no GastoUITests: repetidos, cairiam dentro da folha. Com um
+    /// `topico`, que a obra ainda não usa, o gasto vai para ele; sem, para o que a folha traz.
+    @MainActor func lancarPeloMais(_ app: XCUIApplication, no topico: String? = nil) -> String {
         app.buttons["botaoMais"].tap()
         XCTAssertTrue(app.elemento("visorDoValor").waitForExistence(timeout: 30), "a folha do gasto")
         for tecla in 1...5 { app.buttons["tecla-\(tecla)"].tap() }
@@ -94,6 +95,13 @@ extension RelatorioUITests {
         let linha = app.elemento("linhaValor")
         XCTAssertTrue(linha.waitForExistence(timeout: 30), "a linha do valor")
         let valor = linha.value as? String ?? ""
+        if let topico {
+            app.elemento("linhaTopico").tap()
+            let opcao = app.buttons["topico-\(topico)"]
+            XCTAssertTrue(opcao.waitForExistence(timeout: 30), "a lista dos tópicos")
+            opcao.tap()
+            XCTAssertTrue(linha.waitForExistence(timeout: 30), "de volta à folha")
+        }
         app.buttons["salvarGasto"].tap()
         XCTAssertTrue(linha.waitForNonExistence(timeout: 30), "a folha desce")
         return valor

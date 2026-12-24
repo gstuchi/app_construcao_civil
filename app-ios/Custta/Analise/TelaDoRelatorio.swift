@@ -10,33 +10,55 @@ import CusttaNucleo
 /// O Relatório de uma obra, empurrado sobre ela no caminho de Obras pelo `DestinoDaAnalise`, que o tira do caminho quando a obra
 /// some.
 ///
-/// Numa List, uma peça por linha, como a obra: no iOS 26, a LazyVStack entrava em laço de layout ao arrastar na maior letra
-/// (#99). O arranjo é o da `ObraView`, e a cena da sonda S1 vigia o laço e a parada na tela de verdade (RolagemDoRelatorio).
+/// Só ela faz as contas da obra, uma vez por dado novo: abrir e fechar um tópico só refaz a `ListaDoRelatorio`.
 struct TelaDoRelatorio: View {
     let obraId: String
-    private static let convite = "convite"
     @Environment(ModeloApp.self) private var modelo
-    @State private var barra = BarraDaObra()
-    /// Os tópicos abertos, pelo id.
     #if DEBUG
-    @State private var abertos = topicosAbertosDoTeste
+    @State private var estado = EstadoDoRelatorio(abertos: topicosAbertosDoTeste)
     #else
-    @State private var abertos: Set<String> = []
+    @State private var estado = EstadoDoRelatorio()
     #endif
 
     var body: some View {
-        let estado = modelo.sincronizador.estado
-        if let obra = estado.obras.first(where: { $0.id == obraId }) {
-            ScrollViewReader { leitor in
-                lista(obra, taxa: estado.config.taxaMensal, proprios: estado.config.topicosProprios, leitor: leitor)
+        let dados = modelo.sincronizador.estado
+        if let obra = dados.obras.first(where: { $0.id == obraId }) {
+            let hoje = dataLocalISO(.now, fuso: .current), taxa = dados.config.taxaMensal
+            let relatorio = relatorioObra(obra, hoje: hoje, taxa: taxa)
+            ListaDoRelatorio(obra: obra, hoje: hoje, taxa: taxa, relatorio: relatorio,
+                             topicos: topicosDoRelatorio(relatorio, de: obra, proprios: dados.config.topicosProprios),
+                             fim: fimRelatorio(obra, hoje: hoje, taxa: taxa), estado: estado)
+        }
+    }
+}
+
+/// O Relatório numa List, uma peça por linha, como a obra: no iOS 26, a LazyVStack entrava em laço de layout ao arrastar na maior
+/// letra (#99). O arranjo é o da `ObraView`, e a cena da sonda S1 vigia o laço e a parada na tela de verdade (RolagemDoRelatorio).
+private struct ListaDoRelatorio: View {
+    let obra: Obra
+    let hoje: String
+    let taxa: Double
+    let relatorio: RelatorioDaObra
+    let topicos: [TopicoDoRelatorio]
+    let fim: FimDoRelatorio?
+    let estado: EstadoDoRelatorio
+    private static let convite = "convite"
+    @State private var barra = BarraDaObra()
+
+    var body: some View {
+        ScrollViewReader { leitor in
+            lista.onChange(of: relatorio) { antes, depois in
+                estado.podar(depois)
+                // Quando o último gasto sai, as linhas de cima voltam à altura estimada e a List corre até o alto: na maior letra, o
+                // convite ficaria abaixo da dobra. Sem a âncora, ele pararia atrás da cápsula de abas; com ela, a List vai no máximo ao
+                // fim, que já tem a folga. Aqui, e nunca numa Task: uma volta da fila depois, com o app ocupado, a lista fica no alto.
+                if depois.grupos.isEmpty, !antes.grupos.isEmpty { leitor.scrollTo(Self.convite, anchor: .top) }
             }
         }
     }
 
-    private func lista(_ obra: Obra, taxa: Double, proprios: [TopicoProprio], leitor: ScrollViewProxy) -> some View {
-        let hoje = dataLocalISO(.now, fuso: .current)
-        let relatorio = relatorioObra(obra, hoje: hoje, taxa: taxa), semGastos = relatorio.grupos.isEmpty
-        return List {
+    private var lista: some View {
+        List {
             Group {
                 // O título, 4 pt abaixo da barra, e a cápsula da obra, 4 abaixo dele, numa linha só: o halo do título desce por
                 // cima da linha de baixo, e aqui a cápsula fica sempre na frente dele. Até a de metadados, 16 pt.
@@ -50,28 +72,22 @@ struct TelaDoRelatorio: View {
                 .padding(.vertical, 4)
                 MetadadosDoRelatorio(obra: obra, hoje: hoje, taxa: taxa)
                 Section {
-                    if semGastos {
+                    if relatorio.grupos.isEmpty {
                         ConviteDoRelatorio(fase: obra.fase).id(Self.convite)
                     } else {
                         TotalDoRelatorio(relatorio: relatorio, gastos: obra.gastos.count, ateAVenda: obra.venda != nil)
-                        ForEach(topicosDoRelatorio(relatorio, de: obra, proprios: proprios)) { topico in
-                            BlocoDoTopicoNoRelatorio(topico: topico, aberto: abertos.contains(topico.id)) {
-                                abertos.formSymmetricDifference([topico.id])
+                        ForEach(topicos) { topico in
+                            BlocoDoTopicoNoRelatorio(topico: topico, aberto: estado.abertos.contains(topico.id)) {
+                                estado.alternar(topico.id)
                             }
                         }
-                        if let fim = fimRelatorio(obra, hoje: hoje, taxa: taxa) {
-                            BlocoDoFimDoRelatorio(fim: fim)
-                        }
+                        if let fim { BlocoDoFimDoRelatorio(fim: fim) }
                     }
                 }
                 .listSectionSpacing(16)
             }
             .linhaDaListaDaObra()
         }
-        // Quando o último gasto sai, as linhas de cima voltam à altura estimada e a List corre até o alto: na maior letra, o convite
-        // ficaria abaixo da dobra. Sem a âncora, ele pararia atrás da cápsula de abas; com ela, a List vai no máximo ao fim, que já
-        // tem a folga.
-        .onChange(of: semGastos) { _, vazio in if vazio { leitor.scrollTo(Self.convite, anchor: .top) } }
         .listStyle(.plain)
         .listRowSpacing(Grade.entreBlocos)
         .environment(\.defaultMinListRowHeight, 0)

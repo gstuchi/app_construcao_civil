@@ -183,6 +183,7 @@ struct PedacosTests {
         #expect(porcentoFalado(porcentoDoTopico(4, total: 1000)) == "menos de 1%")
         #expect(porcentoFalado("<1% da obra") == "menos de 1% da obra")
         #expect(porcentoFalado("3 gastos · <1% da obra") == "3 gastos · menos de 1% da obra")
+        #expect(porcentoFalado("1 gasto · <0,1%") == "1 gasto · menos de 0,1%", "a parte com 1 casa, do Relatório")
         #expect(porcentoFalado("38%") == "38%")
         #expect(porcentoFalado("1 gasto · 1% da obra") == "1 gasto · 1% da obra")
     }

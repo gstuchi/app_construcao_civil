@@ -130,8 +130,11 @@ public func porcentoDoTopico(_ bruto: Double, total: Double) -> String {
 }
 
 /// O texto com o % como o VoiceOver o lê: o "<1%" vira "menos de 1%", como no rótulo do mockup, e a leitura não depende do
-/// nível de pontuação. Serve ao % sozinho (a barra) e à frase com ele ("<1% da obra", na lista e no detalhe do tópico).
-public func porcentoFalado(_ texto: String) -> String { texto.replacingOccurrences(of: "<1%", with: "menos de 1%") }
+/// nível de pontuação. Serve ao % sozinho (a barra) e à frase com ele ("<1% da obra", na lista e no detalhe do tópico, e
+/// "1 gasto · <0,1%", no Relatório).
+public func porcentoFalado(_ texto: String) -> String {
+    texto.replacingOccurrences(of: "<1%", with: "menos de 1%").replacingOccurrences(of: "<0,1%", with: "menos de 0,1%")
+}
 
 /// "1 tópico", "14 tópicos".
 public func contagemDeTopicos(_ n: Int) -> String { "\(n) \(n == 1 ? "tópico" : "tópicos")" }

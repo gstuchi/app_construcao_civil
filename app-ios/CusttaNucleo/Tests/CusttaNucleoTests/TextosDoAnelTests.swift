@@ -71,8 +71,12 @@ struct TextosDoAnelTests {
         #expect(itemFaladoDoAnel(pedaco: sozinho, nome: "Outros", total: 100_000) == "Outros, 50%, R$\u{00A0}50.000,00")
     }
 
-    @Test func vazioTemAFraseDoSiteEALinhaDoApp() {
+    /// A frase é a do site; a dica, só do app, sai na vendida, em que o + não lança gasto nela.
+    @Test func vazioTemAFraseDoSiteEADicaDoAppMenosNaVendida() {
         #expect(gastoVazioDosGraficos == "Sem gastos ainda.")
-        #expect(dicaDoVazioDosGraficos == "Lance o primeiro gasto no + e os gráficos aparecem aqui.")
+        for fase in Fase.allCases {
+            let vendida = fase == .vendida
+            #expect(dicaDoVazioDosGraficos(fase) == (vendida ? nil : "Lance o primeiro gasto no + e os gráficos aparecem aqui."), "\(fase)")
+        }
     }
 }

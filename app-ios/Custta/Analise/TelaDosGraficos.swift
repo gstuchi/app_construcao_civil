@@ -67,8 +67,8 @@ struct TelaDosGraficos: View {
                                 .blocoDoLaudo("gastoPorMes", alto: $altoDoBlocoNoLaudo)
                                 #endif
                         }
-                    } else {
-                        VazioDosGraficos()
+                    } else if let obra {
+                        VazioDosGraficos(fase: obra.fase)
                     }
                 }
                 .padding(.top, 16)
@@ -221,10 +221,12 @@ struct CabecalhoDosGraficos: View {
 /// Sem gastos (parte1.js:338-342; parte1.css:238-240 e :307): o bloco com o trilho vazio, de 200 pt, e embaixo a frase do
 /// site e o convite do app, centrados. O trilho é o do anel (o texto a 14%), sem a placa, como no mockup: não há marca a ler.
 private struct VazioDosGraficos: View {
+    let fase: Fase
     @Environment(\.paleta) private var paleta
     @Environment(\.vidro) private var vidro
 
     var body: some View {
+        let dica = dicaDoVazioDosGraficos(fase)
         BlocoDeVidro {
             CabecalhoDosGraficos(titulo: "Gastos por tópico", identificador: "cabecalhoDoAnel")
             TrilhoDoAnel(furos: [])
@@ -238,16 +240,18 @@ private struct VazioDosGraficos: View {
                 Text(gastoVazioDosGraficos)
                     .font(.body.weight(.semibold))
                     .foregroundStyle(paleta.cor(.texto))
-                Text(dicaDoVazioDosGraficos)
-                    .font(.subheadline)
-                    .foregroundStyle(paleta.cor(vidro.secundario))
+                if let dica {
+                    Text(dica)
+                        .font(.subheadline)
+                        .foregroundStyle(paleta.cor(vidro.secundario))
+                }
             }
             .multilineTextAlignment(.center)
             .fixedSize(horizontal: false, vertical: true)
             .frame(maxWidth: .infinity)
             .padding(EdgeInsets(top: 14, leading: 4, bottom: 6, trailing: 4))
             .accessibilityElement(children: .ignore)
-            .accessibilityLabel(gastoVazioDosGraficos + " " + dicaDoVazioDosGraficos)
+            .accessibilityLabel([gastoVazioDosGraficos, dica].compactMap { $0 }.joined(separator: " "))
             .accessibilityIdentifier("vazioDosGraficos")
         }
     }

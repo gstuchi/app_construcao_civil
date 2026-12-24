@@ -59,6 +59,10 @@ public func itemFaladoDoAnel(pedaco: PedacoDoAnel, nome: String, total: Double) 
     return "\(rotulo), \(porcentoFalado(porcentoDoTopico(pedaco.bruto, total: total))), \(moeda(pedaco.bruto))"
 }
 
-/// O vazio dos Gráficos, embaixo do trilho vazio: a frase do site e a linha que só o app tem (mockup, parte1.html:180).
+/// O vazio dos Gráficos, embaixo do trilho vazio: a frase do site e a dica que só o app tem (mockup, parte1.html:180).
 public let gastoVazioDosGraficos = "Sem gastos ainda."
-public let dicaDoVazioDosGraficos = "Lance o primeiro gasto no + e os gráficos aparecem aqui."
+
+/// Na vendida, sem a dica: ela não recebe gasto novo, e o + de lá é o de outra obra (a mesma regra da `notaDoTotal`).
+public func dicaDoVazioDosGraficos(_ fase: Fase) -> String? {
+    fase == .vendida ? nil : "Lance o primeiro gasto no + e os gráficos aparecem aqui."
+}

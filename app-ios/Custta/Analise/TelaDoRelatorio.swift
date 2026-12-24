@@ -1,0 +1,120 @@
+import SwiftUI
+import CusttaNucleo
+
+/* O Relatório da obra (etapa 4, PR 3a; mockup aprovado, parte 2, `telaRelatorio`): o título solto em mono, a cápsula com o nome
+   da obra, a de metadados, com a regra da correção, o total da obra no sólido, um bloco por tópico, do maior bruto para o menor,
+   e o fim, com a venda e a margem. Os números e a ordem são os do `relatorioObra`. Só a abertura de Debug chega aqui
+   (`CUSTTA_ABRIR=relatorio:<id>`): a porta entra no 3b, e abrir o tópico, na tarefa 2. */
+
+/// O Relatório de uma obra, empurrado sobre ela no caminho de Obras pelo `DestinoDaAnalise`, que o tira do caminho quando a obra
+/// some.
+///
+/// Numa List, uma peça por linha, como a obra: no iOS 26, a LazyVStack entrava em laço de layout ao arrastar na maior letra
+/// (#99). O arranjo é o da `ObraView`.
+struct TelaDoRelatorio: View {
+    let obraId: String
+    @Environment(ModeloApp.self) private var modelo
+    @State private var barra = BarraDaObra()
+
+    var body: some View {
+        let estado = modelo.sincronizador.estado
+        if let obra = estado.obras.first(where: { $0.id == obraId }) {
+            lista(obra, taxa: estado.config.taxaMensal, proprios: estado.config.topicosProprios)
+        }
+    }
+
+    private func lista(_ obra: Obra, taxa: Double, proprios: [TopicoProprio]) -> some View {
+        let hoje = dataLocalISO(.now, fuso: .current)
+        let relatorio = relatorioObra(obra, hoje: hoje, taxa: taxa)
+        return List {
+            Group {
+                // O título, 4 pt abaixo da barra, e a cápsula da obra, 4 abaixo dele, numa linha só: o halo do título desce por
+                // cima da linha de baixo, e aqui a cápsula fica sempre na frente dele. Até a de metadados, 16 pt.
+                VStack(alignment: .leading, spacing: 4) {
+                    TituloMono(texto: "Relatório", identificador: "tituloDoRelatorio")
+                    CapsulaDaObra(nome: obra.nome)
+                }
+                .padding(.vertical, 4)
+                MetadadosDoRelatorio(obra: obra, hoje: hoje, taxa: taxa)
+                // Sem gastos, ficam o título e as cápsulas; o convite entra na tarefa 3.
+                if !relatorio.grupos.isEmpty {
+                    Section {
+                        TotalDoRelatorio(relatorio: relatorio, gastos: obra.gastos.count, ateAVenda: obra.venda != nil)
+                        ForEach(relatorio.grupos, id: \.topico) { grupo in
+                            BlocoDoTopicoNoRelatorio(grupo: grupo, nome: topicoDoDetalhe(grupo.topico, proprios: proprios).nome,
+                                                     totalDaObra: relatorio.totalBruto)
+                        }
+                        if let fim = fimRelatorio(obra, hoje: hoje, taxa: taxa) {
+                            BlocoDoFimDoRelatorio(fim: fim)
+                        }
+                    }
+                    .listSectionSpacing(16)
+                }
+            }
+            .linhaDaListaDaObra()
+        }
+        .listStyle(.plain)
+        .listRowSpacing(Grade.entreBlocos)
+        .environment(\.defaultMinListRowHeight, 0)
+        .scrollContentBackground(.hidden)
+        .contentMargins(.horizontal, Grade.externa, for: .scrollContent)
+        .fimAcimaDaCapsula(ar: 48)
+        .scrollIndicators(.hidden)
+        .tituloPequenoAoRolar(barra)
+        .background { LeitorDaLetra(barra: barra) }
+        .pausaOFundoAoRolar()
+        .bordaDeRolagem(abas: true)
+        .containerBackground(.clear, for: .navigation)
+        .navigationTitle("Relatório")
+        .navigationBarTitleDisplayMode(.inline)
+        .toolbar {
+            ToolbarItem(placement: .principal) { TituloDaBarraDaObra(barra: barra, nome: "Relatório", mono: true) }
+            ToolbarItem(placement: .topBarTrailing) { IndicadorDeSincronizacao() }
+                .sharedBackgroundVisibility(.hidden)
+        }
+    }
+}
+
+/// A cápsula de metadados, um elemento só para o VoiceOver: a fase, desde quando, e a regra da correção.
+struct MetadadosDoRelatorio: View {
+    let obra: Obra
+    let hoje: String
+    let taxa: Double
+
+    var body: some View {
+        CapsulaDeMetadados {
+            EtiquetaDeFase(fase: obra.fase, grande: true)
+            Text(textoDoInicio(obra, hoje: hoje))
+            // A frase leva a cápsula até a largura dos blocos: o texto que quebra fica só com a da linha mais longa.
+            Text(linhaCorrecao(obra, hoje: hoje, taxa: taxa))
+                .frame(maxWidth: .infinity, alignment: .leading)
+        }
+        .accessibilityElement(children: .combine)
+        .accessibilityIdentifier("metadadosDoRelatorio")
+    }
+}
+
+/// O total da obra, o sólido da tela, um elemento só para o VoiceOver: o bruto e, embaixo, o corrigido e a correção, entre fios
+/// na tinta do bloco (parte2.css:36-40).
+private struct TotalDoRelatorio: View {
+    let relatorio: RelatorioDaObra
+    let gastos: Int
+    let ateAVenda: Bool
+    @Environment(\.paleta) private var paleta
+
+    var body: some View {
+        let linhas = linhasDoTotal(bruto: relatorio.totalBruto, corrigido: relatorio.totalCorrigido, ateAVenda: ateAVenda)
+        BlocoSolido {
+            CabecalhoDoBloco(rotulo: "Total da obra") { EtiquetaDoSolido(texto: contagemDeGastos(gastos)) }
+            // Do número ao fio, a distância medida no quadro aprovado: no CSS, a caixa da linha do número é mais alta que ela.
+            ValorEmDinheiro(moeda(relatorio.totalBruto), mono: .principal)
+                .padding(.bottom, 18)
+            ForEach(Array(linhas.enumerated()), id: \.offset) { i, linha in
+                paleta.cor(.tintaSobreDestaque).opacity(i == 0 ? 0.18 : 0.12).frame(height: 1)
+                LinhaDeValorNoRelatorio(linha: linha)
+            }
+        }
+        .accessibilityElement(children: .combine)
+        .accessibilityIdentifier("totalDoRelatorio")
+    }
+}

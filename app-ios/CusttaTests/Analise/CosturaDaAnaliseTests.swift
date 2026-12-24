@@ -12,9 +12,8 @@ struct CosturaDaAnaliseTests {
         }
     }
 
-    @Test func rotaComAObraEOTituloDaTela() {
+    @Test func rotaComAObraDaTela() {
         #expect(RotaDeObras.analise(.graficos("v1")).obraId == "v1")
         #expect(RotaDeObras.analise(.relatorio("v3")).obraId == "v3")
-        #expect(TelaDaAnalise.graficos("v1").titulo == "Gráficos" && TelaDaAnalise.relatorio("v1").titulo == "Relatório")
     }
 }

@@ -1,0 +1,161 @@
+import Testing
+import SwiftUI
+import UIKit
+import CusttaNucleo
+@testable import Custta
+
+/* Os blocos do Relatório (etapa 4, PR 3a) no layout e nos pixels, em escala 1, no escuro. O número nunca sai cortado nem
+   quebrado: quem cede a largura é o texto ao lado dele. O alto do bloco de um tópico e a linha de rótulo e valor do sólido e do
+   fim são medidos sem o vidro, nas larguras de dentro do bloco: 334 pt num iPhone de 402, 307 num de 375 e 252 num de 320 (o SE
+   e os mini com o Zoom de tela). */
+@MainActor
+struct BlocosDoRelatorioTests {
+    private func altoDoTopico(_ bruto: Double = 319_847.85, _ corrigido: Double = 366_186.16, nome: String = "Terreno") -> some View {
+        AltoDoTopicoNoRelatorio(nome: nome, linha: "2 gastos · 38,0%", bruto: bruto, corrigido: corrigido)
+    }
+
+    private func linha(_ valor: String, alturaMinima: CGFloat? = nil) -> some View {
+        LinhaDeValorNoRelatorio(linha: LinhaDoRelatorio(rotulo: "Corrigido pelo banco", valor: valor), alturaMinima: alturaMinima)
+    }
+
+    /// A 402 e a 375 pt, as duas linhas do bloco; a 320, "2 gastos · 38,0%" e "corrigido R$ 366.186,16" não cabem lado a lado, e
+    /// o corrigido desce para a 3ª, à direita.
+    @Test func a320OCorrigidoDesceParaATerceiraLinha() throws {
+        #expect(altura(altoDoTopico(), 334) == 48)
+        #expect(altura(altoDoTopico(), 307) == 48)
+        #expect(altura(altoDoTopico(), 252) > 58)
+        let ultima = try #require(try linhasDeTinta(altoDoTopico(), 252).last)
+        #expect(ultima.esquerda > 60 && ultima.direita >= 249, "o corrigido à direita: \(ultima)")
+    }
+
+    /// O bruto e o corrigido, encostados na direita, têm a mesma largura a 402 e a 320 pt: nem reticências, nem letra menor. Com um
+    /// nome comprido, quem quebra é o nome.
+    @Test func osDoisNumerosDoTopicoFicamInteiros() throws {
+        let (largo, estreito) = (try linhasDeTinta(altoDoTopico(), 334), try linhasDeTinta(altoDoTopico(), 252))
+        try #require(largo.count == 2 && estreito.count == 3, "\(largo) e \(estreito)")
+        #expect(largo.allSatisfy { $0.direita >= 331 }, "na direita: \(largo)")
+        #expect(largo[0].ponta > 90 && abs(largo[0].ponta - estreito[0].ponta) <= 1, "o bruto: \(largo[0]) e \(estreito[0])")
+        #expect(largo[1].ponta > 140 && abs(largo[1].ponta - estreito[2].ponta) <= 1, "o corrigido: \(largo[1]) e \(estreito[2])")
+        func comprido(_ largura: CGFloat) throws -> [LinhaDeTinta] {
+            try linhasDeTinta(altoDoTopico(1_926_847.69, nome: "Esquadrias de alumínio e vidros"), largura)
+        }
+        let (folgado, apertado) = (try comprido(334), try comprido(252))
+        #expect(apertado.count > folgado.count && abs(folgado[0].ponta - apertado[0].ponta) <= 1, "o bruto: \(folgado) e \(apertado)")
+    }
+
+    /// Na maior letra, o corrigido vai no tamanho da frase e encolhe até caber numa linha: o de R$ 1 milhão, a 320 pt, não quebra
+    /// no meio dos dígitos, não acaba em reticências nem deixa o bloco mais alto que o de R$ 1.
+    @Test func naMaiorLetraOCorrigidoEncolheEmVezDeQuebrar() throws {
+        func alto(_ valor: Double, _ largura: CGFloat) -> CGFloat { altura(altoDoTopico(1, valor), largura, .accessibility5) }
+        #expect(alto(1, 252) > 200)
+        #expect(alto(1_234_567.89, 252) <= alto(1, 252))
+        #expect(alto(1_234_567.89, 334) <= alto(1, 334))
+        func numero(_ valor: Double) throws -> Int {
+            let linhas = try linhasDeTinta(altoDoTopico(1, valor).dynamicTypeSize(.accessibility5), 252)
+            return try #require(linhas.last).altura
+        }
+        let (cheio, encolhido) = (try numero(1), try numero(1_234_567.89))
+        #expect(encolhido < cheio - 8, "o número com reticências, na letra cheia: \(encolhido) e \(cheio)")
+    }
+
+    /// Só a largura encolhe o número. A pilha do bloco reparte a altura da linha da List por igual, e, na maior letra, os números
+    /// do sólido iam ao menor tamanho (19 pt no lugar de 34).
+    @Test(arguments: [DynamicTypeSize.large, .accessibility5]) func aAlturaNaoEncolheONumero(_ letra: DynamicTypeSize) {
+        for (nome, peca) in [("o tópico", AnyView(altoDoTopico())), ("a linha", AnyView(linha("R$\u{a0}926.847,69"))),
+                             ("a linha do fim", AnyView(linha("R$\u{a0}926.847,69", alturaMinima: 56)))] {
+            #expect(altura(peca, 200, letra, em: 10) == altura(peca, 200, letra), "\(nome)")
+        }
+    }
+
+    /// Na linha do sólido e na do fim, o número de R$ 1 milhão a 320 pt fica inteiro, e o rótulo quebra.
+    @Test func naLinhaDeValorQuemQuebraEORotulo() throws {
+        let valor = "R$\u{a0}1.926.847,69"
+        #expect(altura(linha(valor), 252) - altura(linha(valor), 334) > 10, "o rótulo em duas linhas")
+        let (largo, estreito) = (try linhasDeTinta(linha(valor), 334), try linhasDeTinta(linha(valor), 252))
+        let (a, b) = (try #require(largo.first), try #require(estreito.first))
+        #expect(a.ponta > 110 && abs(a.ponta - b.ponta) <= 1, "o número: \(a) e \(b)")
+    }
+
+    /// O número na cor da linha (o verde do que sobra, o âmbar do que falta) e, dentro do sólido, na tinta dele.
+    @Test(arguments: [Token.positivoNoVidro, .alertaNoVidro, .texto]) func oNumeroNaCorDaLinha(_ cor: Token) throws {
+        let linha = LinhaDeValorNoRelatorio(linha: LinhaDoRelatorio(rotulo: "", valor: "R$\u{a0}926.847,69", cor: cor))
+        #expect(try corMaisComum(linha) == corMaisComum(Paleta().cor(cor)))
+        #expect(try corMaisComum(linha.environment(\.tintaDoBloco, .tintaSobreDestaque)) == corMaisComum(Paleta().cor(.tintaSobreDestaque)))
+    }
+
+    /// A cor mais comum entre os pixels opacos, no escuro.
+    private func corMaisComum(_ conteudo: some View) throws -> [UInt8] {
+        let r = ImageRenderer(content: conteudo.frame(width: 334, height: 60).environment(\.paleta, Paleta()).environment(\.colorScheme, .dark))
+        r.scale = 3
+        let imagem = try #require(r.cgImage)
+        let (w, h) = (imagem.width, imagem.height)
+        var rgba = [UInt8](repeating: 0, count: w * h * 4)
+        rgba.withUnsafeMutableBytes { bytes in
+            CGContext(data: bytes.baseAddress, width: w, height: h, bitsPerComponent: 8, bytesPerRow: w * 4,
+                      space: CGColorSpace(name: CGColorSpace.sRGB)!, bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)?
+                .draw(imagem, in: CGRect(x: 0, y: 0, width: w, height: h))
+        }
+        var contagem: [[UInt8]: Int] = [:]
+        for i in stride(from: 0, to: rgba.count, by: 4) where rgba[i + 3] == 255 { contagem[Array(rgba[i..<(i + 3)]), default: 0] += 1 }
+        return try #require(contagem.max { a, b in a.value < b.value }?.key)
+    }
+
+    /// Em cima e embaixo do tópico, 12 pt; na letra de acessibilidade, o recuo da grade, como o resto dos blocos.
+    @Test(arguments: [(DynamicTypeSize.large, 12.0), (.accessibility5, 22)])
+    func oRecuoDoTopicoAcompanhaALetra(_ letra: DynamicTypeSize, _ recuo: Double) {
+        let estado = Estado.de(DadosDeExemplo.vitrine()), relatorio = relatorioObra(estado.obras[0], hoje: "2026-10-12", taxa: 1)
+        let grupo = relatorio.grupos[0]
+        let bloco = BlocoDoTopicoNoRelatorio(grupo: grupo, nome: "Terreno", totalDaObra: relatorio.totalBruto)
+        let alto = AltoDoTopicoNoRelatorio(nome: "Terreno", linha: "2 gastos · 38,0%", bruto: grupo.bruto, corrigido: grupo.corrigido)
+        let sobra = Double(altura(bloco, 370, letra) - altura(alto, 334, letra))
+        #expect(abs(sobra - 2 * recuo) < 0.1, "em cima e embaixo, \(sobra) pt")
+    }
+
+    /// A cápsula de metadados vai até a largura dos blocos nos iPhones de 375, 402 e 440 pt, com a frase da correção em duas
+    /// linhas. O teste de tela não vê a diferença: na List, o quadro de acessibilidade dela é o da linha inteira.
+    @Test(arguments: [343.0, 370, 408]) func aCapsulaDeMetadadosNaLarguraDosBlocos(_ largura: Double) {
+        let obra = Estado.de(DadosDeExemplo.vitrine()).obras[0]
+        let capsula = Double(tamanho(MetadadosDoRelatorio(obra: obra, hoje: "2026-10-12", taxa: 1), largura).width)
+        #expect(abs(capsula - largura) < 0.5, "a cápsula com \(capsula) pt")
+    }
+
+    /// O tamanho que a peça pede, com a largura dada e a altura livre (ou com a proposta em `em`).
+    private func tamanho(_ conteudo: some View, _ largura: CGFloat, _ letra: DynamicTypeSize = .large, em proposta: CGFloat = .infinity) -> CGSize {
+        UIHostingController(rootView: conteudo.dynamicTypeSize(letra)).sizeThatFits(in: CGSize(width: largura, height: proposta))
+    }
+
+    private func altura(_ conteudo: some View, _ largura: CGFloat, _ letra: DynamicTypeSize = .large, em proposta: CGFloat = .infinity) -> CGFloat {
+        tamanho(conteudo, largura, letra, em: proposta).height
+    }
+
+    /// Uma linha de texto nos pixels: a 1ª e a última coluna com tinta, a altura, e a largura da ponta, o trecho encostado na
+    /// direita (o número, com o "corrigido" colado nele), que termina no 1º vão de 12 px.
+    private struct LinhaDeTinta { let esquerda: Int, direita: Int, altura: Int, ponta: Int }
+
+    private func linhasDeTinta(_ conteudo: some View, _ largura: CGFloat) throws -> [LinhaDeTinta] {
+        let r = ImageRenderer(content: conteudo.frame(width: largura).environment(\.paleta, Paleta()).environment(\.colorScheme, .dark))
+        r.scale = 1
+        let imagem = try #require(r.cgImage)
+        let (w, h) = (imagem.width, imagem.height)
+        var rgba = [UInt8](repeating: 0, count: w * h * 4)
+        rgba.withUnsafeMutableBytes { bytes in
+            CGContext(data: bytes.baseAddress, width: w, height: h, bitsPerComponent: 8, bytesPerRow: w * 4,
+                      space: CGColorSpace(name: CGColorSpace.sRGB)!, bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)?
+                .draw(imagem, in: CGRect(x: 0, y: 0, width: w, height: h))
+        }
+        let tinta = { (x: Int, y: Int) in rgba[(y * w + x) * 4 + 3] > 90 }
+        var faixas: [Range<Int>] = [], comeco: Int?
+        for y in 0...h {
+            let cheia = y < h && (0..<w).contains { tinta($0, y) }
+            if cheia, comeco == nil { comeco = y }
+            if !cheia, let c = comeco { faixas.append(c..<y); comeco = nil }
+        }
+        return faixas.compactMap { faixa in
+            let colunas = (0..<w).filter { x in faixa.contains { tinta(x, $0) } }
+            guard let esquerda = colunas.first, let direita = colunas.last else { return nil }
+            var ponta = direita
+            for x in colunas.reversed() { if ponta - x >= 12 { break }; ponta = x }
+            return LinhaDeTinta(esquerda: esquerda, direita: direita, altura: faixa.count, ponta: direita - ponta + 1)
+        }
+    }
+}

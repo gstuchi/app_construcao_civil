@@ -22,4 +22,14 @@ extension AuditoriasDoRelatorioUITests {
                           maiorLetra + ["-custta.topicosAbertos", "estrutura", "-custta.rolagemDoRelatorio", "99999"],
                           tela: "relatorio", obra: "a5", pecas: ["gastoDoRelatorio-t7"], tiposDeAuditoria)
     }
+
+    /// O convite da obra sem gastos (a a2): na maior letra, em que ele nasce abaixo da dobra, no fim da lista; e o contraste, com
+    /// superfícies sólidas, nos dois temas.
+    @MainActor func testRelatorioSemGastos() throws {
+        let cenas = [("maior letra", maiorLetra + ["-custta.rolagemDoRelatorio", "99999"], tiposDeAuditoria)]
+            + temas.map { ("contraste, \($0)", ["-custta.tema", $0] + solido, XCUIAccessibilityAuditType.contrast) }
+        for (cena, argumentos, tipos) in cenas {
+            try auditarOBloco("Relatório", "sem gastos, \(cena)", argumentos, tela: "relatorio", obra: "a2", pecas: ["vazioDoRelatorio"], tipos)
+        }
+    }
 }

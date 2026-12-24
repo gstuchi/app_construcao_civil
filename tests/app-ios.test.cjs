@@ -889,20 +889,34 @@ test('campo de texto que quebra linha: o exemplo desenhado num Text, e o prompt 
   assert.ok(campos >= 2, 'os campos da entrada e o nome da obra');
 });
 
-test('cabeçalhos dos Feitos e do A vencer: a seta para no AX2 e ocupa 18 pt na maior letra', () => {
+test('cabeçalhos dos Feitos, do A vencer e do tópico do Relatório: a seta para no AX2 e ocupa 18 pt na maior letra', () => {
   // Sem o teto, a seta sai com 27 × 46 pt na AX5, num quadro de 22, contra 20 × 30 no mockup (conferência do Verniz, PR 3
   // da etapa 3). No mockup, o "Feitos" é o cabeçalho do "A vencer", e as duas setas ficam iguais na letra de acessibilidade;
-  // na padrão, a dos Feitos ocupa 14 pt e a do A vencer, a largura do símbolo, como antes. Nenhum teste de tela vê o
-  // símbolo, fora da árvore de acessibilidade e do laudo.
-  const seta = /Image\(systemName: aberto \? "chevron\.down" : "chevron\.right"\)\n\s*\.font\(\.body\.weight\(\.semibold\)\)\n\s*\.foregroundStyle\(.*\)\n(?:\s*\/\/.*\n)*\s*\.dynamicTypeSize\(\.\.\.DynamicTypeSize\.accessibility2\)\n\s*\.frame\(width: tamanho\.isAccessibilitySize \? 18 : /.source;
+  // na padrão, a dos Feitos ocupa 14 pt e a do A vencer, a largura do símbolo, como antes. A do tópico do Relatório aponta
+  // para baixo ou para cima, com as medidas dos Feitos. Nenhum teste de tela vê o símbolo, fora da árvore de acessibilidade
+  // e do laudo.
+  const seta = /Image\(systemName: aberto \? "chevron\.(?:down" : "chevron\.right|up" : "chevron\.down)"\)\n\s*\.font\(\.body\.weight\(\.semibold\)\)\n\s*\.foregroundStyle\(.*\)\n(?:\s*\/\/.*\n)*\s*\.dynamicTypeSize\(\.\.\.DynamicTypeSize\.accessibility2\)\n\s*\.frame\(width: (?:tamanho|letra)\.isAccessibilitySize \? 18 : /.source;
   for(const [arquivo, peca, padrao] of [['app-ios/Custta/Telas/AfazeresView.swift', 'struct CabecalhoDosFeitos', '14'],
-    ['app-ios/Custta/Telas/PecasDaObra.swift', 'struct LinhaDoAVencer', 'nil']]){
+    ['app-ios/Custta/Telas/PecasDaObra.swift', 'struct LinhaDoAVencer', 'nil'],
+    ['app-ios/Custta/Analise/BlocoDoTopicoNoRelatorio.swift', 'struct CabecalhoDoTopicoNoRelatorio', '14']]){
     const t = ler(arquivo);
     const inicio = t.indexOf(peca);
     assert.ok(inicio >= 0, peca);
     const cab = t.slice(inicio, t.indexOf('\n}\n', inicio));
     assert.match(cab, new RegExp(seta + padrao + '\\)\\n'), `${peca}: a seta para no AX2 e ocupa 18 pt na letra de acessibilidade`);
   }
+});
+
+test('tópico do Relatório: o cabeçalho atende pelo nome na voz, diz o que o toque faz e abre sem animar a altura', () => {
+  // O XCUITest não lê o nome para a voz nem a dica do VoiceOver, e não vê o que passa no meio da animação.
+  const t = ler('app-ios/Custta/Analise/BlocoDoTopicoNoRelatorio.swift');
+  assert.match(t, /\.accessibilityInputLabels\(\[topico\.nome\]\)/, 'o nome para a voz');
+  assert.match(t, /\.accessibilityHint\(aberto \? "Fecha os gastos" : "Mostra os gastos"\)/, 'a dica');
+  // A List dá à célula a altura final na hora: com a altura animada, o bloco cresce do meio dela, e o cabeçalho tocado pula.
+  for(const f of ['TelaDoRelatorio', 'BlocoDoTopicoNoRelatorio'])
+    assert.doesNotMatch(ler(`app-ios/Custta/Analise/${f}.swift`), /withAnimation|withTransaction|\.transaction\b|(?<!\.opacity)\.animation\(/, `${f}: a altura do bloco não anima`);
+  assert.match(t, /\.transition\(opcoes\.reduzirMovimento \? \.identity\s+: \.asymmetric\(insertion: \.opacity\.animation\([^)]*\)\), removal: \.identity\)\)/,
+    'só os gastos aparecem aos poucos, e não com Reduzir movimento');
 });
 
 test('campo de texto que quebra linha: o exemplo e o campo pelo alto, nunca pela linha de base', () => {

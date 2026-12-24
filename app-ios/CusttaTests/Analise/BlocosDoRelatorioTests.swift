@@ -5,9 +5,9 @@ import CusttaNucleo
 @testable import Custta
 
 /* Os blocos do Relatório (etapa 4, PR 3a) no layout e nos pixels, em escala 1, no escuro. O número nunca sai cortado nem
-   quebrado: quem cede a largura é o texto ao lado dele. O alto do bloco de um tópico e a linha de rótulo e valor do sólido e do
-   fim são medidos sem o vidro, nas larguras de dentro do bloco: 334 pt num iPhone de 402, 307 num de 375 e 252 num de 320 (o SE
-   e os mini com o Zoom de tela). */
+   quebrado: quem cede a largura é o texto ao lado dele. A linha de rótulo e valor do sólido e do fim e a do gasto são medidas sem
+   o vidro, nas larguras de dentro do bloco: 334 pt num iPhone de 402, 307 num de 375 e 252 num de 320 (o SE e os mini com o Zoom
+   de tela). O alto do bloco de um tópico tem 24 a menos, da seta e do vão dela. */
 @MainActor
 struct BlocosDoRelatorioTests {
     private func altoDoTopico(_ bruto: Double = 319_847.85, _ corrigido: Double = 366_186.16, nome: String = "Terreno") -> some View {
@@ -18,27 +18,73 @@ struct BlocosDoRelatorioTests {
         LinhaDeValorNoRelatorio(linha: LinhaDoRelatorio(rotulo: "Corrigido pelo banco", valor: valor), alturaMinima: alturaMinima)
     }
 
-    /// A 402 pt, as duas linhas do bloco; a 320, com o ponto, "2 gastos · 38,0%" e "corrigido R$ 366.186,16" não cabem lado a
-    /// lado, e o corrigido desce para a 3ª, à direita.
-    @Test func a320OCorrigidoDesceParaATerceiraLinha() throws {
-        #expect(altura(altoDoTopico(), 334) == 48)
-        #expect(altura(altoDoTopico(), 252) > 58)
-        let ultima = try #require(try linhasDeTinta(altoDoTopico(), 252).last)
-        #expect(ultima.esquerda > 60 && ultima.direita >= 249, "o corrigido à direita: \(ultima)")
+    /// O Terreno da vitrine, fechado, na largura dos blocos de um iPhone de 402 pt: as duas linhas inteiras ao lado da seta, 72 pt.
+    /// Num de 393 ou menos, "2 gastos · 38,0%" e "corrigido R$ 366.186,16" não cabem lado a lado, e o corrigido desce para a 3ª,
+    /// à direita, como no print de 375 do mockup.
+    @Test func a402OTerrenoCabeEmDuasLinhasEA393OCorrigidoDesce() throws {
+        #expect(altura(blocoDoTerreno(), 370) == 72)
+        for largura in [361.0, 343, 288] { #expect(altura(blocoDoTerreno(), largura) > 82, "a \(largura + 32) pt") }
+        let gastos = 2 * (Double(altura(umGasto("Entrada do terreno", 199_847.85), 334)) + 1 / 3)
+        let aberto = Double(altura(blocoDoTerreno(aberto: true), 370))
+        #expect(abs(aberto - 72 - gastos - 12) < 0.1, "aberto, a linha fina e o gasto, duas vezes, e 12 pt embaixo: \(aberto)")
+        let ultima = try #require(try linhasDeTinta(altoDoTopico(), 228).last)
+        #expect(ultima.esquerda > 36 && ultima.direita >= 225, "o corrigido à direita: \(ultima)")
     }
 
-    /// O bruto e o corrigido, encostados na direita, têm a mesma largura a 402 e a 320 pt: nem reticências, nem letra menor. Com um
+    private func blocoDoTerreno(aberto: Bool = false) -> BlocoDoTopicoNoRelatorio {
+        let estado = Estado.de(DadosDeExemplo.vitrine())
+        let relatorio = relatorioObra(estado.obras[0], hoje: dataLocalISO(.now, fuso: .current), taxa: 1)
+        return BlocoDoTopicoNoRelatorio(topico: topicosDoRelatorio(relatorio, de: estado.obras[0], proprios: [])[0], aberto: aberto) {}
+    }
+
+    /// Cada gasto em duas linhas, a descrição e o valor, a data e o corrigido, também a 320 pt com R$ 1 milhão, e com os números
+    /// inteiros. Com uma descrição comprida, quem quebra é ela.
+    @Test func aLinhaDoGastoComOsNumerosInteiros() throws {
+        func linhas(_ descricao: String, _ largura: CGFloat) throws -> [LinhaDeTinta] {
+            try linhasDeTinta(umGasto(descricao, 1_926_847.69), largura)
+        }
+        let (largo, estreito) = (try linhas("Porcelanato", 334), try linhas("Porcelanato", 252))
+        try #require(largo.count == 2 && estreito.count == 2, "\(largo) e \(estreito)")
+        #expect(largo.allSatisfy { $0.esquerda <= 3 && $0.direita >= 331 }, "das duas bordas: \(largo)")
+        #expect(largo[0].ponta > 110 && abs(largo[0].ponta - estreito[0].ponta) <= 1, "o valor: \(largo[0]) e \(estreito[0])")
+        #expect(largo[1].ponta > 160 && abs(largo[1].ponta - estreito[1].ponta) <= 1, "o corrigido: \(largo[1]) e \(estreito[1])")
+        let alto = altura(umGasto("Porcelanato", 6_150), 334)
+        #expect(abs(alto - 68.5) < 0.5, "com a linha fina, os 69 pt do mockup: \(alto)")
+        let comprida = try linhas("Porcelanato polido 60×60 da sala e da cozinha", 334)
+        #expect(comprida.count > 2 && abs(comprida[0].ponta - largo[0].ponta) <= 1, "a descrição quebra, e o valor não: \(comprida)")
+    }
+
+    /// O gasto sem descrição mostra o nome do tópico, como na obra.
+    @Test func oGastoSemDescricaoMostraONomeDoTopico() throws {
+        func pixelsDoGasto(_ descricao: String) throws -> [UInt8] {
+            try pixels(umGasto(descricao, 6_150).frame(width: 334), escala: 1).rgba
+        }
+        #expect(try pixelsDoGasto("") == pixelsDoGasto("Cerâmica"))
+        #expect(try pixelsDoGasto("") != pixelsDoGasto("Outra"))
+    }
+
+    /// Um gasto da Cerâmica.
+    private func umGasto(_ descricao: String, _ valor: Double) -> GastoNoRelatorio {
+        let gasto: ValorJSON = .objeto(["id": .texto("g"), "topico": .texto("revest"), "valor": .numero(valor), "descricao": .texto(descricao),
+                                        "data": .texto("2026-10-10"), "pagamento": .texto("pix")])
+        let obra: ValorJSON = .objeto(["id": .texto("o"), "nome": .texto("Casa"), "fase": .texto("construcao"),
+                                       "dataInicio": .texto("2026-10-01"), "gastos": .lista([gasto])])
+        let relatorio = relatorioObra(Estado.de(.objeto(["obras": .lista([obra])])).obras[0], hoje: "2026-10-12", taxa: 1)
+        return GastoNoRelatorio(item: relatorio.grupos[0].itens[0], topico: Topico(id: "revest", nome: "Cerâmica", icone: ""))
+    }
+
+    /// O bruto e o corrigido, encostados na seta, têm a mesma largura a 402 e a 320 pt: nem reticências, nem letra menor. Com um
     /// nome comprido, quem quebra é o nome.
     @Test func osDoisNumerosDoTopicoFicamInteiros() throws {
-        let (largo, estreito) = (try linhasDeTinta(altoDoTopico(), 334), try linhasDeTinta(altoDoTopico(), 252))
+        let (largo, estreito) = (try linhasDeTinta(altoDoTopico(), 310), try linhasDeTinta(altoDoTopico(), 228))
         try #require(largo.count == 2 && estreito.count == 3, "\(largo) e \(estreito)")
-        #expect(largo.allSatisfy { $0.direita >= 331 }, "na direita: \(largo)")
+        #expect(largo.allSatisfy { $0.direita >= 307 }, "na direita: \(largo)")
         #expect(largo[0].ponta > 90 && abs(largo[0].ponta - estreito[0].ponta) <= 1, "o bruto: \(largo[0]) e \(estreito[0])")
         #expect(largo[1].ponta > 140 && abs(largo[1].ponta - estreito[2].ponta) <= 1, "o corrigido: \(largo[1]) e \(estreito[2])")
         func comprido(_ largura: CGFloat) throws -> [LinhaDeTinta] {
             try linhasDeTinta(altoDoTopico(1_926_847.69, nome: "Esquadrias de alumínio e vidros"), largura)
         }
-        let (folgado, apertado) = (try comprido(334), try comprido(252))
+        let (folgado, apertado) = (try comprido(310), try comprido(228))
         #expect(apertado.count > folgado.count && abs(folgado[0].ponta - apertado[0].ponta) <= 1, "o bruto: \(folgado) e \(apertado)")
     }
 
@@ -46,11 +92,11 @@ struct BlocosDoRelatorioTests {
     /// no meio dos dígitos, não acaba em reticências nem deixa o bloco mais alto que o de R$ 1.
     @Test func naMaiorLetraOCorrigidoEncolheEmVezDeQuebrar() throws {
         func alto(_ valor: Double, _ largura: CGFloat) -> CGFloat { altura(altoDoTopico(1, valor), largura, .accessibility5) }
-        #expect(alto(1, 252) > 200)
-        #expect(alto(1_234_567.89, 252) <= alto(1, 252))
-        #expect(alto(1_234_567.89, 334) <= alto(1, 334))
+        #expect(alto(1, 224) > 200)
+        #expect(alto(1_234_567.89, 224) <= alto(1, 224))
+        #expect(alto(1_234_567.89, 306) <= alto(1, 306))
         func numero(_ valor: Double) throws -> Int {
-            let linhas = try linhasDeTinta(altoDoTopico(1, valor).dynamicTypeSize(.accessibility5), 252)
+            let linhas = try linhasDeTinta(altoDoTopico(1, valor).dynamicTypeSize(.accessibility5), 224)
             return try #require(linhas.last).altura
         }
         let (cheio, encolhido) = (try numero(1), try numero(1_234_567.89))
@@ -60,7 +106,8 @@ struct BlocosDoRelatorioTests {
     /// Só a largura encolhe o número. A pilha do bloco reparte a altura da linha da List por igual, e, na maior letra, os números
     /// do sólido iam ao menor tamanho (19 pt no lugar de 34).
     @Test(arguments: [DynamicTypeSize.large, .accessibility5]) func aAlturaNaoEncolheONumero(_ letra: DynamicTypeSize) {
-        for (nome, peca) in [("o tópico", AnyView(altoDoTopico())), ("a linha", AnyView(linha("R$\u{a0}926.847,69"))),
+        for (nome, peca) in [("o tópico", AnyView(altoDoTopico())), ("o gasto", AnyView(umGasto("Porcelanato", 926_847.69))),
+                             ("a linha", AnyView(linha("R$\u{a0}926.847,69"))),
                              ("a linha do fim", AnyView(linha("R$\u{a0}926.847,69", alturaMinima: 56)))] {
             #expect(altura(peca, 200, letra, em: 10) == altura(peca, 200, letra), "\(nome)")
         }
@@ -97,6 +144,13 @@ struct BlocosDoRelatorioTests {
             let texto = p.faixas(aPartirDe: direita + 6).map { Double($0.lowerBound + $0.upperBound) / 6 }
             #expect(texto.contains { abs($0 - meio) < 8 }, "o meio do ponto em \(meio), e os das linhas de texto em \(texto)")
         }
+    }
+
+    /// Na maior letra, "2 gastos · 38,0%" quebra depois do "·", como no mockup, e não antes dele.
+    @Test func naMaiorLetraOPontoDoMeioFicaNoFimDaLinha() throws {
+        let linhas = try linhasDeTinta(altoDoTopico().dynamicTypeSize(.accessibility5), 306)
+        try #require(linhas.count == 6, "o nome, o bruto, a contagem, a parte, a palavra e o corrigido: \(linhas)")
+        #expect(linhas[2].direita > linhas[3].direita + 40, "a contagem com o ponto, e a parte sozinha: \(linhas[2]) e \(linhas[3])")
     }
 
     /// A cor mais comum entre os pixels opacos, no escuro.
@@ -142,10 +196,9 @@ struct BlocosDoRelatorioTests {
     /// Em cima e embaixo do tópico, 12 pt; na letra de acessibilidade, o recuo da grade, como o resto dos blocos.
     @Test(arguments: [(DynamicTypeSize.large, 12.0), (.accessibility5, 22)])
     func oRecuoDoTopicoAcompanhaALetra(_ letra: DynamicTypeSize, _ recuo: Double) {
-        let estado = Estado.de(DadosDeExemplo.vitrine()), relatorio = relatorioObra(estado.obras[0], hoje: "2026-10-12", taxa: 1)
-        let topico = topicosDoRelatorio(relatorio, de: estado.obras[0], proprios: [])[0]
-        let alto = altoDoTopico(topico.grupo.bruto, topico.grupo.corrigido)
-        let sobra = Double(altura(BlocoDoTopicoNoRelatorio(topico: topico), 370, letra) - altura(alto, 334, letra))
+        let bloco = blocoDoTerreno(), grupo = bloco.topico.grupo
+        let alto = altoDoTopico(grupo.bruto, grupo.corrigido)
+        let sobra = Double(altura(bloco, 370, letra) - altura(alto, letra.isAccessibilitySize ? 306 : 310, letra))
         #expect(abs(sobra - 2 * recuo) < 0.1, "em cima e embaixo, \(sobra) pt")
     }
 

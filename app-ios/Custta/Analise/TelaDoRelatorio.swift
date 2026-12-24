@@ -3,8 +3,8 @@ import CusttaNucleo
 
 /* O Relatório da obra (etapa 4, PR 3a; mockup aprovado, parte 2, `telaRelatorio`): o título solto em mono, a cápsula com o nome
    da obra, a de metadados, com a regra da correção, o total da obra no sólido, um bloco por tópico, do maior bruto para o menor,
-   e o fim, com a venda e a margem. Os números e a ordem são os do `relatorioObra`. Só a abertura de Debug chega aqui
-   (`CUSTTA_ABRIR=relatorio:<id>`): a porta entra no 3b, e abrir o tópico, na tarefa 2. */
+   que abre com os gastos dele, e o fim, com a venda e a margem. Os números e a ordem são os do `relatorioObra`. Só a abertura de
+   Debug chega aqui (`CUSTTA_ABRIR=relatorio:<id>`): a porta entra no 3b. */
 
 /// O Relatório de uma obra, empurrado sobre ela no caminho de Obras pelo `DestinoDaAnalise`, que o tira do caminho quando a obra
 /// some.
@@ -15,6 +15,8 @@ struct TelaDoRelatorio: View {
     let obraId: String
     @Environment(ModeloApp.self) private var modelo
     @State private var barra = BarraDaObra()
+    /// Os tópicos abertos, pelo id.
+    @State private var abertos: Set<String> = []
 
     var body: some View {
         let estado = modelo.sincronizador.estado
@@ -44,7 +46,9 @@ struct TelaDoRelatorio: View {
                     Section {
                         TotalDoRelatorio(relatorio: relatorio, gastos: obra.gastos.count, ateAVenda: obra.venda != nil)
                         ForEach(topicosDoRelatorio(relatorio, de: obra, proprios: proprios)) { topico in
-                            BlocoDoTopicoNoRelatorio(topico: topico)
+                            BlocoDoTopicoNoRelatorio(topico: topico, aberto: abertos.contains(topico.id)) {
+                                abertos.formSymmetricDifference([topico.id])
+                            }
                         }
                         if let fim = fimRelatorio(obra, hoje: hoje, taxa: taxa) {
                             BlocoDoFimDoRelatorio(fim: fim)

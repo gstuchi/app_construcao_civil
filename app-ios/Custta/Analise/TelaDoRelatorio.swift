@@ -10,7 +10,7 @@ import CusttaNucleo
 /// some.
 ///
 /// Numa List, uma peça por linha, como a obra: no iOS 26, a LazyVStack entrava em laço de layout ao arrastar na maior letra
-/// (#99). O arranjo é o da `ObraView`.
+/// (#99). O arranjo é o da `ObraView`, e a cena da sonda S1 vigia o laço e a parada na tela de verdade (RolagemDoRelatorio).
 struct TelaDoRelatorio: View {
     let obraId: String
     @Environment(ModeloApp.self) private var modelo
@@ -72,6 +72,10 @@ struct TelaDoRelatorio: View {
             ToolbarItem(placement: .topBarTrailing) { IndicadorDeSincronizacao() }
                 .sharedBackgroundVisibility(.hidden)
         }
+        // Com o argumento dos testes, o app conta no próprio log os laços de layout da List.
+        #if DEBUG
+        .onAppear { GuardaDoLaco.ligar() }
+        #endif
     }
 }
 

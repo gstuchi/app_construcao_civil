@@ -16,7 +16,11 @@ struct TelaDoRelatorio: View {
     @Environment(ModeloApp.self) private var modelo
     @State private var barra = BarraDaObra()
     /// Os tópicos abertos, pelo id.
+    #if DEBUG
+    @State private var abertos = topicosAbertosDoTeste
+    #else
     @State private var abertos: Set<String> = []
+    #endif
 
     var body: some View {
         let estado = modelo.sincronizador.estado

@@ -15,4 +15,11 @@ extension AuditoriasDoRelatorioUITests {
                               pecas: pecas, tiposDeAuditoria)
         }
     }
+
+    /// Os gastos de um tópico aberto na maior letra, no fim da a5, que não tem bloco do fim.
+    @MainActor func testTopicoAbertoNoMaiorTamanho() throws {
+        try auditarOBloco("Relatório", "maior letra, o tópico aberto, a5",
+                          maiorLetra + ["-custta.topicosAbertos", "estrutura", "-custta.rolagemDoRelatorio", "99999"],
+                          tela: "relatorio", obra: "a5", pecas: ["gastoDoRelatorio-t7"], tiposDeAuditoria)
+    }
 }

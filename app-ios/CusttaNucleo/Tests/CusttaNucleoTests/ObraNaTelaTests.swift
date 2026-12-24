@@ -108,6 +108,18 @@ struct ObraNaTelaTests {
         #expect(boleto.sem.pagamento == nil)
     }
 
+    /// O Relatório não mostra o pagamento: a linha dele tira o tópico e o pagamento, também do VoiceOver, e deixa o resto.
+    @Test func linhaDoGastoSemOPagamento() {
+        func linha(_ g: ValorJSON) -> LinhaDeGasto {
+            linhaDeGasto(Gasto(campos: g.comoObjeto!), topicos: mapaDeTopicos([]), comTopico: false, comPagamento: false)
+        }
+        let parcela = linha(gasto("p", "2026-10-05", 6150, descricao: "Porcelanato 60×60", topico: "revest", pagamento: "cartao", parcela: (4, 10)))
+        #expect(parcela.rotulo == "Porcelanato 60×60, parcela 4 de 10. 5 de outubro de 2026")
+        #expect(parcela.pagamento == nil && parcela.titulo == "Porcelanato 60×60 (4/10)" && parcela.data == "05/10/26")
+        let semDescricao = linha(gasto("b", "2026-10-06", 2300, topico: "pintura"))
+        #expect(semDescricao.titulo == "Pintura" && semDescricao.rotulo == "Pintura. 6 de outubro de 2026")
+    }
+
     @Test func indicadoresComOsTextosDoSite() {
         let comGastos = obra([gasto("a", "2026-09-30", 100), gasto("b", "2026-10-20", 50), gasto("c", "2026-12-20", 70)],
                              extra: ["valorEstimadoVenda": .numero(1_450_000), "areaM2": .numero(300)])

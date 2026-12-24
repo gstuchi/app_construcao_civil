@@ -184,8 +184,9 @@ extension RelatorioUITests {
               cena: "o tópico do Relatório")
     }
 
-    @MainActor func abrirORelatorio(_ id: String, dados: String, argumentos: [String] = []) -> XCUIApplication {
-        abrirApp(conta: "senha", dados: dados, abrir: "relatorio:\(id)", argumentos: ["-custta.reduzirMovimento", "YES"] + argumentos)
+    @MainActor func abrirORelatorio(_ id: String, dados: String, argumentos: [String] = [], movimento: Bool = false) -> XCUIApplication {
+        abrirApp(conta: "senha", dados: dados, abrir: "relatorio:\(id)",
+                 argumentos: (movimento ? [] : ["-custta.reduzirMovimento", "YES"]) + argumentos)
     }
 }
 

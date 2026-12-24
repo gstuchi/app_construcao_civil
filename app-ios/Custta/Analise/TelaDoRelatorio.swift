@@ -43,18 +43,31 @@ private struct ListaDoRelatorio: View {
     let fim: FimDoRelatorio?
     let estado: EstadoDoRelatorio
     private static let convite = "convite"
+    @Environment(Folhas.self) private var folhas
     @State private var barra = BarraDaObra()
+    @AccessibilityFocusState private var focoNoConvite: Bool
 
     var body: some View {
         ScrollViewReader { leitor in
-            lista.onChange(of: relatorio) { antes, depois in
-                estado.podar(depois)
-                // Quando o último gasto sai, as linhas de cima voltam à altura estimada e a List corre até o alto: na maior letra, o
-                // convite ficaria abaixo da dobra. Sem a âncora, ele pararia atrás da cápsula de abas; com ela, a List vai no máximo ao
-                // fim, que já tem a folga. Aqui, e nunca numa Task: uma volta da fila depois, com o app ocupado, a lista fica no alto.
-                if depois.grupos.isEmpty, !antes.grupos.isEmpty { leitor.scrollTo(Self.convite, anchor: .top) }
+            lista.onChange(of: relatorio) { antes, depois in responder(antes, depois, leitor) }
+        }
+    }
+
+    private func responder(_ antes: RelatorioDaObra, _ depois: RelatorioDaObra, _ leitor: ScrollViewProxy) {
+        estado.podar(depois)
+        let resposta = respostaAoDadoNovo(antes, depois, comFolha: folhas.aberta != nil)
+        // Quando o último gasto sai, as linhas de cima voltam à altura estimada e a List corre até o alto: na maior letra, o convite
+        // ficaria abaixo da dobra. Sem a âncora, ele pararia atrás da cápsula de abas; com ela, a List vai no máximo ao fim, que já
+        // tem a folga. Aqui, e nunca numa Task: uma volta da fila depois, com o app ocupado, a lista fica no alto.
+        if resposta.rolar { leitor.scrollTo(Self.convite, anchor: .top) }
+        // O foco espera a lista chegar, como na lista da obra. Nesse meio segundo, a pessoa pode ter aberto o +.
+        if resposta.focar {
+            Task { @MainActor in
+                try? await Task.sleep(for: .milliseconds(500))
+                if folhas.aberta == nil { focoNoConvite = true }
             }
         }
+        if let resumo = resposta.falar { AccessibilityNotification.Announcement(resumo).post() }
     }
 
     private var lista: some View {
@@ -73,7 +86,9 @@ private struct ListaDoRelatorio: View {
                 MetadadosDoRelatorio(obra: obra, hoje: hoje, taxa: taxa)
                 Section {
                     if relatorio.grupos.isEmpty {
-                        ConviteDoRelatorio(fase: obra.fase).id(Self.convite)
+                        ConviteDoRelatorio(fase: obra.fase)
+                            .accessibilityFocused($focoNoConvite)
+                            .id(Self.convite)
                     } else {
                         TotalDoRelatorio(relatorio: relatorio, gastos: obra.gastos.count, ateAVenda: obra.venda != nil)
                         ForEach(topicos) { topico in

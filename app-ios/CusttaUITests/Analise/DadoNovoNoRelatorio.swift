@@ -1,7 +1,9 @@
 import XCTest
 import notify
 
-/* O Relatório com um dado novo e a tela aberta (etapa 4, PR 3a): o tópico que some, o que fica e o que volta. */
+/* O Relatório com um dado novo e a tela aberta (etapa 4, PR 3a): o tópico que some, o que fica e o que volta.
+   Quando o VoiceOver fala, e quando o foco vai ao convite, está nos testes de unidade (EstadoDoRelatorioTests); a fala e o foco de
+   verdade, no checklist do aparelho. */
 extension RelatorioUITests {
     /// Dois tópicos abertos, e o único gasto de um deles apagado noutro aparelho: ele some, e o outro continua aberto, com os gastos
     /// dele e a parte nova da obra. Lançado um gasto no que sumiu, ele volta fechado, e o outro segue aberto.

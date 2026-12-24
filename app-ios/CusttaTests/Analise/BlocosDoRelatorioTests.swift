@@ -11,18 +11,17 @@ import CusttaNucleo
 @MainActor
 struct BlocosDoRelatorioTests {
     private func altoDoTopico(_ bruto: Double = 319_847.85, _ corrigido: Double = 366_186.16, nome: String = "Terreno") -> some View {
-        AltoDoTopicoNoRelatorio(nome: nome, linha: "2 gastos · 38,0%", bruto: bruto, corrigido: corrigido)
+        AltoDoTopicoNoRelatorio(nome: nome, linha: "2 gastos · 38,0%", cor: .grafico1, bruto: bruto, corrigido: corrigido)
     }
 
     private func linha(_ valor: String, alturaMinima: CGFloat? = nil) -> some View {
         LinhaDeValorNoRelatorio(linha: LinhaDoRelatorio(rotulo: "Corrigido pelo banco", valor: valor), alturaMinima: alturaMinima)
     }
 
-    /// A 402 e a 375 pt, as duas linhas do bloco; a 320, "2 gastos · 38,0%" e "corrigido R$ 366.186,16" não cabem lado a lado, e
-    /// o corrigido desce para a 3ª, à direita.
+    /// A 402 pt, as duas linhas do bloco; a 320, com o ponto, "2 gastos · 38,0%" e "corrigido R$ 366.186,16" não cabem lado a
+    /// lado, e o corrigido desce para a 3ª, à direita.
     @Test func a320OCorrigidoDesceParaATerceiraLinha() throws {
         #expect(altura(altoDoTopico(), 334) == 48)
-        #expect(altura(altoDoTopico(), 307) == 48)
         #expect(altura(altoDoTopico(), 252) > 58)
         let ultima = try #require(try linhasDeTinta(altoDoTopico(), 252).last)
         #expect(ultima.esquerda > 60 && ultima.direita >= 249, "o corrigido à direita: \(ultima)")
@@ -83,10 +82,52 @@ struct BlocosDoRelatorioTests {
         #expect(try corMaisComum(linha.environment(\.tintaDoBloco, .tintaSobreDestaque)) == corMaisComum(Paleta().cor(.tintaSobreDestaque)))
     }
 
+    /// O ponto na cor do tópico, à esquerda do "2 gastos": 12 pt, no meio da altura do texto; na letra de acessibilidade, 20, na
+    /// altura da 1ª linha dele, que ali quebra em duas.
+    @Test(arguments: [(DynamicTypeSize.large, 12.0), (.accessibility5, 20)])
+    func oPontoNaCorDoTopico(_ letra: DynamicTypeSize, _ lado: Double) throws {
+        for cor in [Token.grafico2, .graficoOutros] {
+            let alto = AltoDoTopicoNoRelatorio(nome: "Terreno", linha: "2 gastos · 38,0%", cor: cor, bruto: 1, corrigido: 1)
+            let p = try pixels(alto.frame(width: 306).dynamicTypeSize(letra), escala: 3), daCor = try corMaisComum(Paleta().cor(cor))
+            let doPonto = (0..<(p.w * p.h)).filter { p.cor($0) == daCor }
+            #expect(abs(Double(doPonto.count) / (9 * .pi * lado * lado / 4) - 1) < 0.1, "\(cor): \(doPonto.count) pixels da cor dele")
+            let (y, direita) = (doPonto.map { $0 / p.w }, doPonto.map { $0 % p.w }.max() ?? 0)
+            let meio = Double((y.min() ?? 0) + (y.max() ?? 0)) / 6
+            #expect(abs(Double(direita) / 3 - lado) < 1, "encostado na esquerda: vai até \(direita / 3)")
+            let texto = p.faixas(aPartirDe: direita + 6).map { Double($0.lowerBound + $0.upperBound) / 6 }
+            #expect(texto.contains { abs($0 - meio) < 8 }, "o meio do ponto em \(meio), e os das linhas de texto em \(texto)")
+        }
+    }
+
     /// A cor mais comum entre os pixels opacos, no escuro.
     private func corMaisComum(_ conteudo: some View) throws -> [UInt8] {
-        let r = ImageRenderer(content: conteudo.frame(width: 334, height: 60).environment(\.paleta, Paleta()).environment(\.colorScheme, .dark))
-        r.scale = 3
+        let p = try pixels(conteudo.frame(width: 334, height: 60), escala: 3)
+        var contagem: [[UInt8]: Int] = [:]
+        for i in 0..<(p.w * p.h) { if let cor = p.cor(i) { contagem[cor, default: 0] += 1 } }
+        return try #require(contagem.max { a, b in a.value < b.value }?.key)
+    }
+
+    /// A peça em pixels, no escuro.
+    private struct Pixels {
+        let w: Int, h: Int, rgba: [UInt8]
+        /// A cor do pixel opaco.
+        func cor(_ i: Int) -> [UInt8]? { rgba[i * 4 + 3] == 255 ? Array(rgba[(i * 4)..<(i * 4 + 3)]) : nil }
+        func tinta(_ x: Int, _ y: Int) -> Bool { rgba[(y * w + x) * 4 + 3] > 90 }
+        /// As linhas de texto, de cima para baixo, da coluna dada em diante.
+        func faixas(aPartirDe x0: Int = 0) -> [Range<Int>] {
+            var faixas: [Range<Int>] = [], comeco: Int?
+            for y in 0...h {
+                let cheia = y < h && (x0..<w).contains { tinta($0, y) }
+                if cheia, comeco == nil { comeco = y }
+                if !cheia, let c = comeco { faixas.append(c..<y); comeco = nil }
+            }
+            return faixas
+        }
+    }
+
+    private func pixels(_ conteudo: some View, escala: CGFloat) throws -> Pixels {
+        let r = ImageRenderer(content: conteudo.environment(\.paleta, Paleta()).environment(\.colorScheme, .dark))
+        r.scale = escala
         let imagem = try #require(r.cgImage)
         let (w, h) = (imagem.width, imagem.height)
         var rgba = [UInt8](repeating: 0, count: w * h * 4)
@@ -95,19 +136,16 @@ struct BlocosDoRelatorioTests {
                       space: CGColorSpace(name: CGColorSpace.sRGB)!, bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)?
                 .draw(imagem, in: CGRect(x: 0, y: 0, width: w, height: h))
         }
-        var contagem: [[UInt8]: Int] = [:]
-        for i in stride(from: 0, to: rgba.count, by: 4) where rgba[i + 3] == 255 { contagem[Array(rgba[i..<(i + 3)]), default: 0] += 1 }
-        return try #require(contagem.max { a, b in a.value < b.value }?.key)
+        return Pixels(w: w, h: h, rgba: rgba)
     }
 
     /// Em cima e embaixo do tópico, 12 pt; na letra de acessibilidade, o recuo da grade, como o resto dos blocos.
     @Test(arguments: [(DynamicTypeSize.large, 12.0), (.accessibility5, 22)])
     func oRecuoDoTopicoAcompanhaALetra(_ letra: DynamicTypeSize, _ recuo: Double) {
         let estado = Estado.de(DadosDeExemplo.vitrine()), relatorio = relatorioObra(estado.obras[0], hoje: "2026-10-12", taxa: 1)
-        let grupo = relatorio.grupos[0]
-        let bloco = BlocoDoTopicoNoRelatorio(grupo: grupo, nome: "Terreno", totalDaObra: relatorio.totalBruto)
-        let alto = AltoDoTopicoNoRelatorio(nome: "Terreno", linha: "2 gastos · 38,0%", bruto: grupo.bruto, corrigido: grupo.corrigido)
-        let sobra = Double(altura(bloco, 370, letra) - altura(alto, 334, letra))
+        let topico = topicosDoRelatorio(relatorio, de: estado.obras[0], proprios: [])[0]
+        let alto = altoDoTopico(topico.grupo.bruto, topico.grupo.corrigido)
+        let sobra = Double(altura(BlocoDoTopicoNoRelatorio(topico: topico), 370, letra) - altura(alto, 334, letra))
         #expect(abs(sobra - 2 * recuo) < 0.1, "em cima e embaixo, \(sobra) pt")
     }
 
@@ -133,25 +171,9 @@ struct BlocosDoRelatorioTests {
     private struct LinhaDeTinta { let esquerda: Int, direita: Int, altura: Int, ponta: Int }
 
     private func linhasDeTinta(_ conteudo: some View, _ largura: CGFloat) throws -> [LinhaDeTinta] {
-        let r = ImageRenderer(content: conteudo.frame(width: largura).environment(\.paleta, Paleta()).environment(\.colorScheme, .dark))
-        r.scale = 1
-        let imagem = try #require(r.cgImage)
-        let (w, h) = (imagem.width, imagem.height)
-        var rgba = [UInt8](repeating: 0, count: w * h * 4)
-        rgba.withUnsafeMutableBytes { bytes in
-            CGContext(data: bytes.baseAddress, width: w, height: h, bitsPerComponent: 8, bytesPerRow: w * 4,
-                      space: CGColorSpace(name: CGColorSpace.sRGB)!, bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)?
-                .draw(imagem, in: CGRect(x: 0, y: 0, width: w, height: h))
-        }
-        let tinta = { (x: Int, y: Int) in rgba[(y * w + x) * 4 + 3] > 90 }
-        var faixas: [Range<Int>] = [], comeco: Int?
-        for y in 0...h {
-            let cheia = y < h && (0..<w).contains { tinta($0, y) }
-            if cheia, comeco == nil { comeco = y }
-            if !cheia, let c = comeco { faixas.append(c..<y); comeco = nil }
-        }
-        return faixas.compactMap { faixa in
-            let colunas = (0..<w).filter { x in faixa.contains { tinta(x, $0) } }
+        let p = try pixels(conteudo.frame(width: largura), escala: 1)
+        return p.faixas().compactMap { faixa in
+            let colunas = (0..<p.w).filter { x in faixa.contains { p.tinta(x, $0) } }
             guard let esquerda = colunas.first, let direita = colunas.last else { return nil }
             var ponta = direita
             for x in colunas.reversed() { if ponta - x >= 12 { break }; ponta = x }

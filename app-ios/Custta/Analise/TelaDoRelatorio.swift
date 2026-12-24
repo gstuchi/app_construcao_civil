@@ -43,9 +43,8 @@ struct TelaDoRelatorio: View {
                 if !relatorio.grupos.isEmpty {
                     Section {
                         TotalDoRelatorio(relatorio: relatorio, gastos: obra.gastos.count, ateAVenda: obra.venda != nil)
-                        ForEach(relatorio.grupos, id: \.topico) { grupo in
-                            BlocoDoTopicoNoRelatorio(grupo: grupo, nome: topicoDoDetalhe(grupo.topico, proprios: proprios).nome,
-                                                     totalDaObra: relatorio.totalBruto)
+                        ForEach(topicosDoRelatorio(relatorio, de: obra, proprios: proprios)) { topico in
+                            BlocoDoTopicoNoRelatorio(topico: topico)
                         }
                         if let fim = fimRelatorio(obra, hoje: hoje, taxa: taxa) {
                             BlocoDoFimDoRelatorio(fim: fim)

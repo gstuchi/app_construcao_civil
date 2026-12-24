@@ -21,6 +21,27 @@ struct LinhasDoRelatorioTests {
         #expect(linhasDoTotal(bruto: 100, corrigido: 100, ateAVenda: false)[1].valor == "+R$\u{a0}0,00")
     }
 
+    /// Cada tópico na ordem do relatório, com o nome dele (o próprio, o do catálogo e o que o app não conhece, pelo id), a cor
+    /// do pedaço dele no anel e a parte da obra. O "Outros" fixo fica cinza mesmo no 1º lugar, e o 7º comum também.
+    @Test func osTopicosComONomeEACorDoAnel() {
+        let gastos = [("outros", 900), ("terreno", 500), ("c_gesso", 400), ("estrutura", 300), ("c_sumiu", 200), ("eletrica", 100),
+                      ("hidraulica", 50), ("telhado", 40), ("terreno", 10)].enumerated().map { i, g -> ValorJSON in
+            .objeto(["id": .texto("g\(i)"), "topico": .texto(g.0), "valor": .numero(Double(g.1)), "descricao": .texto(""),
+                     "data": .texto("2026-10-0\(i + 1)"), "pagamento": .texto("pix")])
+        }
+        let estado = Estado.de(.objeto([
+            "obras": .lista([.objeto(["id": .texto("o"), "nome": .texto("Casa"), "fase": .texto("construcao"),
+                                     "dataInicio": .texto("2026-10-01"), "gastos": .lista(gastos)])]),
+            "config": .objeto(["taxaMensal": .numero(1), "topicosCustom": .lista([
+                .objeto(["id": .texto("c_gesso"), "nm": .texto("Gesso e drywall"), "ic": .texto("etiqueta")])])])]))
+        let relatorio = relatorioObra(estado.obras[0], hoje: "2026-10-12", taxa: 1)
+        let topicos = topicosDoRelatorio(relatorio, de: estado.obras[0], proprios: estado.config.topicosProprios)
+        #expect(topicos.map(\.grupo) == relatorio.grupos, "a ordem do relatório")
+        #expect(topicos.map(\.nome) == ["Outros", "Terreno", "Gesso e drywall", "Estrutura", "c_sumiu", "Elétrica", "Encanamento", "Telhado"])
+        #expect(topicos.map(\.cor) == [.graficoOutros, .grafico1, .grafico2, .grafico3, .grafico4, .grafico5, .grafico6, .graficoOutros])
+        #expect(topicos.prefix(2).map(\.linha) == ["1 gasto · 36,0%", "2 gastos · 20,4%"])
+    }
+
     @Test func oFimDaVendida() {
         #expect(linhasDoFim(.venda(valor: 1_380_000, data: "2026-05-20", lucroBruto: 537_682.55, acimaDoBanco: 453_152.31)) == [
             LinhaDoRelatorio(rotulo: "Venda em 20/05/26", valor: "R$\u{a0}1.380.000,00"),

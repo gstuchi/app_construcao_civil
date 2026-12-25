@@ -49,4 +49,6 @@ test('política cobre a lista de espera do site, com dados, finalidade e saída'
   assert.match(politica, /lista de espera do site custta\.com\.br, quem não tem conta informa nome, e-mail e se quer testar/);
   assert.match(politica, /avisar quem entrou na lista de espera sobre o lançamento/);
   assert.match(politica, /mantida até o lançamento ou até a pessoa pedir para sair/);
+  assert.match(politica, /mandamos um e-mail de boas-vindas/);
+  assert.match(politica, /enviados pela <strong>Resend<\/strong>/);
 });

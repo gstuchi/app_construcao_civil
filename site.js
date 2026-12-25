@@ -1,7 +1,9 @@
 /* Apresentação (index.html): formulário da lista de espera.
    Sem SDK: grava direto na API REST do Firestore com a apiKey pública (a mesma do
    cloud.js). As rules só deixam criar listaEspera/{id} com nome, e-mail, querTestar
-   e criadoEm igual à hora do servidor; ninguém lê nem altera pelo site. */
+   e criadoEm igual à hora do servidor; ninguém lê nem altera pelo site.
+   Depois de gravar, pede o e-mail de boas-vindas à função api/boas-vindas.js mandando
+   só o id; se ela falhar ou estiver desligada, a inscrição continua valendo. */
 'use strict';
 (function(){
   var PROJETO = 'app-construcao-civil';
@@ -36,6 +38,18 @@
     };
   }
 
+  /* Não espera nem mostra nada: o e-mail é um extra, a inscrição já está gravada. */
+  function pedeBoasVindas(id, buscar){
+    try{
+      return Promise.resolve((buscar || fetch)('/api/boas-vindas', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ id: id }),
+        keepalive: true,
+      })).catch(function(){});
+    }catch(e){ return Promise.resolve(); }
+  }
+
   function valida(d){
     if(d.nome.length < 2) return 'Escreva seu nome.';
     if(d.nome.length > 80) return 'Nome muito longo.';
@@ -43,7 +57,7 @@
     return '';
   }
 
-  if(typeof module !== 'undefined') module.exports = { corpoDaInscricao: corpoDaInscricao, valida: valida, novoId: novoId };
+  if(typeof module !== 'undefined') module.exports = { corpoDaInscricao: corpoDaInscricao, valida: valida, novoId: novoId, pedeBoasVindas: pedeBoasVindas };
   if(typeof document === 'undefined') return;
   var raiz = document.documentElement;
   raiz.classList.add('site-ok');
@@ -217,12 +231,14 @@
       if(erro){ mostra(erro, 'erro'); return; }
       botao.disabled = true;
       mostra('Enviando…');
+      var id = novoId();
       fetch(URL_COMMIT, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(corpoDaInscricao(novoId(), d)),
+        body: JSON.stringify(corpoDaInscricao(id, d)),
       }).then(function(r){
         if(!r.ok) throw new Error('http ' + r.status);
+        pedeBoasVindas(id);
         form.reset();
         mostra(d.querTestar
           ? 'Pronto, ' + d.nome.split(' ')[0] + '! Você está na lista e vamos te chamar para testar.'

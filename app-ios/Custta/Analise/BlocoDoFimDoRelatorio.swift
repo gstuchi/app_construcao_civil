@@ -38,7 +38,8 @@ func linhasDoFim(_ fim: FimDoRelatorio) -> [LinhaDoRelatorio] {
 
 /// O rótulo e, à direita, o valor em mono, na mesma linha de base; na letra de acessibilidade, o valor embaixo do rótulo. O
 /// valor pega a largura dele primeiro, e quem quebra é o rótulo: na letra padrão, o número mono já está no menor tamanho, e
-/// sem a prioridade sairia com reticências.
+/// sem a prioridade sairia com reticências. O texto que quebra arredonda a largura para cima: sem o mínimo zero, a linha passava
+/// 1/3 de ponto da que recebe, e o vidro do bloco saía 1 pixel maior de cada lado que o dos vizinhos.
 struct LinhaDeValorNoRelatorio: View {
     let linha: LinhaDoRelatorio
     var fonte = Font.subheadline
@@ -59,7 +60,7 @@ struct LinhaDeValorNoRelatorio: View {
                 .font(fonte)
                 .foregroundStyle(paleta.cor(tinta ?? vidro.secundario))
                 .fixedSize(horizontal: false, vertical: true)
-                .frame(maxWidth: grande ? nil : .infinity, alignment: .leading)
+                .frame(minWidth: grande ? nil : 0, maxWidth: grande ? nil : .infinity, alignment: .leading)
             ValorEmDinheiro(linha.valor, mono: .linha, cor: linha.cor)
                 .layoutPriority(1)
         }

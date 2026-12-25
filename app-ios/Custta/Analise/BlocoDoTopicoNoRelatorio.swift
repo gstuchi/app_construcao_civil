@@ -192,7 +192,8 @@ private struct DuasLinhasNoRelatorio<Embaixo: View>: View {
                     .font(fonte)
                     .foregroundStyle(paleta.cor(.texto))
                     .fixedSize(horizontal: false, vertical: true)
-                    .frame(maxWidth: grande ? nil : .infinity, alignment: .leading)
+                    // O mínimo zero, como na LinhaDeValorNoRelatorio.
+                    .frame(minWidth: grande ? nil : 0, maxWidth: grande ? nil : .infinity, alignment: .leading)
                 ValorEmDinheiro(moeda(valor), mono: .linha)
                     .layoutPriority(1)
             }

@@ -210,6 +210,25 @@ struct BlocosDoRelatorioTests {
         #expect(abs(capsula - largura) < 0.5, "a cápsula com \(capsula) pt")
     }
 
+    /// Nenhum bloco passa da largura da lista, seja qual for o valor: o rótulo que quebra ao lado do número arredondava a largura
+    /// para cima, e o vidro do bloco saía 1 pixel maior de cada lado que o dos vizinhos.
+    @Test(arguments: [DynamicTypeSize.large, .xxxLarge]) func osBlocosNaoPassamDaLargura(_ letra: DynamicTypeSize) {
+        var passaram: [String] = []
+        for i in 0..<60 {
+            let valor = Double(i * i * 713 + i * 1013) + 0.31, sobra = (i % 2 == 0 ? 1 : -1) * Double(i * i * 137 + i * 977) + 0.66
+            let fim = FimDoRelatorio.venda(valor: valor, data: "2026-10-24", lucroBruto: sobra, acimaDoBanco: sobra - 1234.5)
+            let topico = Topico(id: "revest", nome: "Portas, janelas e vidros da fachada", icone: "")
+            let alto = AltoDoTopicoNoRelatorio(nome: topico.nome, linha: "\(i + 1) gastos · \(i),4%", cor: .graficoOutros, bruto: valor,
+                                               corrigido: valor * 1.09)
+            let pecas: [(String, AnyView)] = [("o fim", AnyView(BlocoDoFimDoRelatorio(fim: fim))), ("o alto do tópico", AnyView(alto)),
+                                              ("o gasto", AnyView(umGasto("Porcelanato 90x90 da sala e da cozinha", valor)))]
+            for largura in [334.0, 343, 370] {
+                passaram += pecas.filter { tamanho($0.1, largura, letra).width > largura + 0.01 }.map { "\($0.0), \(moeda(valor)) em \(largura)" }
+            }
+        }
+        #expect(passaram.isEmpty, "\(passaram.count) passaram da largura: \(passaram.prefix(6))")
+    }
+
     /// O vazio: na letra padrão, o ícone de 34 pt e os 8 até a frase, no meio do bloco; na de acessibilidade, só o texto. A dica
     /// que não vem não deixa vão.
     @Test func oVazioComOIconeSoNaLetraPadrao() throws {

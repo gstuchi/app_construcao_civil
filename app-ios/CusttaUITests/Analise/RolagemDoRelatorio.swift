@@ -155,13 +155,12 @@ extension RelatorioUITests {
         XCTAssertLessThan(tempo, 30, "\(nome) levou \(tempo) s: a principal ficou presa")
     }
 
-    /// O app lê o log fora da principal, e com ela presa responde do mesmo jeito: quem acusa a lista é o passo de 30 s e a conta. Sem a
-    /// conta, a cena não provou nada, e uma consulta à tela, com o limite dos passos, diz no log do job se a principal respondia.
+    /// O app lê o log fora da principal, e com ela presa responde do mesmo jeito: a conta não diz que a tela anda. Por isso a cena acaba
+    /// numa consulta à tela, no limite dos passos, e uma parada depois do último arrasto também cai. Sem a conta, a cena não provou
+    /// nada, e o tempo dessa consulta diz no log do job se foi só o leitor que demorou.
     @MainActor private func conferirOLaco(_ cena: Cena) {
-        guard let lido = cena.leitor.ler() else {
-            XCTFail("não provou: a conta dos laços não voltou em 90 s")
-            return passo("a tela, sem a conta dos laços") { _ = cena.titulo.exists }
-        }
+        defer { passo("a tela, depois da conta") { _ = cena.titulo.exists } }
+        guard let lido = cena.leitor.ler() else { return XCTFail("não provou: a conta dos laços não voltou em 90 s") }
         Swift.print("RELATORIO laco lacos=\(lido.lacos) comeco=\(lido.comeco) fim=\(lido.fim) ms=\(lido.milissegundos)")
         XCTAssertTrue(lido.valeu, "a leitura não vale: começo \(lido.comeco), fim \(lido.fim), laços \(lido.lacos)")
         XCTAssertEqual(lido.lacos, 0, "a List entrou em laço de layout")

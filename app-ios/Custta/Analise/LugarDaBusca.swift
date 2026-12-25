@@ -44,9 +44,15 @@ import UIKit
         lista.setContentOffset(CGPoint(x: lista.contentOffset.x, y: y), animated: animado && aVista)
     }
 
-    // MARK: O teclado que fecha com o dedo
+    // MARK: O dedo na lista
 
-    func mudou(_ fase: ScrollPhase) { comODedo = fase == .tracking || fase == .interacting || fase == .decelerating }
+    /// O dedo arrasta a lista agora. A que ainda desliza depois dele não conta: levá-la ao lugar a para ali.
+    private(set) var arrastando = false
+
+    func mudou(_ fase: ScrollPhase) {
+        arrastando = fase == .interacting
+        comODedo = arrastando || fase == .tracking || fase == .decelerating
+    }
 
     /// O campo andou: o teclado fecha com ele meia tela além da tela, a regra da busca da obra. Só com o dedo na lista: quando os dados
     /// mudam, o campo pula sem ninguém rolar.

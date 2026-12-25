@@ -915,8 +915,8 @@ test('tópico do Relatório: o cabeçalho atende pelo nome na voz, diz o que o t
   // A List dá à célula a altura final na hora: com a altura animada, o bloco cresce do meio dela, e o cabeçalho tocado pula.
   for(const f of ['TelaDoRelatorio', 'BlocoDoTopicoNoRelatorio'])
     assert.doesNotMatch(ler(`app-ios/Custta/Analise/${f}.swift`), /withAnimation|withTransaction|\.transaction\b|(?<!\.opacity)\.animation\(/, `${f}: a altura do bloco não anima`);
-  assert.match(t, /\.transition\(opcoes\.reduzirMovimento \? \.identity\s+: \.asymmetric\(insertion: \.opacity\.animation\([^)]*\)\), removal: \.identity\)\)/,
-    'só os gastos aparecem aos poucos, e não com Reduzir movimento');
+  assert.match(t, /\.transition\(!aosPoucos \|\| opcoes\.reduzirMovimento \? \.identity\s+: \.asymmetric\(insertion: \.opacity\.animation\([^)]*\)\), removal: \.identity\)\)/,
+    'só os gastos aparecem aos poucos, só no toque da pessoa, e não com Reduzir movimento');
 });
 
 test('campo de texto que quebra linha: o exemplo e o campo pelo alto, nunca pela linha de base', () => {

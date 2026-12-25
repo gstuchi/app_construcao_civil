@@ -5,30 +5,49 @@ import CusttaNucleo
    metadados, e vira o X que fecha a busca. Fechado o teclado com texto, o campo vira o chip "“ceramica” ×", e a lupa volta, para devolver o
    campo com o texto. */
 
-/// O que a busca tem na tela e o texto. O texto, só o campo e o chip leem: uma letra não refaz a tela.
+/// O que a busca tem na tela, o texto e o filtro. O texto, só o campo e o chip leem; a lista lê os achados, que só mudam com o filtro.
 @MainActor @Observable final class BuscaDoRelatorio {
     enum Modo { case fechada, campo, chip }
 
+    @ObservationIgnored let estado: EstadoDoRelatorio
     @ObservationIgnored let lugar = LugarDaBusca()
     private(set) var modo = Modo.fechada
-    var texto = ""
-    /// Muda a cada vez que a lista tem de ir ao lugar: na lupa e na letra do sistema.
+    var texto = "" { didSet { filtrar() } }
+    /// Muda a cada vez que a lista tem de ir ao lugar: na lupa, na letra do sistema e no filtro que muda.
     private(set) var abertura = 0
-    /// Do toque na lupa até a lista e o teclado estarem no lugar.
+    /// Do toque na lupa, ou do filtro que mudou, até a lista e o teclado estarem no lugar.
     @ObservationIgnored private(set) var abrindo = false
-    /// A lista desliza até o lugar. Com a letra mudando, ela muda inteira, e não há movimento a acompanhar.
+    /// A lista desliza até o lugar. Com o filtro mudando, ela muda inteira, e não há movimento a acompanhar.
     @ObservationIgnored private(set) var desliza = true
+
+    init(estado: EstadoDoRelatorio = EstadoDoRelatorio()) { self.estado = estado }
 
     /// O texto sem os espaços das pontas, como o chip o mostra.
     var termo: String { aparadoJS(texto) }
+
+    /// Um espaço no fim ou um acento não mudam o filtro, e a lista nem sabe deles; nem o "\n" do "buscar", que passa pelo texto. Quando ele muda,
+    /// a lista vai ao lugar primeiro: rolada, a List seguraria a linha do alto, e a tela pararia no meio de outro tópico.
+    private func filtrar() {
+        let novo = aparadoJS(semAcento(texto.replacingOccurrences(of: "\n", with: "")))
+        guard novo != estado.filtro else { return }
+        if modo == .campo {
+            lugar.levar(animado: false)
+            irAoLugar(deslizando: false)
+        }
+        estado.filtrar(novo)
+    }
 
     /// A lupa. Primeiro a lista: com ela longe, a linha que abre o campo nem existe. O texto do chip fica no campo.
     func abrir(animado: Bool = false) {
         lugar.levar(animado: animado)
         modo = .campo
+        irAoLugar(deslizando: animado)
+    }
+
+    private func irAoLugar(deslizando: Bool) {
         abertura += 1
         abrindo = true
-        desliza = animado
+        desliza = deslizando
     }
 
     func abriu() { abrindo = false }
@@ -42,7 +61,7 @@ import CusttaNucleo
     /// O campo vira o chip ou, sem nada que filtre, a busca fecha inteira.
     func largarOCampo() {
         guard modo == .campo else { return }
-        if aparadoJS(semAcento(texto)).isEmpty { return fechar() }
+        if estado.filtro.isEmpty { return fechar() }
         modo = .chip
         abrindo = false
     }
@@ -55,7 +74,7 @@ import CusttaNucleo
 
     /// O X da barra e o × do chip: a busca fecha, e a lista volta ao alto.
     func voltar(animado: Bool) {
-        lugar.irAoAlto(animado: animado)
+        lugar.irAoAlto(animado: animado && estado.filtro.isEmpty)
         fechar()
     }
 }
@@ -128,12 +147,14 @@ struct LinhaDaBusca<Metadados: View>: View {
     }
 
     /// Leva a lista ao lugar e põe o teclado, uma volta por quadro. Só termina meio segundo depois de os dois assentarem: numa obra curta, a
-    /// lista só chega lá com o espaço que o teclado abre, e a List pode refazer a linha e derrubar o foco. O dedo na lista também termina.
+    /// lista só chega lá com o espaço que o teclado abre, e a List pode refazer a linha e derrubar o foco. O dedo que começa a arrastar também
+    /// termina. O que já arrastava quando o filtro mudou, no ditado, fica com a lista: ela foi ao campo uma vez, e daqui só o foco se confere.
     private func abrir() async {
-        var assentados = 0
+        var assentados = 0, daPessoa = false
         for _ in 0..<150 {
             guard busca.abrindo, !Task.isCancelled else { return }
-            let noLugar = busca.lugar.levar(animado: busca.desliza)
+            if busca.lugar.arrastando { daPessoa = true }
+            let noLugar = daPessoa || busca.lugar.levar(animado: busca.desliza)
             assentados = noLugar && foco ? assentados + 1 : 0
             if assentados == 30 { break }
             if !foco { foco = true }

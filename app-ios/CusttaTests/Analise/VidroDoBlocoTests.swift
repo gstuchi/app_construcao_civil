@@ -41,7 +41,7 @@ struct VidroDoBlocoTests {
         let relatorio = relatorioObra(estado.obras[0], hoje: dataLocalISO(.now, fuso: .current), taxa: 1)
         let topico = try #require(topicosDoRelatorio(relatorio, de: estado.obras[0], proprios: []).first)
         let janela = try janelaCom(List {
-            BlocoDoTopicoNoRelatorio(topico: topico, aberto: true) {}
+            BlocoDoTopicoNoRelatorio(topico: topico, estado: EstadoDoRelatorio(abertos: [topico.id]))
                 .listRowInsets(EdgeInsets(top: 0, leading: 16, bottom: 0, trailing: 16)).listRowSeparator(.hidden).listRowBackground(Color.clear)
         }.listStyle(.plain))
         defer { janela.isHidden = true }

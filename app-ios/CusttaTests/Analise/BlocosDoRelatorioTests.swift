@@ -34,7 +34,8 @@ struct BlocosDoRelatorioTests {
     private func blocoDoTerreno(aberto: Bool = false) -> BlocoDoTopicoNoRelatorio {
         let estado = Estado.de(DadosDeExemplo.vitrine())
         let relatorio = relatorioObra(estado.obras[0], hoje: dataLocalISO(.now, fuso: .current), taxa: 1)
-        return BlocoDoTopicoNoRelatorio(topico: topicosDoRelatorio(relatorio, de: estado.obras[0], proprios: [])[0], aberto: aberto) {}
+        let topico = topicosDoRelatorio(relatorio, de: estado.obras[0], proprios: [])[0]
+        return BlocoDoTopicoNoRelatorio(topico: topico, estado: EstadoDoRelatorio(abertos: aberto ? [topico.id] : []))
     }
 
     /// Cada gasto em duas linhas, a descrição e o valor, a data e o corrigido, também a 320 pt com R$ 1 milhão, e com os números
@@ -221,8 +222,8 @@ struct BlocosDoRelatorioTests {
     /// Em cima e embaixo do tópico, 12 pt; na letra de acessibilidade, o recuo da grade, como o resto dos blocos.
     @Test(arguments: [(DynamicTypeSize.large, 12.0), (.accessibility5, 22)])
     func oRecuoDoTopicoAcompanhaALetra(_ letra: DynamicTypeSize, _ recuo: Double) {
-        let bloco = blocoDoTerreno(), grupo = bloco.topico.grupo
-        let alto = altoDoTopico(grupo.bruto, grupo.corrigido)
+        let bloco = blocoDoTerreno()
+        let alto = altoDoTopico(bloco.topico.bruto, bloco.topico.corrigido)
         let sobra = Double(altura(bloco, 370, letra) - altura(alto, letra.isAccessibilitySize ? 306 : 310, letra))
         #expect(abs(sobra - 2 * recuo) < 0.1, "em cima e embaixo, \(sobra) pt")
     }

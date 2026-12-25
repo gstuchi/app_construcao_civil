@@ -15,9 +15,9 @@ struct TelaDoRelatorio: View {
     let obraId: String
     @Environment(ModeloApp.self) private var modelo
     #if DEBUG
-    @State private var estado = EstadoDoRelatorio(abertos: topicosAbertosDoTeste)
+    @State private var busca = BuscaDoRelatorio(estado: EstadoDoRelatorio(abertos: topicosAbertosDoTeste))
     #else
-    @State private var estado = EstadoDoRelatorio()
+    @State private var busca = BuscaDoRelatorio(estado: EstadoDoRelatorio())
     #endif
 
     var body: some View {
@@ -30,7 +30,7 @@ struct TelaDoRelatorio: View {
             let relatorio = relatorioObra(obra, hoje: hoje, taxa: taxa)
             ListaDoRelatorio(obra: obra, hoje: hoje, taxa: taxa, relatorio: relatorio,
                              topicos: topicosDoRelatorio(relatorio, de: obra, proprios: dados.config.topicosProprios),
-                             fim: fimRelatorio(obra, hoje: hoje, taxa: taxa), estado: estado)
+                             fim: fimRelatorio(obra, hoje: hoje, taxa: taxa), busca: busca)
         }
     }
 }
@@ -44,22 +44,21 @@ private struct ListaDoRelatorio: View {
     let relatorio: RelatorioDaObra
     let topicos: [TopicoDoRelatorio]
     let fim: FimDoRelatorio?
-    let estado: EstadoDoRelatorio
+    let busca: BuscaDoRelatorio
     private static let convite = "convite"
     @Environment(Folhas.self) private var folhas
     @State private var barra = BarraDaObra()
-    /// A lista entrega a busca à lupa da barra e à linha embaixo do título, e não lê nada dela.
-    @State private var busca = BuscaDoRelatorio()
     @AccessibilityFocusState private var focoNoConvite: Bool
 
     var body: some View {
         ScrollViewReader { leitor in
-            lista.onChange(of: relatorio) { antes, depois in responder(antes, depois, leitor) }
+            lista
+                .onChange(of: topicos, initial: true) { busca.estado.receber(topicos, total: relatorio.totalBruto) }
+                .onChange(of: relatorio) { antes, depois in responder(antes, depois, leitor) }
         }
     }
 
     private func responder(_ antes: RelatorioDaObra, _ depois: RelatorioDaObra, _ leitor: ScrollViewProxy) {
-        estado.podar(depois)
         if depois.grupos.isEmpty { busca.fechar() }
         let resposta = respostaAoDadoNovo(antes, depois, comFolha: folhas.aberta != nil)
         // Quando o último gasto sai, as linhas de cima voltam à altura estimada e a List corre até o alto: na maior letra, o convite
@@ -97,12 +96,8 @@ private struct ListaDoRelatorio: View {
                             .id(Self.convite)
                     } else {
                         TotalDoRelatorio(relatorio: relatorio, gastos: obra.gastos.count, ateAVenda: obra.venda != nil)
-                        ForEach(topicos) { topico in
-                            BlocoDoTopicoNoRelatorio(topico: topico, aberto: estado.abertos.contains(topico.id)) {
-                                estado.alternar(topico.id)
-                            }
-                        }
-                        if let fim { BlocoDoFimDoRelatorio(fim: fim) }
+                        ForEach(busca.estado.achados ?? topicos) { BlocoDoTopicoNoRelatorio(topico: $0, estado: busca.estado) }
+                        if let fim, busca.estado.achados == nil { BlocoDoFimDoRelatorio(fim: fim) }
                     }
                 }
                 .listSectionSpacing(Grade.entreBlocos)

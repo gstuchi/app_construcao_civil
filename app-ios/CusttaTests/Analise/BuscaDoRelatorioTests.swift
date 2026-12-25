@@ -116,7 +116,7 @@ struct LinhaDaBuscaTests {
         lista = try #require(achada as? UICollectionView)
     }
 
-    private static func achar(em vista: UIView, _ serve: (UIView) -> Bool) -> UIView? {
+    static func achar(em vista: UIView, _ serve: (UIView) -> Bool) -> UIView? {
         if serve(vista) { return vista }
         for filha in vista.subviews { if let achada = achar(em: filha, serve) { return achada } }
         return nil
@@ -128,16 +128,6 @@ struct LinhaDaBuscaTests {
         return linha - lista.contentOffset.y - lista.adjustedContentInset.top
     }
     private var comFoco: Bool { Self.achar(em: janela) { $0.isFirstResponder } != nil }
-
-    /// Lê a condição até ela valer, por 20 s: na VM, a thread principal pode parar por segundos.
-    private func vale(_ condicao: () -> Bool) async throws -> Bool {
-        let limite = ContinuousClock.now + .seconds(20)
-        while !condicao() {
-            if ContinuousClock.now > limite { return false }
-            try await Task.sleep(for: .milliseconds(50))
-        }
-        return true
-    }
 
     /// A altura do campo ou do chip depois que ela muda, igual em três leituras seguidas: a da linha, sem o vão de cima.
     private func alturaDaPeca(depoisDe antes: CGFloat) async throws -> CGFloat {
@@ -157,9 +147,10 @@ struct LinhaDaBuscaTests {
         defer { janela.isHidden = true }
         busca.abrir()
         busca.texto = "ceramica"
+        let antes = busca.abertura
         for (vez, letra) in [UIContentSizeCategory.accessibilityExtraExtraExtraLarge, .large, .accessibilityExtraExtraExtraLarge].enumerated() {
             janela.traitOverrides.preferredContentSizeCategory = letra
-            #expect(try await vale { busca.abertura == vez + 1 && !busca.abrindo }, "\(vez), \(letra.rawValue): a lista não foi ao lugar de novo")
+            #expect(try await vale { busca.abertura == antes + vez && !busca.abrindo }, "\(vez), \(letra.rawValue): a lista não foi ao lugar de novo")
             #expect(abs(daBarra - 3) < 1, "\(vez), \(letra.rawValue): fora do lugar")
             #expect(comFoco, "\(vez), \(letra.rawValue): sem o foco")
             #expect(busca.modo == .campo && busca.texto == "ceramica", "\(vez), \(letra.rawValue): o campo fica")
@@ -228,4 +219,14 @@ struct LinhaDaBuscaTests {
         try await Task.sleep(for: .seconds(1))
         #expect(lista.contentOffset == longe)
     }
+}
+
+/// Lê a condição até ela valer, por 20 s: na VM, a thread principal pode parar por segundos.
+@MainActor func vale(_ condicao: () -> Bool) async throws -> Bool {
+    let limite = ContinuousClock.now + .seconds(20)
+    while !condicao() {
+        if ContinuousClock.now > limite { return false }
+        try await Task.sleep(for: .milliseconds(50))
+    }
+    return true
 }

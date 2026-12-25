@@ -109,7 +109,8 @@ extension RelatorioUITests {
     /// dedo a deixou: os arrastos são iguais, e o que fecha o teclado leva a lista tanto quanto o anterior. De um para outro, a distância varia
     /// até um passo do dedo (3,7 pt); a cápsula no lugar do campo empurraria a lista 48 pt, e na maior letra, centenas.
     @MainActor func testDedoQueLevaOCampoLongeFechaOTecladoSemMexerNaLista() throws {
-        for (cena, texto, letra) in [("com texto", "ceramica", []), ("sem texto", "", []), ("sem texto, na maior letra", "", maiorLetra)] {
+        // "a" acha quase tudo: com poucos achados, a lista acabaria antes de o campo ir longe.
+        for (cena, texto, letra) in [("com texto", "a", []), ("sem texto", "", []), ("sem texto, na maior letra", "", maiorLetra)] {
             continueAfterFailure = false
             let app = abrirORelatorio("v1", dados: "analise", argumentos: ["-custta.topicosAbertos", "terreno,estrutura,revest"] + letra)
             let teclado = app.keyboards.firstMatch, campo = abrirABusca(app)
@@ -172,17 +173,59 @@ extension RelatorioUITests {
         }
     }
 
+    /// O filtro na Casa Alphaville: só os tópicos com achados, abertos para a tela e para a voz, com os gastos achados e o resumo deles, e sem
+    /// o bloco do fim. Fechado à mão, o tópico fica fechado até o texto mudar. O X devolve a lista como estava.
+    @MainActor func testFiltroMostraSoOsAchadosEOXDevolveALista() {
+        continueAfterFailure = false
+        let app = abrirORelatorio("v1", dados: "analise", argumentos: ["-custta.topicosAbertos", "terreno"])
+        let revest = app.elemento("topicoDoRelatorio-revest"), terreno = app.elemento("topicoDoRelatorio-terreno")
+        let campo = abrirABusca(app)
+        continueAfterFailure = true
+        campo.typeText("cerâm")
+        campo.esperarTexto("cerâm")
+        XCTAssertTrue(app.cabecalho("revest", "aberto").waitForExistence(timeout: 30), "o tópico com achados abre: \(revest.value ?? "")")
+        XCTAssertTrue(revest.label.contains(" de "), "“N de M gastos”: \(revest.label)")
+        XCTAssertFalse(terreno.exists, "o tópico sem achados sai")
+        XCTAssertGreaterThan(gastosAVista(app), 0, "os gastos achados, acima do teclado")
+        XCTAssertTrue(noLugar(campo, app), "o campo no lugar: \(campo.frame)")
+
+        campo.typeText("ica\n")
+        XCTAssertTrue(app.buttons["chipDaBusca"].waitForExistence(timeout: 30), "o chip")
+        tocar(app, meio(revest), ate: app.cabecalho("revest", "fechado"), "o toque fecha o tópico", cena: "a busca do Relatório")
+        XCTAssertFalse(app.elemento("fimDoRelatorio").exists, "o fim é da obra inteira, e sai")
+        let telhado = app.elemento("topicoDoRelatorio-telhado")
+        XCTAssertTrue(app.cabecalho("telhado", "aberto").waitForExistence(timeout: 30), "o de baixo sobe, aberto: \(telhado.value ?? "")")
+        XCTAssertTrue(telhado.label.hasPrefix("Telhado, R$\u{a0}18.420,30, 1 de 2 gastos, 2,2%, corrigido R$\u{a0}"), "só dos achados: \(telhado.label)")
+        let deVolta = abrirABusca(app)
+        XCTAssertEqual(revest.value as? String, "fechado", "abrir o campo com o mesmo texto não muda nada")
+        deVolta.typeText(XCUIKeyboardKey.delete.rawValue)
+        XCTAssertTrue(app.cabecalho("revest", "aberto").waitForExistence(timeout: 30), "o texto que muda abre de novo")
+
+        tocar(app, meio(app.buttons["buscarNoRelatorio"]), ate: app.elemento("metadadosDoRelatorio"), "o X", cena: "a busca do Relatório")
+        app.rolarAte(terreno)
+        XCTAssertEqual(terreno.value as? String, "aberto", "o que estava aberto antes da busca")
+        app.rolarAte(revest)
+        XCTAssertEqual(revest.value as? String, "fechado", "e o que ela abriu fecha")
+    }
+
     // MARK: Ajudantes
+
+    /// Os gastos do Relatório entre a barra e o teclado.
+    @MainActor private func gastosAVista(_ app: XCUIApplication) -> Int {
+        let teto = app.topoDaFaixa, chao = app.keyboards.firstMatch.frame.minY - 44
+        return app.descendants(matching: .any).matching(NSPredicate(format: "identifier BEGINSWITH 'gastoDoRelatorio-'"))
+            .allElementsBoundByIndex.filter { $0.frame.minY > teto && $0.frame.minY < chao }.count
+    }
 
     @MainActor private func meio(_ elemento: XCUIElement) -> XCUICoordinate {
         elemento.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
     }
 
     /// O alto da peça a 17 pt da barra, embaixo do desfoque dela, e a 25 no iPhone sem recorte. O quadro do chip é a peça inteira; o do
-    /// campo é só o do texto, no meio dos 52 pt.
-    @MainActor private func noLugar(_ peca: XCUIElement, _ app: XCUIApplication) -> Bool {
+    /// campo é só o do texto, no meio dos 52 pt ou, na maior letra, a 12 pt do alto.
+    @MainActor func noLugar(_ peca: XCUIElement, _ app: XCUIApplication, maiorLetra: Bool = false) -> Bool {
         guard peca.exists else { return false }
-        let quadro = peca.frame, alto = peca.elementType == .button ? quadro.minY : quadro.midY - 26
+        let quadro = peca.frame, alto = peca.elementType == .button ? quadro.minY : maiorLetra ? quadro.minY - 12 : quadro.midY - 26
         return abs(alto - app.topoDaFaixa - (app.topoDaFaixa < 82 ? 25 : 17)) <= 1
     }
 

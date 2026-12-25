@@ -36,7 +36,7 @@ struct LinhasDoRelatorioTests {
                 .objeto(["id": .texto("c_gesso"), "nm": .texto("Gesso e drywall"), "ic": .texto("etiqueta")])])])]))
         let relatorio = relatorioObra(estado.obras[0], hoje: "2026-10-12", taxa: 1)
         let topicos = topicosDoRelatorio(relatorio, de: estado.obras[0], proprios: estado.config.topicosProprios)
-        #expect(topicos.map(\.grupo) == relatorio.grupos, "a ordem do relatório")
+        #expect(topicos.map(\.id) == relatorio.grupos.map(\.topico) && topicos.map(\.gastos) == relatorio.grupos.map(\.itens), "a ordem do relatório")
         #expect(topicos.map(\.nome) == ["Outros", "Terreno", "Gesso e drywall", "Estrutura", "c_sumiu", "Elétrica", "Encanamento", "Telhado"])
         #expect(topicos.map(\.cor) == [.graficoOutros, .grafico1, .grafico2, .grafico3, .grafico4, .grafico5, .grafico6, .graficoOutros])
         #expect(topicos.prefix(2).map(\.linha) == ["1 gasto · 36,0%", "2 gastos · 20,4%"])

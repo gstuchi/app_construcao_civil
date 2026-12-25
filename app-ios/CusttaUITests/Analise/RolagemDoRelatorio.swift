@@ -42,6 +42,34 @@ extension RelatorioUITests {
         conferirOLaco(cena)
     }
 
+    /// A busca com o teclado aberto na Casa Alphaville de 566 gastos: cada letra de "material 1" filtra centenas, com a lista rolada antes
+    /// de algumas. A cada letra que muda o filtro, o campo volta ao lugar com o foco. Só o arrasto comprido do fim fecha o teclado.
+    @MainActor func testBuscaComOTecladoFiltraSemLacoNemParada() { buscar("material 1", "v1", dados: "pesada", maiorLetra: false) }
+
+    /// O mesmo no Galpão Jundiaí, na maior letra, em que o campo cresce e os achados ficam embaixo do teclado.
+    @MainActor func testBuscaNaMaiorLetraFiltraSemLacoNemParada() { buscar("estrutura", "a5", dados: "analise", maiorLetra: true) }
+
+    @MainActor private func buscar(_ texto: String, _ obra: String, dados: String, maiorLetra: Bool) {
+        guard let cena = abrirACena(obra, dados: dados, maiorLetra: maiorLetra) else { return }
+        let app = cena.app, campo = abrirABusca(app), teclado = app.keyboards.firstMatch
+        let meio = app.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: app.frame.width - 8, dy: app.frame.height * 0.45))
+        var digitado = ""
+        for (i, letra) in texto.enumerated() {
+            if i % 3 == 2 {
+                passo("arrasto curto \(i)") { meio.press(forDuration: 0.05, thenDragTo: meio.withOffset(CGVector(dx: 0, dy: -120))) }
+                XCTAssertTrue(teclado.exists, "o arrasto curto fechou o teclado")
+            }
+            digitado.append(letra)
+            passo("letra \(digitado)") { campo.typeText(String(letra)); campo.esperarTexto(digitado) }
+            // O espaço não muda o filtro, e a lista fica onde o dedo a deixou.
+            if letra != " " { XCTAssertTrue(vale { noLugar(campo, app, maiorLetra: maiorLetra) }, "“\(digitado)”: o campo fora do lugar: \(campo.frame)") }
+        }
+        for i in 1...4 { passo("sobe\(i)") { app.swipeUp(velocity: .fast) } }
+        XCTAssertTrue(teclado.waitForNonExistence(timeout: 30), "o arrasto comprido fecha o teclado")
+        for i in 1...4 { passo("desce\(i)") { app.swipeDown(velocity: .fast) } }
+        conferirOLaco(cena)
+    }
+
     /// O último gasto apagado noutro aparelho com a lista rolada até o fim, na maior letra: o conteúdo encolhe por baixo da rolagem.
     /// O convite vem inteiro à vista, com o título na tela ou na barra, nunca nos dois nem em nenhum. Laço e passo de 30 s contam
     /// como nas outras cenas; o convite fora da vista e o título trocado são defeito da tela, e não da List.

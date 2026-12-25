@@ -138,15 +138,17 @@ extension AuditoriaDaAnaliseUITests {
 
 extension AuditoriaDeTela {
     /// Abre os Gráficos (ou a `tela` pedida) da obra (a Casa Morumbi dos dados da análise, se não vierem outros) com a tela parada na
-    /// posição dos argumentos, espera as peças pedidas do bloco assentarem inteiras na faixa, audita e confere que elas ficaram onde
-    /// estavam: a tela que salta durante a auditoria não foi medida. O nome do bloco ("gasto por mês", "evolução",
-    /// "Relatório") vai no log e nas falhas. Mora no protocolo porque serve às três classes: o gasto por mês, aqui; a
+    /// posição dos argumentos, ou onde os `toques` a deixam, espera as peças pedidas do bloco assentarem inteiras na faixa, audita e
+    /// confere que elas ficaram onde estavam: a tela que salta durante a auditoria não foi medida. O nome do bloco ("gasto por mês",
+    /// "evolução", "Relatório") vai no log e nas falhas; o `soEm` é o do `auditar`. Mora no protocolo porque serve às três classes: o gasto por mês, aqui; a
     /// evolução, no OutrasAuditoriasDaAnaliseUITests; e o Relatório, no AuditoriasDoRelatorioUITests.
     @MainActor func auditarOBloco(_ bloco: String, _ cena: String, _ argumentos: [String], tela: String = "graficos",
                                   dados: String = "analise", obra: String = "a7", pecas: [String],
-                                  _ tipos: XCUIAccessibilityAuditType) throws {
+                                  _ tipos: XCUIAccessibilityAuditType, soEm: String? = nil,
+                                  toques: (@MainActor (XCUIApplication) -> Void)? = nil) throws {
         let app = abrirApp(conta: "senha", dados: dados, abrir: "\(tela):\(obra)", argumentos: parado + argumentos)
         defer { app.terminate() }
+        toques?(app)
         let elementos = pecas.map { app.elemento($0) }
         XCTAssertTrue(elementos[0].waitForExistence(timeout: 30), "\(bloco), \(cena): \(pecas[0])")
         // A posição chega depois do primeiro layout, e a tela assenta: as peças paradas em duas leituras seguidas.
@@ -175,7 +177,7 @@ extension AuditoriaDeTela {
                                 + "de \(topoDoContraste) a \(fundoDoContraste)")
             }
         }
-        try auditar(app, tipos)
+        try auditar(app, tipos, soEm: soEm)
         for (peca, (elemento, quadro)) in zip(pecas, zip(elementos, antes)) {
             XCTAssertEqual(elemento.frame.minY, quadro.minY, accuracy: 0.5,
                            "\(bloco), \(cena): \(peca) no mesmo lugar depois da auditoria")

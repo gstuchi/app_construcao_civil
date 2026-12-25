@@ -10,22 +10,48 @@ import CusttaNucleo
 /// A altura troca na hora, e só os gastos aparecem aos poucos (no iOS 26 a List não roda a transição, e eles entram de uma vez).
 /// A List dá à célula a altura final na hora: com a do bloco animada, ele crescia do meio da célula, o cabeçalho tocado pulava
 /// ~75 pt para baixo e voltava, por cima dos gastos, e ao fechar o bloco cobria os vizinhos.
+///
+/// Só o bloco lê como o tópico está: abrir ou montar um não refaz a lista.
 struct BlocoDoTopicoNoRelatorio: View {
     let topico: TopicoDoRelatorio
-    let aberto: Bool
-    let alternar: () -> Void
+    let estado: EstadoDoRelatorio
     @Environment(\.opcoes) private var opcoes
 
     var body: some View {
+        let abertura = estado.abertura(topico.id)
         VStack(spacing: 0) {
-            CabecalhoDoTopicoNoRelatorio(topico: topico, aberto: aberto, alternar: alternar)
-            if aberto {
-                GastosDoTopicoNoRelatorio(grupo: topico.grupo, topico: topico.topico)
-                    .transition(opcoes.reduzirMovimento ? .identity
+            CabecalhoDoTopicoNoRelatorio(topico: topico, aberto: abertura.aberto) { estado.alternar(topico.id) }
+            switch abertura {
+            case .fechado: EmptyView()
+            case .esperando: VezDoTopico(topico: topico.id, estado: estado)
+            case .montado(let aosPoucos):
+                GastosDoTopicoNoRelatorio(gastos: topico.gastos, topico: topico.topico)
+                    .transition(!aosPoucos || opcoes.reduzirMovimento ? .identity
                                     : .asymmetric(insertion: .opacity.animation(.easeOut(duration: 0.2)), removal: .identity))
             }
         }
         .background { VidroDoBloco() }
+    }
+}
+
+/// No lugar dos gastos que ainda não montaram: pede a vez a cada quadro, até caber. O onAppear da linha não basta: a que segue à vista quando os
+/// dados mudam não ganha outro, e a que chega junto com outras pode não caber na mesma volta. Espera o primeiro aviso da posição para pedir: o
+/// `task` sozinho pedia também pelas células que a List guarda fora da tela.
+private struct VezDoTopico: View {
+    let topico: String
+    let estado: EstadoDoRelatorio
+    @State private var chegou = false
+
+    var body: some View {
+        Color.clear
+            .frame(height: 0)
+            .onGeometryChange(for: CGFloat.self) { $0.frame(in: .global).minY } action: { _ in chegou = true }
+            .task(id: chegou) {
+                while chegou, !Task.isCancelled {
+                    estado.pedir(topico)
+                    try? await Task.sleep(for: .milliseconds(16))
+                }
+            }
     }
 }
 
@@ -43,12 +69,11 @@ private struct CabecalhoDoTopicoNoRelatorio: View {
     @Environment(\.dynamicTypeSize) private var letra
 
     var body: some View {
-        let grupo = topico.grupo
         // "2 gastos, 38,0%": na fala, a vírgula no lugar do "·", como no "A vencer" da obra.
         let parte = porcentoFalado(topico.linha).replacingOccurrences(of: " · ", with: ", ")
         Button(action: alternar) {
             HStack(spacing: 10) {
-                AltoDoTopicoNoRelatorio(nome: topico.nome, linha: topico.linha, cor: topico.cor, bruto: grupo.bruto, corrigido: grupo.corrigido)
+                AltoDoTopicoNoRelatorio(nome: topico.nome, linha: topico.linha, cor: topico.cor, bruto: topico.bruto, corrigido: topico.corrigido)
                 Image(systemName: aberto ? "chevron.up" : "chevron.down")
                     .font(.body.weight(.semibold))
                     .foregroundStyle(paleta.cor(vidro.secundario))
@@ -63,7 +88,7 @@ private struct CabecalhoDoTopicoNoRelatorio: View {
             .contentShape(.rect)
         }
         .buttonStyle(.plain)
-        .accessibilityLabel("\(topico.nome), \(moeda(grupo.bruto)), \(parte), corrigido \(moeda(grupo.corrigido))")
+        .accessibilityLabel("\(topico.nome), \(moeda(topico.bruto)), \(parte), corrigido \(moeda(topico.corrigido))")
         .accessibilityInputLabels([topico.nome])
         .accessibilityValue(aberto ? "aberto" : "fechado")
         .accessibilityHint(aberto ? "Fecha os gastos" : "Mostra os gastos")
@@ -73,13 +98,13 @@ private struct CabecalhoDoTopicoNoRelatorio: View {
 
 /// Os gastos do tópico aberto, com uma linha fina em cima de cada um.
 private struct GastosDoTopicoNoRelatorio: View {
-    let grupo: GrupoDoRelatorio
+    let gastos: [ItemDoRelatorio]
     let topico: Topico
     @Environment(\.dynamicTypeSize) private var letra
 
     var body: some View {
         VStack(spacing: 0) {
-            ForEach(grupo.itens, id: \.gasto.id) { item in
+            ForEach(gastos, id: \.gasto.id) { item in
                 LinhaFina()
                 GastoNoRelatorio(item: item, topico: topico)
             }
@@ -113,13 +138,16 @@ struct GastoNoRelatorio: View {
     }
 }
 
-/// Um tópico do Relatório: os gastos e as somas dele, o nome, a cor do pedaço dele no anel e a linha "2 gastos · 38,0%".
+/// Um tópico do Relatório: os gastos e as somas dele, o nome, a cor do pedaço dele no anel e a linha "2 gastos · 38,0%". Na busca, os gastos, as
+/// somas e a linha, "1 de 2 gastos · 0,5%", são só dos achados.
 struct TopicoDoRelatorio: Equatable, Identifiable {
-    let grupo: GrupoDoRelatorio
     let topico: Topico
     let cor: Token
+    let gastos: [ItemDoRelatorio]
+    let bruto: Double
+    let corrigido: Double
     let linha: String
-    var id: String { grupo.topico }
+    var id: String { topico.id }
     var nome: String { topico.nome }
 }
 
@@ -131,9 +159,21 @@ func topicosDoRelatorio(_ relatorio: RelatorioDaObra, de obra: Obra, proprios: [
         for topico in pedaco.topicos { cores[topico.id] = corDoPedaco(pedaco) }
     }
     return relatorio.grupos.map { grupo in
-        TopicoDoRelatorio(grupo: grupo, topico: topicoDoDetalhe(grupo.topico, proprios: proprios),
-                          cor: cores[grupo.topico] ?? .graficoOutros,
+        TopicoDoRelatorio(topico: topicoDoDetalhe(grupo.topico, proprios: proprios), cor: cores[grupo.topico] ?? .graficoOutros,
+                          gastos: grupo.itens, bruto: grupo.bruto, corrigido: grupo.corrigido,
                           linha: linhaDoTopicoNoRelatorio(grupo.itens.count, bruto: grupo.bruto, total: relatorio.totalBruto))
+    }
+}
+
+/// Os tópicos com achados, na ordem e com a cor de antes. A parte é a dos achados no total da obra.
+func achadosDoRelatorio(_ topicos: [TopicoDoRelatorio], filtro: String, total: Double) -> [TopicoDoRelatorio] {
+    topicos.compactMap { topico in
+        let ids = Set(filtraGastos(topico.gastos.map(\.gasto), topicos: [topico.id: topico.topico], filtro: FiltroGastos(texto: filtro)).map(\.id))
+        if ids.isEmpty { return nil }
+        let gastos = topico.gastos.filter { ids.contains($0.gasto.id) }
+        let soma = somaSelecao(gastos, totalBruto: total)
+        return TopicoDoRelatorio(topico: topico.topico, cor: topico.cor, gastos: gastos, bruto: soma.bruto, corrigido: soma.corrigido,
+                                 linha: linhaDoTopicoNoRelatorio(gastos.count, de: topico.gastos.count, bruto: soma.bruto, total: total))
     }
 }
 

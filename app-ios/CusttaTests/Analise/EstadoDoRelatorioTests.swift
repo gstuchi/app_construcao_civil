@@ -9,11 +9,15 @@ import CusttaNucleo
 struct EstadoDoRelatorioTests {
     /// Um gasto por par de tópico e valor, todos de 12 de setembro de 2026.
     private func relatorio(_ gastos: [(String, Double)], hoje: String = "2026-10-12") -> RelatorioDaObra {
-        relatorioObra(Obra(arvore: ["id": .texto("o"), "nome": .texto("Casa"), "fase": .texto("construcao"), "dataInicio": .texto("2026-09-01"),
+        relatorioObra(obra(gastos), hoje: hoje, taxa: 1)
+    }
+    private func topicos(_ gastos: [(String, Double)]) -> [TopicoDoRelatorio] { topicosDoRelatorio(relatorio(gastos), de: obra(gastos), proprios: []) }
+    private func obra(_ gastos: [(String, Double)]) -> Obra {
+        Obra(arvore: ["id": .texto("o"), "nome": .texto("Casa"), "fase": .texto("construcao"), "dataInicio": .texto("2026-09-01"),
                                     "gastos": .lista(gastos.enumerated().map { i, g in
                                         .objeto(["id": .texto("g\(i)"), "topico": .texto(g.0), "valor": .numero(g.1), "descricao": .texto(""),
                                                  "data": .texto("2026-09-12"), "pagamento": .texto("pix")])
-                                    })]), hoje: hoje, taxa: 1)
+                                    })])
     }
 
     @Test func oToqueAbreEFechaSoOTopicoDele() {
@@ -27,11 +31,11 @@ struct EstadoDoRelatorioTests {
     /// O que some sai dos abertos, e volta fechado; o que fica continua como estava. Sem gastos, nenhum.
     @Test func oTopicoQueSomeSaiDosAbertos() {
         let estado = EstadoDoRelatorio(abertos: ["terreno", "estrutura"])
-        estado.podar(relatorio([("terreno", 100), ("pintura", 50)]))
+        estado.receber(topicos([("terreno", 100), ("pintura", 50)]), total: 1)
         #expect(estado.abertos == ["terreno"])
-        estado.podar(relatorio([("terreno", 100), ("estrutura", 10)]))
+        estado.receber(topicos([("terreno", 100), ("estrutura", 10)]), total: 1)
         #expect(estado.abertos == ["terreno"], "o que voltou, fechado")
-        estado.podar(relatorio([]))
+        estado.receber(topicos([]), total: 1)
         #expect(estado.abertos.isEmpty, "sem gastos")
     }
 
@@ -40,9 +44,9 @@ struct EstadoDoRelatorioTests {
         final class Marca: @unchecked Sendable { var mudou = false }
         let estado = EstadoDoRelatorio(abertos: ["terreno"]), marca = Marca()
         withObservationTracking { _ = estado.abertos } onChange: { marca.mudou = true }
-        estado.podar(relatorio([("terreno", 100), ("pintura", 50)]))
+        estado.receber(topicos([("terreno", 100), ("pintura", 50)]), total: 1)
         #expect(!marca.mudou)
-        estado.podar(relatorio([("pintura", 50)]))
+        estado.receber(topicos([("pintura", 50)]), total: 1)
         #expect(marca.mudou, "o controle: com um a tirar, ela ouve")
     }
 

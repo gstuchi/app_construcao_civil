@@ -10,7 +10,7 @@ extension RelatorioUITests {
         guard let cena = abrirACena("a5", dados: "analise", maiorLetra: true) else { return }
         for i in 1...4 { subir(cena.app, i, marca: cena.titulo); passo("desce\(i)") { cena.app.swipeDown(velocity: .fast) } }
         voltarAoAlto(cena)
-        conferirOLaco(cena.leitor)
+        conferirOLaco(cena)
     }
 
     /// O mesmo Galpão com o tópico aberto. O cabeçalho nasce abaixo da tela, e trazer ele à vista fica fora do tempo.
@@ -21,7 +21,7 @@ extension RelatorioUITests {
         guard alternarNoTempo(cena.app, "estrutura", para: "aberto") else { return }
         for i in 1...4 { subir(cena.app, i, marca: cabecalho); passo("desce\(i)") { cena.app.swipeDown(velocity: .fast) } }
         fecharNoAlto(cena, "estrutura")
-        conferirOLaco(cena.leitor)
+        conferirOLaco(cena)
     }
 
     /// A Casa Alphaville de 566 gastos com a Cerâmica aberta, 76 deles numa célula só: 4 arrastos rápidos seguidos, até passar do
@@ -38,7 +38,7 @@ extension RelatorioUITests {
         XCTAssertTrue(passou(), "\(arrastos) arrastos não passaram do fim da Cerâmica")
         for i in 1...arrastos { passo("desce\(i)") { cena.app.swipeDown(velocity: .fast) } }
         fecharNoAlto(cena, "revest")
-        conferirOLaco(cena.leitor)
+        conferirOLaco(cena)
     }
 
     /// Uma cena aberta: o app, o título, que marca o alto da lista, e o leitor do laço.
@@ -118,8 +118,13 @@ extension RelatorioUITests {
         XCTAssertLessThan(tempo, 30, "\(nome) levou \(tempo) s: a principal ficou presa")
     }
 
-    @MainActor private func conferirOLaco(_ leitor: LeitorDoLaco) {
-        guard let lido = leitor.ler() else { return XCTFail("o app não respondeu à leitura do log em 30 s") }
+    /// O app lê o log fora da principal, e com ela presa responde do mesmo jeito: quem acusa a lista é o passo de 30 s e a conta. Sem a
+    /// conta, a cena não provou nada, e uma consulta à tela, com o limite dos passos, diz no log do job se a principal respondia.
+    @MainActor private func conferirOLaco(_ cena: Cena) {
+        guard let lido = cena.leitor.ler() else {
+            XCTFail("não provou: a conta dos laços não voltou em 90 s")
+            return passo("a tela, sem a conta dos laços") { _ = cena.titulo.exists }
+        }
         Swift.print("RELATORIO laco lacos=\(lido.lacos) comeco=\(lido.comeco) fim=\(lido.fim) ms=\(lido.milissegundos)")
         XCTAssertTrue(lido.valeu, "a leitura não vale: começo \(lido.comeco), fim \(lido.fim), laços \(lido.lacos)")
         XCTAssertEqual(lido.lacos, 0, "a List entrou em laço de layout")

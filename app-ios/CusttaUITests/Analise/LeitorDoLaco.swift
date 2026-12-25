@@ -22,7 +22,9 @@ struct LeitorDoLaco {
     let marca = "m" + UUID().uuidString.prefix(8)
     var argumentos: [String] { ["-custta.lacoNoLog", marca] }
 
-    func ler(ate limite: TimeInterval = 30) -> Resposta? {
+    /// 90 s porque a 1ª leitura de cada abertura pede ao iOS um processo novo (OSLogService), e a VM da CI às vezes passa até 1 min
+    /// sem criar nenhum. Em 24/12 ele levou 24,7 s para nascer, e a conta chegou 1,4 s depois do prazo de então, de 30 s, com o app livre.
+    func ler(ate limite: TimeInterval = 90) -> Resposta? {
         var token: Int32 = 0, lido: UInt64 = 0
         notify_register_check("br.com.custta.laco.\(marca).lido", &token)
         defer { notify_cancel(token) }

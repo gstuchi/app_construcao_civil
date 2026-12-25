@@ -137,14 +137,15 @@ extension AuditoriaDaAnaliseUITests {
 }
 
 extension AuditoriaDeTela {
-    /// Abre os Gráficos (ou a `tela` pedida) da obra (a Casa Morumbi, se não vier outra) com a tela parada na posição dos
-    /// argumentos, espera as peças pedidas do bloco assentarem inteiras na faixa, audita e confere que elas ficaram onde
+    /// Abre os Gráficos (ou a `tela` pedida) da obra (a Casa Morumbi dos dados da análise, se não vierem outros) com a tela parada na
+    /// posição dos argumentos, espera as peças pedidas do bloco assentarem inteiras na faixa, audita e confere que elas ficaram onde
     /// estavam: a tela que salta durante a auditoria não foi medida. O nome do bloco ("gasto por mês", "evolução",
     /// "Relatório") vai no log e nas falhas. Mora no protocolo porque serve às três classes: o gasto por mês, aqui; a
     /// evolução, no OutrasAuditoriasDaAnaliseUITests; e o Relatório, no AuditoriasDoRelatorioUITests.
     @MainActor func auditarOBloco(_ bloco: String, _ cena: String, _ argumentos: [String], tela: String = "graficos",
-                                  obra: String = "a7", pecas: [String], _ tipos: XCUIAccessibilityAuditType) throws {
-        let app = abrirApp(conta: "senha", dados: "analise", abrir: "\(tela):\(obra)", argumentos: parado + argumentos)
+                                  dados: String = "analise", obra: String = "a7", pecas: [String],
+                                  _ tipos: XCUIAccessibilityAuditType) throws {
+        let app = abrirApp(conta: "senha", dados: dados, abrir: "\(tela):\(obra)", argumentos: parado + argumentos)
         defer { app.terminate() }
         let elementos = pecas.map { app.elemento($0) }
         XCTAssertTrue(elementos[0].waitForExistence(timeout: 30), "\(bloco), \(cena): \(pecas[0])")

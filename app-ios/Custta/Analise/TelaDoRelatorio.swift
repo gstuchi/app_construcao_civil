@@ -50,7 +50,6 @@ private struct ListaDoRelatorio: View {
     @State private var barra = BarraDaObra()
     /// A lista entrega a busca à lupa da barra e à linha embaixo do título, e não lê nada dela.
     @State private var busca = BuscaDoRelatorio()
-    @State private var lugar = LugarDaBusca()
     @AccessibilityFocusState private var focoNoConvite: Bool
 
     var body: some View {
@@ -90,7 +89,7 @@ private struct ListaDoRelatorio: View {
                     CapsulaDaObra(nome: obra.nome)
                 }
                 .padding(.vertical, 4)
-                LinhaDaBusca(busca: busca, lugar: lugar) { MetadadosDoRelatorio(obra: obra, hoje: hoje, taxa: taxa) }
+                LinhaDaBusca(busca: busca) { MetadadosDoRelatorio(obra: obra, hoje: hoje, taxa: taxa) }
                 Section {
                     if relatorio.grupos.isEmpty {
                         ConviteDoRelatorio(fase: obra.fase)
@@ -119,7 +118,7 @@ private struct ListaDoRelatorio: View {
         .scrollIndicators(.hidden)
         .scrollDismissesKeyboard(.interactively)
         .onScrollPhaseChange { _, fase in
-            lugar.mudou(fase)
+            busca.lugar.mudou(fase)
             if fase == .interacting { busca.abriu() }
         }
         .tituloPequenoAoRolar(barra)
@@ -134,7 +133,7 @@ private struct ListaDoRelatorio: View {
             ToolbarItem(placement: .topBarTrailing) { IndicadorDeSincronizacao() }
                 .sharedBackgroundVisibility(.hidden)
             if !relatorio.grupos.isEmpty {
-                ToolbarItem(placement: .topBarTrailing) { LupaDaBarra(busca: busca, lugar: lugar) }
+                ToolbarItem(placement: .topBarTrailing) { LupaDaBarra(busca: busca) }
                     .sharedBackgroundVisibility(.hidden)
             }
         }

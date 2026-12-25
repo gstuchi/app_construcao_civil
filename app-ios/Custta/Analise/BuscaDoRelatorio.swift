@@ -9,21 +9,26 @@ import CusttaNucleo
 @MainActor @Observable final class BuscaDoRelatorio {
     enum Modo { case fechada, campo, chip }
 
+    @ObservationIgnored let lugar = LugarDaBusca()
     private(set) var modo = Modo.fechada
     var texto = ""
-    /// Muda a cada toque na lupa.
+    /// Muda a cada vez que a lista tem de ir ao lugar: na lupa e na letra do sistema.
     private(set) var abertura = 0
     /// Do toque na lupa até a lista e o teclado estarem no lugar.
     @ObservationIgnored private(set) var abrindo = false
+    /// A lista desliza até o lugar. Com a letra mudando, ela muda inteira, e não há movimento a acompanhar.
+    @ObservationIgnored private(set) var desliza = true
 
     /// O texto sem os espaços das pontas, como o chip o mostra.
     var termo: String { aparadoJS(texto) }
 
-    /// A lupa. O texto do chip fica no campo.
-    func abrir() {
+    /// A lupa. Primeiro a lista: com ela longe, a linha que abre o campo nem existe. O texto do chip fica no campo.
+    func abrir(animado: Bool = false) {
+        lugar.levar(animado: animado)
         modo = .campo
         abertura += 1
         abrindo = true
+        desliza = animado
     }
 
     func abriu() { abrindo = false }
@@ -47,27 +52,25 @@ import CusttaNucleo
         texto = ""
         abrindo = false
     }
+
+    /// O X da barra e o × do chip: a busca fecha, e a lista volta ao alto.
+    func voltar(animado: Bool) {
+        lugar.irAoAlto(animado: animado)
+        fechar()
+    }
 }
 
 /// O botão da barra: a lupa ou, com o campo aberto, o X que fecha a busca. Fica com os 44 pt do lápis da obra em qualquer letra, porque a
 /// barra não cresce; na de acessibilidade, o dedo parado nele mostra o ícone e o nome ampliados.
 struct LupaDaBarra: View {
     let busca: BuscaDoRelatorio
-    let lugar: LugarDaBusca
     @Environment(\.opcoes) private var opcoes
     @Environment(\.paleta) private var paleta
 
     var body: some View {
         let aberta = busca.modo == .campo, nome = aberta ? "Fechar a busca" : "Buscar gasto ou tópico"
         Button {
-            // Primeiro a lista: com ela longe, a linha que abre o campo nem existe.
-            if aberta {
-                lugar.irAoAlto(animado: !opcoes.reduzirMovimento)
-                busca.fechar()
-            } else {
-                lugar.levar(animado: !opcoes.reduzirMovimento)
-                busca.abrir()
-            }
+            if aberta { busca.voltar(animado: !opcoes.reduzirMovimento) } else { busca.abrir(animado: !opcoes.reduzirMovimento) }
         } label: {
             icone(aberta)
                 .foregroundStyle(paleta.cor(.texto))
@@ -96,7 +99,6 @@ struct LupaDaBarra: View {
 /// List medir de novo as de cima, e a tela pularia debaixo do dedo.
 struct LinhaDaBusca<Metadados: View>: View {
     let busca: BuscaDoRelatorio
-    let lugar: LugarDaBusca
     @ViewBuilder let metadados: Metadados
     @Environment(\.opcoes) private var opcoes
     @Environment(\.dynamicTypeSize) private var letra
@@ -108,19 +110,16 @@ struct LinhaDaBusca<Metadados: View>: View {
             case .fechada: metadados
             case .campo:
                 CampoDoRelatorio(busca: busca, foco: $foco, buscar: largar)
-                    .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { if lugar.fechaOTeclado($0) { largar() } }
+                    .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { if busca.lugar.fechaOTeclado($0) { largar() } }
             case .chip:
-                ChipDaBusca(termo: busca.termo) {
-                    lugar.irAoAlto(animado: !opcoes.reduzirMovimento)
-                    busca.fechar()
-                }
+                ChipDaBusca(termo: busca.termo) { busca.voltar(animado: !opcoes.reduzirMovimento) }
             }
         }
         // O sólido fica a 16 pt da cápsula e a 12 do campo e do chip. Em cima dos dois, o vão tira o texto do desfoque da barra, que o
         // deixava mole; ele é da linha, e não do lugar da lista, para a cápsula da obra seguir escondida atrás da barra.
         .padding(.bottom, busca.modo == .fechada ? 4 : 0)
-        .padding(.top, busca.modo == .fechada ? 0 : lugar.vao)
-        .background { MarcaDoLugar(lugar: lugar) }
+        .padding(.top, busca.modo == .fechada ? 0 : busca.lugar.vao)
+        .background { MarcaDoLugar(lugar: busca.lugar) }
         .task(id: busca.abertura) { await abrir() }
         // A letra que muda mexe na altura do título, e a lista vai de novo ao lugar: sem isso, o campo podia sumir atrás da barra com o
         // teclado aberto. Na auditoria do iOS 26, a List ainda refaz a linha a cada letra e derruba o foco.
@@ -134,7 +133,7 @@ struct LinhaDaBusca<Metadados: View>: View {
         var assentados = 0
         for _ in 0..<150 {
             guard busca.abrindo, !Task.isCancelled else { return }
-            let noLugar = lugar.levar(animado: !opcoes.reduzirMovimento)
+            let noLugar = busca.lugar.levar(animado: busca.desliza)
             assentados = noLugar && foco ? assentados + 1 : 0
             if assentados == 30 { break }
             if !foco { foco = true }

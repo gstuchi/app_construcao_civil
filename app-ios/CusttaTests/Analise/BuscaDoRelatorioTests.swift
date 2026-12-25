@@ -95,16 +95,16 @@ struct BuscaDoRelatorioTests {
 /* A linha da busca numa List de verdade, com um título que cresce com a letra em cima dela. */
 @MainActor
 struct LinhaDaBuscaTests {
-    private let busca = BuscaDoRelatorio(), lugar = LugarDaBusca(), janela: UIWindow, lista: UICollectionView
+    private let busca = BuscaDoRelatorio(), janela: UIWindow, lista: UICollectionView
 
     init() async throws {
         let cena = try #require(UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first)
-        let busca = busca, lugar = lugar
+        let busca = busca
         janela = UIWindow(windowScene: cena)
         janela.traitOverrides.preferredContentSizeCategory = .accessibilityExtraExtraExtraLarge
         janela.rootViewController = UIHostingController(rootView: List {
             Text("Relatório da obra").font(.largeTitle)
-            LinhaDaBusca(busca: busca, lugar: lugar) { Text("6 meses") }.linhaDaListaDaObra()
+            LinhaDaBusca(busca: busca) { Text("6 meses") }.linhaDaListaDaObra()
             ForEach(0..<40, id: \.self) { Text("Linha \($0)").frame(height: 100) }
         }.listStyle(.plain))
         janela.makeKeyAndVisible()
@@ -143,7 +143,7 @@ struct LinhaDaBuscaTests {
     private func alturaDaPeca(depoisDe antes: CGFloat) async throws -> CGFloat {
         var lida: CGFloat = 0, iguais = 0
         _ = try await vale {
-            let agora = (lista.layoutAttributesForItem(at: IndexPath(item: 1, section: 0))?.frame.height ?? 0) - lugar.vao
+            let agora = (lista.layoutAttributesForItem(at: IndexPath(item: 1, section: 0))?.frame.height ?? 0) - busca.lugar.vao
             iguais = agora == lida ? iguais + 1 : 0
             lida = agora
             return agora != antes && iguais >= 3 && !busca.abrindo

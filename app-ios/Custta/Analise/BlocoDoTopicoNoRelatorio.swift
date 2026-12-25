@@ -15,7 +15,6 @@ struct BlocoDoTopicoNoRelatorio: View {
     let aberto: Bool
     let alternar: () -> Void
     @Environment(\.opcoes) private var opcoes
-    @Environment(\.dynamicTypeSize) private var letra
 
     var body: some View {
         VStack(spacing: 0) {
@@ -26,7 +25,7 @@ struct BlocoDoTopicoNoRelatorio: View {
                                     : .asymmetric(insertion: .opacity.animation(.easeOut(duration: 0.2)), removal: .identity))
             }
         }
-        .background { Color.clear.superficie(.conteudo, em: RoundedRectangle(cornerRadius: Grade.raioDoBloco(letra))) }
+        .background { VidroDoBloco() }
     }
 }
 

@@ -48,6 +48,9 @@ private struct ListaDoRelatorio: View {
     private static let convite = "convite"
     @Environment(Folhas.self) private var folhas
     @State private var barra = BarraDaObra()
+    /// A lista entrega a busca à lupa da barra e à linha embaixo do título, e não lê nada dela.
+    @State private var busca = BuscaDoRelatorio()
+    @State private var lugar = LugarDaBusca()
     @AccessibilityFocusState private var focoNoConvite: Bool
 
     var body: some View {
@@ -58,6 +61,7 @@ private struct ListaDoRelatorio: View {
 
     private func responder(_ antes: RelatorioDaObra, _ depois: RelatorioDaObra, _ leitor: ScrollViewProxy) {
         estado.podar(depois)
+        if depois.grupos.isEmpty { busca.fechar() }
         let resposta = respostaAoDadoNovo(antes, depois, comFolha: folhas.aberta != nil)
         // Quando o último gasto sai, as linhas de cima voltam à altura estimada e a List corre até o alto: na maior letra, o convite
         // ficaria abaixo da dobra. Sem a âncora, ele pararia atrás da cápsula de abas; com ela, a List vai no máximo ao fim, que já
@@ -86,7 +90,7 @@ private struct ListaDoRelatorio: View {
                     CapsulaDaObra(nome: obra.nome)
                 }
                 .padding(.vertical, 4)
-                MetadadosDoRelatorio(obra: obra, hoje: hoje, taxa: taxa)
+                LinhaDaBusca(busca: busca, lugar: lugar) { MetadadosDoRelatorio(obra: obra, hoje: hoje, taxa: taxa) }
                 Section {
                     if relatorio.grupos.isEmpty {
                         ConviteDoRelatorio(fase: obra.fase)
@@ -102,7 +106,7 @@ private struct ListaDoRelatorio: View {
                         if let fim { BlocoDoFimDoRelatorio(fim: fim) }
                     }
                 }
-                .listSectionSpacing(16)
+                .listSectionSpacing(Grade.entreBlocos)
             }
             .linhaDaListaDaObra()
         }
@@ -113,6 +117,11 @@ private struct ListaDoRelatorio: View {
         .contentMargins(.horizontal, Grade.externa, for: .scrollContent)
         .fimAcimaDaCapsula(ar: 48)
         .scrollIndicators(.hidden)
+        .scrollDismissesKeyboard(.interactively)
+        .onScrollPhaseChange { _, fase in
+            lugar.mudou(fase)
+            if fase == .interacting { busca.abriu() }
+        }
         .tituloPequenoAoRolar(barra)
         .background { LeitorDaLetra(barra: barra) }
         .pausaOFundoAoRolar()
@@ -124,6 +133,10 @@ private struct ListaDoRelatorio: View {
             ToolbarItem(placement: .principal) { TituloDaBarraDaObra(barra: barra, nome: "Relatório", mono: true) }
             ToolbarItem(placement: .topBarTrailing) { IndicadorDeSincronizacao() }
                 .sharedBackgroundVisibility(.hidden)
+            if !relatorio.grupos.isEmpty {
+                ToolbarItem(placement: .topBarTrailing) { LupaDaBarra(busca: busca, lugar: lugar) }
+                    .sharedBackgroundVisibility(.hidden)
+            }
         }
         // Com o argumento dos testes, o app conta no próprio log os laços de layout da List.
         #if DEBUG

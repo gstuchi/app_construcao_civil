@@ -3,6 +3,34 @@ import XCTest
 /* As auditorias de acessibilidade do Relatório (etapa 4, PR 3a), no job delas (auditoria-etapa4-c), na máquina de bloco dos
    Gráficos (AuditoriaDosGraficos.swift): a tela parada por argumento, e o app aberto de novo a cada cena. */
 extension AuditoriasDoRelatorioUITests {
+    /// Na letra padrão: o alto e o tópico aberto da a5, curta e sem o bloco do fim, e o fim da v1. O tipo dinâmico só vai no tópico
+    /// aberto. A auditoria aumenta a letra, e a linha que sai da tela deixa de existir na List: os textos dela saem como "partially
+    /// unsupported", e com as mesmas peças numa pilha não sai nenhum (24/12). O das outras peças é cobrado nos testes da maior letra.
+    @MainActor func testRelatorioNaLetraPadrao() throws {
+        let fim = ["-custta.rolagemDoRelatorio", "99999"], aberto = ["-custta.topicosAbertos", "estrutura"]
+        let semLetra = tiposDeAuditoria.subtracting(.dynamicType)
+        for (cena, obra, posicao, pecas, tipos) in [
+            ("o alto", "a5", [], ["tituloDoRelatorio", "totalDoRelatorio", "topicoDoRelatorio-estrutura"], semLetra),
+            ("o tópico aberto", "a5", aberto + fim, ["topicoDoRelatorio-estrutura", "gastoDoRelatorio-t7"], tiposDeAuditoria),
+            ("o fim", "v1", fim, ["topicoDoRelatorio-pintura", "fimDoRelatorio"], semLetra)] {
+            try auditarOBloco("Relatório", "letra padrão, \(cena), \(obra)", posicao, tela: "relatorio", obra: obra, pecas: pecas, tipos)
+        }
+    }
+
+    /// O contraste, com superfícies sólidas, nos dois temas: o alto e o tópico aberto da a5. O bloco do fim não entra: ele acaba 8 pt
+    /// abaixo da faixa que o contraste cobra, e o número em âmbar, enfraquecido de propósito, passou sem achado (24/12). O âmbar é
+    /// medido no laudo, sobre o vidro, e no par `AlertaNoVidro` sobre `Superficie` do `PARES_SOLIDOS` (scripts/cores-app-ios.mjs).
+    @MainActor func testRelatorioNoContraste() throws {
+        for tema in temas {
+            let combo = ["-custta.tema", tema] + solido
+            try auditarOBloco("Relatório", "contraste no \(tema), o alto", combo, tela: "relatorio", obra: "a5",
+                              pecas: ["metadadosDoRelatorio", "totalDoRelatorio", "topicoDoRelatorio-estrutura"], [.contrast])
+            try auditarOBloco("Relatório", "contraste no \(tema), o tópico aberto",
+                              combo + ["-custta.topicosAbertos", "estrutura", "-custta.rolagemDoRelatorio", "99999"], tela: "relatorio",
+                              obra: "a5", pecas: ["topicoDoRelatorio-estrutura", "gastoDoRelatorio-t7"], [.contrast])
+        }
+    }
+
     /// O Relatório fechado na maior letra: o alto e o fim, onde a lista curta não muda de lugar quando a auditoria troca a letra.
     /// No Galpão Jundiaí (a5), o título com a cápsula da obra e, no fim, o bloco do tópico. O bloco do fim é o do Sobrado Centro (a
     /// o2 do `exemplo`), vendido e com um tópico só. A v1 não serve: a auditoria não acusou nela nem a letra travada nem o texto

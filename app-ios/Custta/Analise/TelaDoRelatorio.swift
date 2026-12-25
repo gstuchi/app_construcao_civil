@@ -23,6 +23,9 @@ struct TelaDoRelatorio: View {
     var body: some View {
         let dados = modelo.sincronizador.estado
         if let obra = dados.obras.first(where: { $0.id == obraId }) {
+            #if DEBUG
+            let obra = obra.comTopicoGigante(topicoGiganteDoTeste())
+            #endif
             let hoje = dataLocalISO(.now, fuso: .current), taxa = dados.config.taxaMensal
             let relatorio = relatorioObra(obra, hoje: hoje, taxa: taxa)
             ListaDoRelatorio(obra: obra, hoje: hoje, taxa: taxa, relatorio: relatorio,

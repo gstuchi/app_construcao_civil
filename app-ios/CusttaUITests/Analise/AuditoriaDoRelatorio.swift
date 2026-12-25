@@ -54,6 +54,26 @@ extension AuditoriasDoRelatorioUITests {
                           tela: "relatorio", obra: "a5", pecas: ["gastoDoRelatorio-t7"], tiposDeAuditoria)
     }
 
+    /// A busca (PR 3a2). Na maior letra, na Casa Alphaville (a v1), que rola: o campo com o teclado, e o chip, os dois logo abaixo da barra. No
+    /// iOS 26, a auditoria troca a letra da tela e a List refaz a linha a cada uma: o campo que não estivesse no lugar depois dela teria
+    /// perdido o foco no meio. Na cena dele só conta o que é dele, porque ela também lê as sugestões do teclado do iOS. O contraste, com
+    /// superfícies sólidas, é o do chip no Galpão Jundiaí (a a5), que cabe na tela: na que rola, ele fica sob a borda, fora da faixa do contraste.
+    @MainActor func testBuscaDoRelatorio() throws {
+        try auditarOBloco("Relatório", "maior letra, o campo da busca", maiorLetra, tela: "relatorio", obra: "v1", pecas: ["campoDaBusca"],
+                          tiposDeAuditoria, soEm: "campoDaBusca") { app in
+            let campo = self.abrirABusca(app)
+            campo.typeText("ceramica")
+            campo.esperarTexto("ceramica")
+        }
+        let chip: @MainActor (XCUIApplication) -> Void = { app in self.abrirABusca(app).typeText("ceramica\n") }
+        try auditarOBloco("Relatório", "maior letra, o chip da busca", maiorLetra, tela: "relatorio", obra: "v1", pecas: ["chipDaBusca"],
+                          tiposDeAuditoria, toques: chip)
+        for tema in temas {
+            try auditarOBloco("Relatório", "contraste no \(tema), o chip da busca", ["-custta.tema", tema] + solido, tela: "relatorio",
+                              obra: "a5", pecas: ["chipDaBusca"], [.contrast], toques: chip)
+        }
+    }
+
     /// O convite da obra sem gastos (a a2): na maior letra, em que ele nasce abaixo da dobra, no fim da lista; e o contraste, com
     /// superfícies sólidas, nos dois temas.
     @MainActor func testRelatorioSemGastos() throws {

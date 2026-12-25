@@ -62,6 +62,18 @@ extension OutrasLeiturasDaAnaliseUITests {
         cobrar(cenas)
     }
 
+    /// O chip da busca (PR 3a2), texto sobre o vidro, nos dois temas. No Galpão Jundiaí (a a5), que cabe na tela: a lista não rola, e o chip fica
+    /// abaixo da borda de rolagem, que o laudo não mede. O campo tem as cores do da obra, medido no laudo dela.
+    @MainActor func testLeituraDaBuscaDoRelatorio() {
+        cobrar(temas.map { tema in
+            Cena(nome: "relatório, o chip da busca, \(tema)", conta: "senha", argumentos: ["-custta.tema", tema] + piorMomento,
+                 espera: "topicoDoRelatorio-estrutura", escopo: "tudo", dados: "analise", abrir: "relatorio:a5", toques: { app in
+                     self.abrirABusca(app).typeText("ceramica\n")
+                     XCTAssertTrue(app.keyboards.firstMatch.waitForNonExistence(timeout: 30), "o teclado fechado")
+                 }, assunto: ["chipDaBusca"])
+        })
+    }
+
     /// O convite da obra sem gastos (a a2), texto sobre o vidro do bloco, na letra padrão e no escuro, como o vazio dos Gráficos.
     @MainActor func testLeituraDoRelatorioSemGastos() {
         cobrar([Cena(nome: "relatório, sem gastos", conta: "senha", argumentos: ["-custta.tema", "escuro"] + piorMomento,

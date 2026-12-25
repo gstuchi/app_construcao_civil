@@ -235,3 +235,23 @@ itens na sessão no iPhone, com o VoiceOver e o Controle por Voz, abrindo a tela
   Se não der, o 2c ganha botões de mês anterior e de mês seguinte.
 - [ ] No escuro e no claro, nos vidros Transparente e Fosco, as barras pagas, as a vencer (com a hachura e o tracejado),
   o traço do mês sem gasto e a barra acesa se distinguem da placa; com Aumentar contraste também.
+
+## Marco 3: o Relatório
+
+**O Relatório da obra** (PR 3a; mockup aprovado, parte 2)
+
+Até o 3b, a tela só abre pelo gancho dos testes. Confira estes itens no primeiro build do TestFlight que tiver a porta do
+Relatório na obra.
+
+**Acessibilidade**
+
+- [ ] VoiceOver num tópico: ele fala o nome, o valor, os gastos e a parte da obra, o corrigido e se está aberto
+  ("Terreno, R$ 319.847,85, 2 gastos, 38,0%, corrigido R$ …, fechado, botão"). O toque duplo abre, o foco continua no
+  tópico, e o deslize seguinte vai ao primeiro gasto dele.
+- [ ] VoiceOver, com o Relatório de uma obra de um gasto só, apague esse gasto no site: a tela fica com "Sem gastos
+  ainda.", e o foco vai até a frase. Repita com a folha do + aberta por cima: o foco fica na folha.
+- [ ] VoiceOver, com o Relatório aberto, lance no site um gasto: ele fala o total novo ("Total da obra, R$ 842.317,45,
+  46 gastos, corrigido R$ …"). Com a folha do + aberta por cima, não fala. Mude no site só a descrição de um gasto:
+  também não fala, porque o total é o mesmo.
+- [ ] VoiceOver, com o Relatório aberto, lance um gasto pelo +: diga o que ele fala. O total novo sai enquanto a folha
+  desce, e a volta do foco para a tela pode cortar a frase no meio.

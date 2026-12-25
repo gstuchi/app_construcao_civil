@@ -153,6 +153,31 @@ struct BlocosDoRelatorioTests {
         #expect(linhas[2].direita > linhas[3].direita + 40, "a contagem com o ponto, e a parte sozinha: \(linhas[2]) e \(linhas[3])")
     }
 
+    /// Quando "(venda − gasto)" quebra, o "−" fica no fim da linha, como o "·", e nunca começa a de baixo. O começo de toda linha tem
+    /// uma letra ou um parêntese, com 1/4 da altura da letra ou mais; o "−" tem um décimo.
+    @Test func oSinalDeMenosDaContaNaoComecaALinha() throws {
+        let rotulos = ["Lucro bruto (venda − gasto)", "Acima do banco (venda − corrigido)", "Margem estimada (estimado − corrigido)"]
+        var soltos: [String] = [], quebradas = 0
+        for letra in [DynamicTypeSize.large, .xxxLarge, .accessibility5] {
+            let daLetra = Double(altura(Text("(").font(.body), 100, letra))
+            for rotulo in rotulos {
+                for largura in [252.0, 307, 325, 334, 352, 372] {
+                    let linha = LinhaDeValorNoRelatorio(linha: LinhaDoRelatorio(rotulo: rotulo, valor: "R$\u{a0}537.682,55"), fonte: .body)
+                    let p = try pixels(linha.dynamicTypeSize(letra).frame(width: largura, alignment: .leading), escala: 1), faixas = p.faixas()
+                    if faixas.count > 1 { quebradas += 1 }
+                    for faixa in faixas {
+                        guard let x = (0..<p.w / 4).first(where: { x in faixa.contains { p.tinta(x, $0) } }) else { continue }
+                        let ys = faixa.filter { y in (x..<x + 6).contains { p.tinta($0, y) } }
+                        if Double(ys[ys.count - 1] - ys[0] + 1) < 0.2 * daLetra { soltos.append("\(rotulo), \(letra), \(Int(largura))") }
+                    }
+                }
+            }
+        }
+        #expect(quebradas > 30, "os rótulos têm de quebrar para o teste valer: \(quebradas)")
+        // A exceção: num iPhone de 320 pt, na maior letra, "(estimado −" é mais largo que a linha, e o sinal fica sozinho em outra.
+        #expect(soltos == ["Margem estimada (estimado − corrigido), accessibility5, 252"], "as linhas que começam pelo sinal: \(soltos)")
+    }
+
     /// A cor mais comum entre os pixels opacos, no escuro.
     private func corMaisComum(_ conteudo: some View) throws -> [UInt8] {
         let p = try pixels(conteudo.frame(width: 334, height: 60), escala: 3)

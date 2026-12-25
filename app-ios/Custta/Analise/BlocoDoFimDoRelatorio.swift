@@ -56,7 +56,9 @@ struct LinhaDeValorNoRelatorio: View {
         let layout = grande ? AnyLayout(VStackLayout(alignment: .leading, spacing: 8))
                             : AnyLayout(HStackLayout(alignment: .firstTextBaseline, spacing: 8))
         layout {
-            Text(linha.rotulo)
+            // O espaço antes do "−" não quebra: "(venda − gasto)" partia ali, e a linha de baixo começava pelo sinal. A fala é a mesma.
+            Text(linha.rotulo.replacingOccurrences(of: " −", with: "\u{a0}−"))
+                .accessibilityLabel(linha.rotulo)
                 .font(fonte)
                 .foregroundStyle(paleta.cor(tinta ?? vidro.secundario))
                 .fixedSize(horizontal: false, vertical: true)
